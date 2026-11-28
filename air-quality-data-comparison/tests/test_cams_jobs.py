@@ -104,3 +104,17 @@ def test_fetch_ranges_rejects_ignored_range_and_short_reads(tmp_path, monkeypatc
     cams.fetch_ranges("u", len(data), out, get=get, part=4096)
     assert out.read_bytes() == data
     assert calls == [(0, 4095), (4096, 8191), (4096, 8191), (8192, 10239), (8192, 10239)]
+
+
+def test_ads_slot_pauses_before_retaking_it(tmp_path, monkeypatch):
+    """flock is unfair, so a process that just released the slot waits before asking again."""
+    monkeypatch.setattr(cams, "CACHE", tmp_path)
+    monkeypatch.setattr(cams, "_released", -cams.SLOT_YIELD)
+    slept = []
+    monkeypatch.setattr(cams.time, "sleep", slept.append)
+    with cams._ads_slot():
+        pass
+    assert slept == []  # first use: no pause
+    with cams._ads_slot():
+        pass
+    assert len(slept) == 1 and 0 < slept[0] <= cams.SLOT_YIELD
