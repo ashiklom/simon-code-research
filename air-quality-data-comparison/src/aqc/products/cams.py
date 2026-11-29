@@ -109,11 +109,12 @@ def catalogue_end(dataset: str) -> pd.Timestamp:
 
 
 SLOT_YIELD = 60.0
+SLOT_RECHECK = 600.0  # s between looks for a finished job while waiting for the slot
 _released = -SLOT_YIELD  # monotonic time this process last released the ADS slot
 
 
 @contextlib.contextmanager
-def _ads_slot():
+def _ads_slot(timeout: float | None = None):
     """One ADS request in flight per machine. ECMWF's Data Stores protection measures (Oct 2026) ask
     for requests to be submitted sequentially, not in parallel, and have disabled accounts that did
     otherwise. An flock is shared by every thread and process here (the global-store build, the
@@ -121,15 +122,26 @@ def _ads_slot():
 
     flock is not fair: a process that releases the slot and asks again at once wins it over one
     that has been waiting (the store took it for two requests in a row while the forecast waited).
-    So a process that just released it pauses ``SLOT_YIELD`` s first, letting a waiter in."""
+    So a process that just released it pauses ``SLOT_YIELD`` s first, letting a waiter in.
+
+    Yields True once the slot is held, or False if ``timeout`` s pass first."""
     global _released
     CACHE.mkdir(parents=True, exist_ok=True)
     if (wait := _released + SLOT_YIELD - time.monotonic()) > 0:
         time.sleep(wait)
+    deadline = None if timeout is None else time.monotonic() + timeout
     with open(CACHE / ".ads.lock", "w") as fh:
-        fcntl.flock(fh, fcntl.LOCK_EX)
+        while True:
+            try:
+                fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if deadline is not None and time.monotonic() >= deadline:
+                    yield False
+                    return
+                time.sleep(5)
         try:
-            yield
+            yield True
         finally:
             fcntl.flock(fh, fcntl.LOCK_UN)
             _released = time.monotonic()
@@ -138,11 +150,14 @@ def _ads_slot():
 def _retrieve(dataset: str, request: dict) -> list[Path]:
     """A finished ADS job's result is only downloaded, so it takes no ADS slot (else it waits
     hours behind another process's queued request). A new submission, or reattaching to one still
-    queued, waits for the slot."""
-    if job := _lookup(dataset, request, ("successful",)):
-        return _retrieve_one(dataset, request, job)
-    with _ads_slot():
-        return _retrieve_one(dataset, request, _lookup(dataset, request))
+    queued, waits for the slot; while waiting it looks again every ``SLOT_RECHECK`` s for its job
+    having finished (one submitted before a restart can finish while we wait)."""
+    while True:
+        if job := _lookup(dataset, request, ("successful",)):
+            return _retrieve_one(dataset, request, job)
+        with _ads_slot(SLOT_RECHECK) as held:
+            if held:
+                return _retrieve_one(dataset, request, _lookup(dataset, request))
 
 
 PART = 8 << 20  # bytes per ranged GET of an ADS result: each on a fresh connection, because a

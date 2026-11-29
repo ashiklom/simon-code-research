@@ -118,3 +118,16 @@ def test_ads_slot_pauses_before_retaking_it(tmp_path, monkeypatch):
     with cams._ads_slot():
         pass
     assert len(slept) == 1 and 0 < slept[0] <= cams.SLOT_YIELD
+
+
+def test_ads_slot_gives_up_after_timeout_when_held(tmp_path, monkeypatch):
+    import fcntl
+
+    monkeypatch.setattr(cams, "CACHE", tmp_path)
+    monkeypatch.setattr(cams, "_released", -cams.SLOT_YIELD)
+    with open(tmp_path / ".ads.lock", "w") as other:  # another process holds the slot
+        fcntl.flock(other, fcntl.LOCK_EX)
+        with cams._ads_slot(timeout=0) as held:
+            assert held is False
+    with cams._ads_slot(timeout=0) as held:
+        assert held is True
