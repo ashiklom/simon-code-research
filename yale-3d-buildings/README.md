@@ -110,6 +110,9 @@ To update: `mise run pack`, replace the parts in the assets repo (rewrite that c
   deck.gl's loader does not handle, so the deck.gl page fetches the `index.html` files directly.
 - The lidar surface meshes cover only Yale buildings (272 state polygons, 1.3 M triangles; 441 Yale polygons,
   1.2 M triangles).
+- The lidar processing (cleaning, rasters, per-footprint heights, roofer, surface mesh, roof-point repair,
+  validation and limits) is written up on the site's
+  [lidar methods page](https://ashiklom.github.io/simon-code-research/yale-3d-buildings/lidar.html).
 - Added after review: LoD1.2/1.3/2.2 and lidar-mesh models on Yale's footprints, with the reclassified roof points
   described above. The risk of that reclassification is that a tree overhanging a roof is occasionally taken for roof.
 - Only three models have a 3D Tiles 1.0 copy on the site (the bytes are otherwise identical to 1.1); the single GLB,
@@ -125,7 +128,7 @@ To update: `mise run pack`, replace the parts in the assets repo (rewrite that c
 ## Files
 
 - `src/y3d/`: pipeline (`download`, `footprints`, `lidar`, `roofer`, `models`, `mesh`, `gltf`, `export`,
-  `formats_extra`, `analysis`).
+  `formats_extra`, `analysis`, `figures_lidar`).
 - `site/`: Vite multi-page site; `site/src/viewers/<framework>.js` are the adapters, `site/src/shared/` the common UI.
 - `tools/`: Node tools for format conversion. `tests/`: pytest checks. `site/tests/`: browser benchmark.
 - [PROMPT.md](PROMPT.md), [PLAN.md](PLAN.md), [TRANSCRIPT.md](TRANSCRIPT.md).
