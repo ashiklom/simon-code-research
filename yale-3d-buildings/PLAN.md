@@ -1,5 +1,45 @@
 # Plan: `yale-3d-buildings` experiment
 
+## Status after session restart (resume point)
+
+The plan below was approved and is partly implemented; the session's worker restarted mid-run
+(a browser smoke test was killed, exit 137) and came back in plan mode. All files, downloads
+(6.8 GB in `data/`), the pixi env and `node_modules` survived; only background processes
+(Vite dev server, Docker daemon) need restarting. Nothing below changes the approved design.
+
+**Done and pushed** (branch `ccr-f67adbd7-r0f083`, 4 commits):
+- Downloads for all sources + 20 lidar/DEM tiles; footprint normalisation; canonical CT building
+  table with Yale/OSM/USA joins (3,668 buildings, 272 Yale; CT footprints often merge several
+  Yale facilities, so the full facility list is kept per building).
+- Lidar rasters + per-footprint height stats; models: `ct-lod1`, roofer `ct-lod12/13/22` (all
+  3,668 reconstructed), `ct-dsm` (Yale buildings, 1.3 M triangles), `yale-lod1` (added: Yale's own
+  footprints + lidar heights), `nh3d`, `ms`, `overture`, `osm`, `usa`.
+- Exports: 3D Tiles 1.1 and 1.0, single GLB, GeoJSON, PMTiles, I3S (loaders.gl tile-converter
+  4.5.5, unpacked to a static tree), feature tables, `attributes.json`, `yale_attributes.csv`
+  drop-in. Shared viewer UI + working CesiumJS page (3D Tiles, b3dm, I3S, click attributes).
+
+**Written but untested/uncommitted:** MapLibre, deck.gl, Three.js pages (`site/src/viewers/`),
+`site/src/shared/geo.js`.
+
+**Remaining:**
+1. Restart Vite; test and fix MapLibre, deck.gl, Three.js pages (one browser at a time, to stay
+   within memory). Commit.
+2. ArcGIS (SceneLayer on our I3S + state's live I3S layer + GeoJSON extrusion) and Giro3D
+   (`tileset_utm.json` + COPC lidar subset) pages.
+3. Quantitative analysis (`src/y3d/analysis.py` → `results/` tables and figures).
+4. Benchmark script (Playwright) + framework/format evaluation tables.
+5. Report pages (`index`, `sources`, `frameworks`, `formats`), `mise` tasks, tests, README,
+   `publish.toml`, root README line, TRANSCRIPT.md.
+6. Publishing: site data is ~600 MB as built; trim to what the pages load (drop single-GLB and
+   most b3dm copies from the site, keep their sizes in the results) and then ask about a
+   release vs. the assets repo, listing files and sizes. Ask before pushing `main`.
+
+Deviations so far, all to be documented in the README: CARTO basemaps now need a key (using
+OSM raster + OpenFreeMap instead); the New Haven service returns only roof-segment outlines, so
+its roofs are rebuilt from the ROOFFORM/height attributes; I3S is written uncompressed (the
+converter's Draco worker fails under Node 22) and needs a directory-index layout for static
+hosting; the lidar surface mesh is limited to Yale buildings and has no I3S copy.
+
 ## Context
 
 New experiment comparing ways to model and display Yale campus building exteriors in 3D on the
