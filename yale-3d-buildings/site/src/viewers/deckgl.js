@@ -33,6 +33,7 @@ function layers() {
         id: `y3d-${m.id}-${format}`,
         data: format === 'i3s' ? `${DATA}/i3s/${m.id}/SceneServer/layers/0` : `${DATA}/${format}/${m.id}/tileset.json`,
         loader: format === 'i3s' ? I3SLoader : Tiles3DLoader, pickable: true,
+        loadOptions: format === 'i3s' ? { fetch: i3sFetch } : {},
         _subLayerProps: { scenegraph: { getColor: [...color, 255], _lighting: 'pbr' }, mesh: { getColor: [...color, 255] } },
         onTilesetLoad: () => { ctx.hud.lines[`tileset ${m.id}`] = 'loaded'; ctx.drawHud() },
         // Tile3DLayer reports the picked *tile*, not the building inside it: resolve the
@@ -58,6 +59,17 @@ async function pickByPosition(id, info) {
   const fid = lk.find(c[0], c[1])
   if (fid == null) return ctx.pick(null)
   ctx.pick(id, fid)
+}
+
+// Static hosts answer the extension-less I3S paths (.../layers/0) with a redirect to the folder
+// (.../layers/0/). loaders.gl decides what a response is from its final URL, so after a redirect
+// it no longer recognises the layer. Fetch the folder's index.html and keep the original URL.
+async function i3sFetch(url, options) {
+  const u = String(url)
+  const r = await fetch(u.replace(/\/?(\?.*)?$/, '/index.html'), options)
+  const out = new Response(r.body, { status: r.status, statusText: r.statusText, headers: r.headers })
+  Object.defineProperty(out, 'url', { value: u })
+  return out
 }
 
 startApp({

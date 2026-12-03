@@ -100,7 +100,8 @@ To update: `mise run pack`, replace the two parts in the assets repo (rewrite th
   from each segment's `ROOFFORM`, `BLDGHEIGHT` and `EAVEHEIGHT` attributes (flat, gable, hip) and are approximate.
 - I3S is written uncompressed (the converter's Draco worker fails under Node 22), and the unpacked scene layer is
   rearranged so every resource is a folder with an `index.html`, which is what lets a static host serve it. The
-  lidar surface mesh has no I3S copy.
+  lidar surface mesh has no I3S copy. On GitHub Pages those folder URLs are answered with a redirect, which
+  deck.gl's loader does not handle, so the deck.gl page fetches the `index.html` files directly.
 - The lidar surface mesh covers only the 272 Yale buildings (1.3 M triangles).
 - Only three models have a 3D Tiles 1.0 copy on the site (the bytes are otherwise identical to 1.1); the single GLB,
   FlatGeobuf and GeoParquet files are measured but not published.
