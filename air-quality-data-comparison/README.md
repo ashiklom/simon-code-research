@@ -206,7 +206,7 @@ Full rationale is in [PLAN.md](PLAN.md). All values are converted to UTC and sta
 | HRRR-Smoke | dynamical.org `noaa-hrrr-analysis-virtual` Icechunk (virtual refs to the NOAA GRIB2) | 3 km, 1 h, 2020-12-02 → now, CONUS | near-surface smoke PM2.5 only | no |
 | ACAG V6.GL.03 (+ V6.NA.01 composition) | `s3://satpmdata` monthly NetCDF, windowed reads | 0.01°, monthly, 2018-01 → 2024-12 (NA species → 2023-12) | PM2.5; BC, dust, NH4, NO3, OM, SO4, SS in North America | **yes**: calibrated to ground monitors |
 | GHAP (GlobalHighPM2.5 V2) daily and monthly | Zenodo daily 1 km zips, HTTP range requests | 1 km, daily, 2018–2022 (open years) | PM2.5 | **yes**: trained on ~9,500 monitors (OpenAQ, EPA, EEA, CNEMC) |
-| CAMS EAC4 (reanalysis) | Copernicus ADS API, monthly global requests (surface + lowest model level) | 0.75°, 3 h; global store 2003-01 → 2025-12, sites 2018 → 2025-12 | PM2.5, PM10, O3, NO2, SO2, CO, 6 aerosol species | no (assimilates satellite AOD, O3, NO2, CO) |
+| CAMS EAC4 (reanalysis) | Copernicus ADS API, monthly global requests (surface + lowest model level) | 0.75°, 3 h; global store 2003-01 → 2009-11 and 2017-12 → 2025-12 (gap not yet fetched), sites 2018 → 2025-12 | PM2.5, PM10, O3, NO2, SO2, CO, 6 aerosol species | no (assimilates satellite AOD, O3, NO2, CO) |
 | CAMS global forecast | Copernicus ADS API, monthly requests, 00 UTC run, leads 1–24 h | 0.4°, 1 h, 2025-08 → 2026-12-03 | PM2.5, PM10, O3, NO2 | no (initialized from the CAMS analysis) |
 
 **PM definitions.**
@@ -361,7 +361,7 @@ Individual steps:
 - `uv run aqc metrics --sites all --workers 6` writes `data/results/metrics_all.parquet`
   (~440,000 rows; about 4 h against the S3 stores, bound by read latency rather than CPU).
 - `uv run aqc obs --networks aqs --vars pm25` re-ingests one AQS variable.
-- `uv run aqc cams-store --workers 1` builds or resumes the global CAMS EAC4 store. It sends
+- `uv run aqc cams-store --workers 1` builds or resumes the global CAMS EAC4 store, writing only the blocks not yet in `blocks_done`. It sends
   one ADS request at a time, following ECMWF's request guidance, and reattaches to queued
   ADS jobs after a restart.
 - `scripts/summarize.py` and `scripts/key_tables.py` produce the committed tables in `results/`.
@@ -426,17 +426,28 @@ To read the stores without credentials, use the CloudFront URL instead:
 | obs-OpenAQ / OpenAQ-LC | | 0.07 / 0.002 GB | `XZQFDCH46EK24XYZMRTG` / `VVJR6ZRS65KPE3NE0CB0` |
 | obs-Embassy / SPARTAN / SensorCommunity | | < 0.01 GB each | `XYG4SZY1WMD669E12SQ0` / `2EBYXBZTDM3FFN53YT7G` / `NSRATNJJBGKTTZ69KHNG` |
 
-- **Global CAMS EAC4 store** (`global-cams_eac4.icechunk`, being written). It holds the
-  complete EAC4 record, 2003-01 → 2025-12, as 12 global variables at 0.75°, 3-hourly:
+- **Global CAMS EAC4 store** (`global-cams_eac4.icechunk`, stopped before completion). It is
+  laid out for the complete EAC4 record, 2003-01 → 2025-12, as 12 global variables at 0.75°,
+  3-hourly:
   - surface PM2.5 and PM10;
   - at the lowest model level: O3, NO2, SO2, CO, sulphate, OM, BC, sea salt, and fine and
     coarse dust.
 
   Each variable is sharded by 31-day block over the full grid. A point's complete record
-  takes 271 byte-range reads. On 2026-12-03 it held 176 of 271 blocks (2003-01 →
-  2009-05 still missing) in 52.5 GB, snapshot `M9XYZ92T6XHP1DEMKE5G`, about 0.30 GB per
-  block; the full store will be about 81 GB. The 2010–2025 blocks were fetched first,
-  because the site comparison needs 2018 onwards.
+  takes 271 byte-range reads. It holds 176 of the 271 blocks, 52.5 GB (about 0.30 GB per
+  block), at snapshot `M9XYZ92T6XHP1DEMKE5G`:
+  - **present:** 2003-01-01 → 2009-11-15 (blocks 0–80) and 2017-12-09 → 2025-12-31
+    (blocks 176–270). The recent blocks were fetched first, because the site comparison
+    needs 2018 onwards;
+  - **missing:** 2009-11-16 → 2017-12-08 (blocks 81–175), which read as NaN. The
+    `blocks_done` attribute of the `cams_eac4/3h` group lists the blocks written.
+
+  It was stopped on 2026-12-03: at the ADS queue times then (about 3.5 h per request, two
+  requests per 3 blocks) the remaining 95 blocks would have taken about 9 more days.
+  `uv run aqc cams-store --workers 1` resumes it and fills only the missing blocks; the full
+  store would be about 81 GB. The site comparisons do not use the gap: they read 2018 onwards.
+  At 52.5 GB it costs about $1.21/month in S3 Standard and about $0.21/month once
+  Intelligent-Tiering moves it to its archive-instant tier.
 - **Extraction cost.** Wall time was:
   - MERRA-2: 13.6 h, reading 17 GB of decoded fields;
   - MERRA-2 GMI: about 6 h per 6 years, over several resumed runs;
