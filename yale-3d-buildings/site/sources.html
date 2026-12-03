@@ -23,13 +23,58 @@ themselves traced from that same lidar, which is why they line up with it so wel
 abbreviations and facility IDs but no heights. It is used here as the source of names and as the
 key for attributes added later.</p>
 
+<h2 id="ct3d">The state's own 3D buildings</h2>
+<p>The Connecticut GIS Office also publishes a finished 3D building model made from the 2023 lidar by the
+same contractor (Dewberry). An earlier version of this page left it out as "only an I3S scene service";
+that was wrong. CT ECO offers it for download as file geodatabases, one per delivery block (New Haven is
+in <a href="https://cteco.uconn.edu/download/buildings/2023/CT_3D_Buildings_Block3_2023.zip">block 3</a>,
+582 MB zipped, 920 MB unpacked, 625,000 buildings). It is now the model "CT GIS Office 3D buildings" in every viewer.</p>
+<ul>
+<li><b>What is in it.</b> One feature per building, stored as a bundle of flat 3D polygons: roof planes,
+walls and a floor. <span id="s-ct3d"></span> Coordinates are state-plane feet with NAVD88 heights.</li>
+<li><b>No attributes and no building ID.</b> The only columns are drawing leftovers (layer, colour, line
+weight) with the same value on every row. Here each building is matched to the state 2D footprint it overlaps
+most and inherits that footprint's permanent ID, name and attributes (3,672 of 3,690 match).</li>
+<li><b>How it compares.</b> Over all buildings in the box its roofs are as close to the lidar as the roofer
+LoD2.2 model built here (see the <a href="#models">model table</a>), with more triangles. Inside Yale's
+footprints it is slightly worse than roofer LoD2.2 on the state footprints and clearly worse than the models
+on Yale's footprints, because it shares the state footprints' problem: it is built only from points classified
+as building, so Kroon Hall is the same fragment.</li>
+<li><b>What had to be fixed.</b> Wall polygons are not wound consistently, so wall faces are re-oriented
+to point outwards; the floor polygons are dropped, as in every other model.</li>
+<li><b>Cloud-friendliness.</b> The download is a zipped Esri geodatabase per block, readable with GDAL but
+not streamable by area. The same model is served as an
+<a href="https://tiles.arcgis.com/tiles/3FL1kr7L4LvwA2Kb/arcgis/rest/services/CT_3D_Buildings/SceneServer">I3S scene service</a>,
+which is cloud-friendly for viewing (it is the live reference layer on the <a href="./arcgis.html">ArcGIS page</a>)
+but not for analysis. No GeoParquet, FlatGeobuf or 3D Tiles copy was found.</li>
+</ul>
+
+<h2 id="flight2023">Other products of the state's 2023 flight</h2>
+<p>CT ECO's <a href="https://maps.cteco.uconn.edu/data/flight2023/">2023 flight page</a> lists everything made from the
+same survey. What each is worth for this project:</p>
+<table>
+<thead><tr><th>Product</th><th>What it is</th><th>Used here?</th></tr></thead>
+<tbody>
+<tr><td>Classified lidar point cloud</td><td>LAZ tiles from CT ECO; cloud-optimised (COPC) copies on NOAA's public S3 bucket.</td>
+  <td>Yes, the CT ECO tiles (<a href="./lidar.html">methods</a>). The NOAA COPC copies are the better choice for streaming or reading by area without downloading whole tiles.</td></tr>
+<tr><td>Bare-earth DEM</td><td>Ground elevation raster tiles.</td><td>Yes, as the ground level of every building.</td></tr>
+<tr><td>2D building footprints</td><td>Geodatabase per block and a feature service.</td><td>Yes (feature service): the canonical footprints.</td></tr>
+<tr><td>3D buildings</td><td>Geodatabase per block and an I3S scene service.</td><td>Yes, added (see above).</td></tr>
+<tr><td>Aerial imagery</td><td>3 inch, 4 band orthophotos flown with the lidar; download tiles and a public Web Mercator tile service.</td>
+  <td>Yes, added as a basemap choice ("2023 aerial photo") in every viewer. It is the quickest way to check a roof model against the real roof, and it is from the same weeks as the lidar.</td></tr>
+<tr><td>Highest-surface raster</td><td>An image service of maximum surface height (<code>MaxSurfaceHeight_2023</code>), the state's own surface model.</td>
+  <td>No. It includes trees; the building-only surface built here from the point classes is what the models need.</td></tr>
+<tr><td>Lidar intensity, contours</td><td>Image service and vector contours.</td><td>No. Not useful for building shape.</td></tr>
+<tr><td>Impervious surface</td><td>Polygons of impervious cover (buildings, roads, other paved) from the imagery and lidar.</td>
+  <td>No. Its building class is derived from the same footprints and has no heights.</td></tr>
+<tr><td>2026 flight</td><td>A repeat survey flown in spring 2026 (same imagery resolution, lidar at 15 to 20 points per m²).</td>
+  <td>Not yet available: imagery and lidar are listed as "coming soon", buildings as "coming in 2027". Worth re-running against when published, since it will show what changed on campus since 2023.</td></tr>
+</tbody></table>
+
 <h2>Other public sources (researched, not built)</h2>
 <table>
 <thead><tr><th>Source</th><th>What it is</th><th>Why it is not a model here</th></tr></thead>
 <tbody>
-<tr><td>CT GIS Office <a href="https://tiles.arcgis.com/tiles/3FL1kr7L4LvwA2Kb/arcgis/rest/services/CT_3D_Buildings/SceneServer">CT_3D_Buildings</a></td>
-  <td>Statewide 3D building scene layer (I3S) made from the 2023 lidar. The state's official 3D product.</td>
-  <td>Published only as an I3S scene service, not as downloadable geometry with attributes. It is streamed live as a reference layer on the <a href="./arcgis.html">ArcGIS page</a>.</td></tr>
 <tr><td>Google Photorealistic 3D Tiles</td><td>Textured photogrammetry mesh of the whole city, served as 3D Tiles.</td>
   <td>Needs a Google Maps Platform key and may not be stored or redistributed; one undivided mesh with no buildings or attributes. Available as a bring-your-own-key overlay on the <a href="./cesium.html">Cesium page</a>.</td></tr>
 <tr><td>Cesium OSM Buildings</td><td>OpenStreetMap footprints extruded worldwide, as 3D Tiles on Cesium ion.</td>
@@ -73,7 +118,7 @@ date from a 2012 survey.</li>
 <p class="note">Heights in metres above the building's ground. "p70" is the height used for the flat LoD1 block;
 "top" is the 99th percentile (towers and spires). Other columns: the largest height any polygon of that source gives for the building.</p>
 
-<h2>How closely does each 3D model follow the lidar?</h2>
+<h2 id="models">How closely does each 3D model follow the lidar?</h2>
 <figure><img src="./figures/model_error.png" alt="Bar chart of roof-height error for each model">
 <figcaption>Every model's top surface was rasterised at 0.5 m and compared, cell by cell, with the lidar roof
 surface inside Yale's own footprints (cells within 1 m of an outline are left out).</figcaption></figure>
@@ -129,11 +174,13 @@ panel under "Yale (added attributes)".</p>
 import { load, table, n, pct } from './src/report.js'
 const [src, fp, hts, ex, mod] = await Promise.all(['sources', 'footprints', 'heights', 'examples', 'models'].map(load))
 const F = Object.fromEntries(fp.sources.map((s) => [s.source, s]))
+const c3 = mod.find((m) => m.model === 'ct-3d')
+document.getElementById('s-ct3d').textContent = `In the study box: ${n(c3.features)} buildings and ${n(c3.triangles)} triangles after triangulation.`
 const link = (s) => ({ html: s.url.startsWith('http') ? `<a href="${s.url}">${s.title}</a>` : s.title })
 table('t-sources', [
   ['Source', (k) => link(src[k])], ['Licence', (k) => src[k].license], ['Vintage', (k) => src[k].vintage],
-  ['Polygons in box', (k) => n(F[k]?.polygons), 'num'], ['With a height', (k) => n(F[k]?.with_height), 'num'], ['With a name', (k) => n(F[k]?.with_name), 'num'],
-], ['ct', 'yale', 'nh3d', 'ms', 'overture', 'osm', 'usa', 'lidar'])
+  ['Polygons in box', (k) => n(F[k]?.polygons ?? (k === 'ct3d' ? c3.features : null)), 'num'], ['With a height', (k) => n(F[k]?.with_height), 'num'], ['With a name', (k) => n(F[k]?.with_name), 'num'],
+], ['ct', 'ct3d', 'yale', 'nh3d', 'ms', 'overture', 'osm', 'usa', 'lidar'])
 table('t-foot', [
   ['Source', (s) => s.title], ['Polygons', (s) => n(s.polygons), 'num'], ['Median area (m²)', (s) => n(s.median_area_m2), 'num'],
   ['Vertices / polygon', (s) => n(s.vertices_per_polygon, 1), 'num'],
