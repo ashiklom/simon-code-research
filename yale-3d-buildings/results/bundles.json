@@ -10,9 +10,9 @@
  },
  "deckgl": {
   "upfront_files": 16,
-  "upfront_bytes": 2611243,
-  "upfront_gzip_bytes": 708966,
-  "adapter_loc": 86,
+  "upfront_bytes": 2611507,
+  "upfront_gzip_bytes": 709078,
+  "adapter_loc": 94,
   "packages": {
    "deck.gl": "9.4.2",
    "@loaders.gl/3d-tiles": "4.5.5",

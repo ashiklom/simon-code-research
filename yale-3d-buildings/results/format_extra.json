@@ -11,7 +11,7 @@
    "metadata_kept": true
   },
   "glb_draco": {
-   "seconds": 1.13,
+   "seconds": 1.17,
    "bytes": 598408,
    "gzip_bytes": 487731,
    "extensions": [
@@ -23,7 +23,7 @@
    "metadata_kept": true
   },
   "glb_meshopt": {
-   "seconds": 0.66,
+   "seconds": 0.58,
    "bytes": 1079940,
    "gzip_bytes": 531280,
    "extensions": [
@@ -34,7 +34,7 @@
    "metadata_kept": false
   },
   "glb_quantized": {
-   "seconds": 0.68,
+   "seconds": 0.59,
    "bytes": 4769884,
    "gzip_bytes": 1233416,
    "extensions": [
@@ -68,7 +68,7 @@
    "metadata_kept": true
   },
   "glb_draco": {
-   "seconds": 1.3,
+   "seconds": 1.14,
    "bytes": 808312,
    "gzip_bytes": 698171,
    "extensions": [
@@ -80,7 +80,7 @@
    "metadata_kept": true
   },
   "glb_meshopt": {
-   "seconds": 0.82,
+   "seconds": 0.75,
    "bytes": 1420236,
    "gzip_bytes": 857612,
    "extensions": [
@@ -101,7 +101,7 @@
    "metadata_kept": false
   },
   "flatgeobuf": {
-   "seconds": 0.06,
+   "seconds": 0.05,
    "bytes": 3716880,
    "gzip_bytes": 1546458,
    "features": 3668
@@ -125,7 +125,7 @@
    "metadata_kept": true
   },
   "glb_draco": {
-   "seconds": 1.61,
+   "seconds": 1.43,
    "bytes": 1043504,
    "gzip_bytes": 933723,
    "extensions": [
@@ -137,7 +137,7 @@
    "metadata_kept": true
   },
   "glb_meshopt": {
-   "seconds": 1.04,
+   "seconds": 0.96,
    "bytes": 1966480,
    "gzip_bytes": 1276427,
    "extensions": [
@@ -148,7 +148,7 @@
    "metadata_kept": false
   },
   "glb_quantized": {
-   "seconds": 0.89,
+   "seconds": 0.88,
    "bytes": 9499592,
    "gzip_bytes": 2493351,
    "extensions": [
@@ -182,7 +182,7 @@
    "metadata_kept": true
   },
   "glb_draco": {
-   "seconds": 2.21,
+   "seconds": 2.07,
    "bytes": 2185224,
    "gzip_bytes": 2070126,
    "extensions": [
@@ -194,7 +194,7 @@
    "metadata_kept": true
   },
   "glb_meshopt": {
-   "seconds": 1.5,
+   "seconds": 1.43,
    "bytes": 3860052,
    "gzip_bytes": 2806245,
    "extensions": [
@@ -205,7 +205,7 @@
    "metadata_kept": false
   },
   "glb_quantized": {
-   "seconds": 1.39,
+   "seconds": 1.34,
    "bytes": 18151836,
    "gzip_bytes": 4970837,
    "extensions": [
@@ -251,7 +251,7 @@
    "metadata_kept": true
   },
   "glb_meshopt": {
-   "seconds": 2.25,
+   "seconds": 2.22,
    "bytes": 4046752,
    "gzip_bytes": 2575422,
    "extensions": [
@@ -262,7 +262,7 @@
    "metadata_kept": false
   },
   "glb_quantized": {
-   "seconds": 2.14,
+   "seconds": 2.11,
    "bytes": 25485368,
    "gzip_bytes": 8200698,
    "extensions": [
@@ -287,7 +287,7 @@
  "yale-lod1": {
   "glb": {
    "bytes": 1495308,
-   "gzip_bytes": 381865,
+   "gzip_bytes": 381899,
    "extensions": [
     "EXT_mesh_features",
     "EXT_structural_metadata"
@@ -296,9 +296,9 @@
    "metadata_kept": true
   },
   "glb_draco": {
-   "seconds": 0.8,
-   "bytes": 113920,
-   "gzip_bytes": 93767,
+   "seconds": 0.78,
+   "bytes": 113720,
+   "gzip_bytes": 93451,
    "extensions": [
     "EXT_mesh_features",
     "EXT_structural_metadata",
@@ -308,9 +308,9 @@
    "metadata_kept": true
   },
   "glb_meshopt": {
-   "seconds": 0.45,
-   "bytes": 201424,
-   "gzip_bytes": 105320,
+   "seconds": 0.36,
+   "bytes": 201716,
+   "gzip_bytes": 105568,
    "extensions": [
     "EXT_meshopt_compression",
     "KHR_mesh_quantization"
@@ -319,9 +319,9 @@
    "metadata_kept": false
   },
   "glb_quantized": {
-   "seconds": 0.42,
-   "bytes": 759628,
-   "gzip_bytes": 268658,
+   "seconds": 0.48,
+   "bytes": 760180,
+   "gzip_bytes": 268900,
    "extensions": [
     "KHR_mesh_quantization"
    ],
@@ -330,15 +330,243 @@
   },
   "flatgeobuf": {
    "seconds": 0.01,
-   "bytes": 443480,
-   "gzip_bytes": 211427,
+   "bytes": 445704,
+   "gzip_bytes": 211716,
    "features": 469
   },
   "geoparquet": {
    "seconds": 0.01,
-   "bytes": 238157,
-   "gzip_bytes": 205304,
+   "bytes": 237949,
+   "gzip_bytes": 205038,
    "features": 469
+  }
+ },
+ "yale-lod12": {
+  "glb": {
+   "bytes": 1894896,
+   "gzip_bytes": 478253,
+   "extensions": [
+    "EXT_mesh_features",
+    "EXT_structural_metadata"
+   ],
+   "feature_ids_kept": true,
+   "metadata_kept": true
+  },
+  "glb_draco": {
+   "seconds": 0.75,
+   "bytes": 141392,
+   "gzip_bytes": 120727,
+   "extensions": [
+    "EXT_mesh_features",
+    "EXT_structural_metadata",
+    "KHR_draco_mesh_compression"
+   ],
+   "feature_ids_kept": true,
+   "metadata_kept": true
+  },
+  "glb_meshopt": {
+   "seconds": 0.4,
+   "bytes": 242488,
+   "gzip_bytes": 141650,
+   "extensions": [
+    "EXT_meshopt_compression",
+    "KHR_mesh_quantization"
+   ],
+   "feature_ids_kept": false,
+   "metadata_kept": false
+  },
+  "glb_quantized": {
+   "seconds": 0.39,
+   "bytes": 946924,
+   "gzip_bytes": 327821,
+   "extensions": [
+    "KHR_mesh_quantization"
+   ],
+   "feature_ids_kept": false,
+   "metadata_kept": false
+  },
+  "flatgeobuf": {
+   "seconds": 0.01,
+   "bytes": 566024,
+   "gzip_bytes": 253909,
+   "features": 469
+  },
+  "geoparquet": {
+   "seconds": 0.01,
+   "bytes": 290582,
+   "gzip_bytes": 242079,
+   "features": 469
+  }
+ },
+ "yale-lod13": {
+  "glb": {
+   "bytes": 4368688,
+   "gzip_bytes": 940996,
+   "extensions": [
+    "EXT_mesh_features",
+    "EXT_structural_metadata"
+   ],
+   "feature_ids_kept": true,
+   "metadata_kept": true
+  },
+  "glb_draco": {
+   "seconds": 0.83,
+   "bytes": 252992,
+   "gzip_bytes": 231532,
+   "extensions": [
+    "EXT_mesh_features",
+    "EXT_structural_metadata",
+    "KHR_draco_mesh_compression"
+   ],
+   "feature_ids_kept": true,
+   "metadata_kept": true
+  },
+  "glb_meshopt": {
+   "seconds": 0.48,
+   "bytes": 498032,
+   "gzip_bytes": 327210,
+   "extensions": [
+    "EXT_meshopt_compression",
+    "KHR_mesh_quantization"
+   ],
+   "feature_ids_kept": false,
+   "metadata_kept": false
+  },
+  "glb_quantized": {
+   "seconds": 0.48,
+   "bytes": 2475852,
+   "gzip_bytes": 651862,
+   "extensions": [
+    "KHR_mesh_quantization"
+   ],
+   "feature_ids_kept": false,
+   "metadata_kept": false
+  },
+  "flatgeobuf": {
+   "seconds": 0.01,
+   "bytes": 566024,
+   "gzip_bytes": 254140,
+   "features": 469
+  },
+  "geoparquet": {
+   "seconds": 0.01,
+   "bytes": 290828,
+   "gzip_bytes": 242418,
+   "features": 469
+  }
+ },
+ "yale-lod22": {
+  "glb": {
+   "bytes": 9341080,
+   "gzip_bytes": 2775092,
+   "extensions": [
+    "EXT_mesh_features",
+    "EXT_structural_metadata"
+   ],
+   "feature_ids_kept": true,
+   "metadata_kept": true
+  },
+  "glb_draco": {
+   "seconds": 1.15,
+   "bytes": 615968,
+   "gzip_bytes": 590116,
+   "extensions": [
+    "EXT_mesh_features",
+    "EXT_structural_metadata",
+    "KHR_draco_mesh_compression"
+   ],
+   "feature_ids_kept": true,
+   "metadata_kept": true
+  },
+  "glb_meshopt": {
+   "seconds": 0.63,
+   "bytes": 1129004,
+   "gzip_bytes": 815267,
+   "extensions": [
+    "EXT_meshopt_compression",
+    "KHR_mesh_quantization"
+   ],
+   "feature_ids_kept": false,
+   "metadata_kept": false
+  },
+  "glb_quantized": {
+   "seconds": 0.62,
+   "bytes": 5324608,
+   "gzip_bytes": 1471148,
+   "extensions": [
+    "KHR_mesh_quantization"
+   ],
+   "feature_ids_kept": false,
+   "metadata_kept": false
+  },
+  "flatgeobuf": {
+   "seconds": 0.01,
+   "bytes": 580288,
+   "gzip_bytes": 254693,
+   "features": 469
+  },
+  "geoparquet": {
+   "seconds": 0.01,
+   "bytes": 291277,
+   "gzip_bytes": 242566,
+   "features": 469
+  }
+ },
+ "yale-dsm": {
+  "glb": {
+   "bytes": 33234112,
+   "gzip_bytes": 15950477,
+   "extensions": [
+    "EXT_mesh_features",
+    "EXT_structural_metadata"
+   ],
+   "feature_ids_kept": true,
+   "metadata_kept": true
+  },
+  "glb_draco": {
+   "seconds": 2.8,
+   "bytes": 1691512,
+   "gzip_bytes": 1635053,
+   "extensions": [
+    "EXT_mesh_features",
+    "EXT_structural_metadata",
+    "KHR_draco_mesh_compression"
+   ],
+   "feature_ids_kept": true,
+   "metadata_kept": true
+  },
+  "glb_meshopt": {
+   "seconds": 1.93,
+   "bytes": 3671744,
+   "gzip_bytes": 2347018,
+   "extensions": [
+    "EXT_meshopt_compression",
+    "KHR_mesh_quantization"
+   ],
+   "feature_ids_kept": false,
+   "metadata_kept": false
+  },
+  "glb_quantized": {
+   "seconds": 1.9,
+   "bytes": 23097904,
+   "gzip_bytes": 7453279,
+   "extensions": [
+    "KHR_mesh_quantization"
+   ],
+   "feature_ids_kept": false,
+   "metadata_kept": false
+  },
+  "flatgeobuf": {
+   "seconds": 0.01,
+   "bytes": 421016,
+   "gzip_bytes": 208500,
+   "features": 441
+  },
+  "geoparquet": {
+   "seconds": 0.01,
+   "bytes": 234836,
+   "gzip_bytes": 202290,
+   "features": 441
   }
  },
  "nh3d": {
@@ -353,7 +581,7 @@
    "metadata_kept": true
   },
   "glb_draco": {
-   "seconds": 1.4,
+   "seconds": 1.21,
    "bytes": 992544,
    "gzip_bytes": 816446,
    "extensions": [
@@ -365,7 +593,7 @@
    "metadata_kept": true
   },
   "glb_meshopt": {
-   "seconds": 0.84,
+   "seconds": 0.81,
    "bytes": 1618084,
    "gzip_bytes": 979487,
    "extensions": [
@@ -376,7 +604,7 @@
    "metadata_kept": false
   },
   "glb_quantized": {
-   "seconds": 0.78,
+   "seconds": 0.72,
    "bytes": 7265416,
    "gzip_bytes": 1972421,
    "extensions": [
@@ -386,13 +614,13 @@
    "metadata_kept": false
   },
   "flatgeobuf": {
-   "seconds": 0.07,
+   "seconds": 0.05,
    "bytes": 3629992,
    "gzip_bytes": 1856895,
    "features": 5658
   },
   "geoparquet": {
-   "seconds": 0.08,
+   "seconds": 0.03,
    "bytes": 1697940,
    "gzip_bytes": 1625890,
    "features": 5658
@@ -410,7 +638,7 @@
    "metadata_kept": true
   },
   "glb_draco": {
-   "seconds": 0.92,
+   "seconds": 0.84,
    "bytes": 378160,
    "gzip_bytes": 271049,
    "extensions": [
@@ -422,7 +650,7 @@
    "metadata_kept": true
   },
   "glb_meshopt": {
-   "seconds": 0.51,
+   "seconds": 0.48,
    "bytes": 550840,
    "gzip_bytes": 287862,
    "extensions": [
@@ -433,7 +661,7 @@
    "metadata_kept": false
   },
   "glb_quantized": {
-   "seconds": 0.47,
+   "seconds": 0.44,
    "bytes": 2194620,
    "gzip_bytes": 585878,
    "extensions": [
@@ -467,7 +695,7 @@
    "metadata_kept": true
   },
   "glb_draco": {
-   "seconds": 1.05,
+   "seconds": 0.99,
    "bytes": 634232,
    "gzip_bytes": 472195,
    "extensions": [
@@ -479,7 +707,7 @@
    "metadata_kept": true
   },
   "glb_meshopt": {
-   "seconds": 0.55,
+   "seconds": 0.59,
    "bytes": 936216,
    "gzip_bytes": 494149,
    "extensions": [
@@ -490,7 +718,7 @@
    "metadata_kept": false
   },
   "glb_quantized": {
-   "seconds": 0.56,
+   "seconds": 0.59,
    "bytes": 4149252,
    "gzip_bytes": 1095403,
    "extensions": [
@@ -524,7 +752,7 @@
    "metadata_kept": true
   },
   "glb_draco": {
-   "seconds": 1.07,
+   "seconds": 1.02,
    "bytes": 647184,
    "gzip_bytes": 464360,
    "extensions": [
@@ -536,7 +764,7 @@
    "metadata_kept": true
   },
   "glb_meshopt": {
-   "seconds": 0.62,
+   "seconds": 0.6,
    "bytes": 914608,
    "gzip_bytes": 474960,
    "extensions": [
@@ -547,7 +775,7 @@
    "metadata_kept": false
   },
   "glb_quantized": {
-   "seconds": 0.59,
+   "seconds": 0.52,
    "bytes": 4109328,
    "gzip_bytes": 1080956,
    "extensions": [
@@ -563,7 +791,7 @@
    "features": 4636
   },
   "geoparquet": {
-   "seconds": 0.04,
+   "seconds": 0.03,
    "bytes": 991307,
    "gzip_bytes": 957201,
    "features": 4636
@@ -581,7 +809,7 @@
    "metadata_kept": true
   },
   "glb_draco": {
-   "seconds": 1.02,
+   "seconds": 0.92,
    "bytes": 460512,
    "gzip_bytes": 334725,
    "extensions": [
@@ -593,7 +821,7 @@
    "metadata_kept": true
   },
   "glb_meshopt": {
-   "seconds": 0.58,
+   "seconds": 0.56,
    "bytes": 619696,
    "gzip_bytes": 338739,
    "extensions": [
@@ -604,7 +832,7 @@
    "metadata_kept": false
   },
   "glb_quantized": {
-   "seconds": 0.5,
+   "seconds": 0.47,
    "bytes": 2656204,
    "gzip_bytes": 707213,
    "extensions": [
@@ -614,13 +842,13 @@
    "metadata_kept": false
   },
   "flatgeobuf": {
-   "seconds": 0.07,
+   "seconds": 0.06,
    "bytes": 3490528,
    "gzip_bytes": 1396867,
    "features": 3930
   },
   "geoparquet": {
-   "seconds": 0.04,
+   "seconds": 0.03,
    "bytes": 1252793,
    "gzip_bytes": 1176045,
    "features": 3930
