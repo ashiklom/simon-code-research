@@ -233,3 +233,15 @@ The long jobs (air-quality extractions, CAMS global store) seem to run only whil
 ## Answer (keep alive)
 
 Re-arm watcher (Recommended)
+
+## Follow-up (2026-12-02)
+
+keep going, check on the jobs and re-arm the watcher
+
+## Claude: question (2026-12-03, in chat)
+
+Do you want me to do the wrap-up now? The store's final size and snapshot would then go in a short follow-up commit after it finishes. Otherwise I'll leave everything as is until the store completes.
+
+## Answer
+
+do the wrap-up now

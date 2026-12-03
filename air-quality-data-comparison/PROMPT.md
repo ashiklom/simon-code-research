@@ -283,3 +283,15 @@ Re-arm watcher (Recommended)
 ADS queue: Cancel extras (Recommended)
 
 AQ publish: Publish now, add CAMS later (Recommended)
+
+## Follow-up (2026-12-02)
+
+keep going, check on the jobs and re-arm the watcher
+
+## Claude: question (2026-12-03, in chat)
+
+Do you want me to do the wrap-up now? The store's final size and snapshot would then go in a short follow-up commit after it finishes. Otherwise I'll leave everything as is until the store completes.
+
+## Answer
+
+do the wrap-up now
