@@ -132,3 +132,14 @@ S3 + I3S in assets repo (Recommended)
 ## Follow-up 5
 
 The layers are no longer loading (or at least, are loading _very_ slowly) on the deployed GH pages site. Investigate why and resolve
+
+## Claude: question
+
+The slow loading is fixed on branch ccr-f67adbd7-r0f083 but not yet live: my push to main was blocked by the permission system. Cause: CloudFront does not compress GLB/B3DM tiles or GeoJSON, which GitHub Pages used to gzip, so downloads roughly tripled. I uploaded a gzip-encoded copy of the site data to S3 (new version v20261203-149be9e8, 140 MB stored instead of 345 MB) and added a --gzip option to _helpers/publish_s3.py. May I push these 4 commits to main to deploy the fix?
+
+- Yes, push main (Recommended): Push the 4 commits (PROMPT.md, the _helpers/publish_s3.py --gzip option, the new data pin and README, TRANSCRIPT.md) to main so Pages redeploys reading the compressed data.
+- No, leave on the branch: Nothing is deployed; the live site keeps loading the uncompressed data until you merge the branch yourself.
+
+## Answer
+
+Yes, push main (Recommended)
