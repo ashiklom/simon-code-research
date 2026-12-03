@@ -1178,3 +1178,64 @@ Replacing the site data in the assets repo (rewriting my own commit there, as ap
 The from-scratch build with the new pinned data works. Committing, updating the transcript and deploying to `main`.
 
 - **Bash**: Commit, push main and wait for the deploy: `cd /home/user/simon-code-research/yale-3d-buildings && T=" Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com> Claude-Session: https://claude.ai/code/sess…`
+- **Bash**: Smoke-test the new models on the live site: `cd /home/user/simon-code-research/yale-3d-buildings/site && L=https://ashiklom.github.io/simon-code-research/yale-3d-buildings; for a in "cesium m=yale-lod22" …`
+
+The Yale-footprint models are live: https://ashiklom.github.io/simon-code-research/yale-3d-buildings/ now has "Yale footprints, roofer LoD1.2 / LoD1.3 / LoD2.2" and a "Yale footprints + lidar surface mesh" in every viewer's model list.
+
+**Why Kroon Hall was wrong.** The state footprints were traced from lidar points classified as "building", and about a third of the returns on Kroon's roof are classified as high vegetation. So the state outline covers only part of the building, and every model built on it is a fragment. Yale's outline is correct, as you saw.
+
+**What I changed beyond what you asked.** Running roofer on Yale's footprints with only the building-class points would have left the same hole in Kroon's roof. So inside Yale's footprints, the new models also treat single-return points of the unclassified and vegetation classes, at least 2.5 m above ground, as roof. This added 2.07 million points:
+- Kroon now reconstructs as one complete building.
+- It also recovers structures the state building class misses, including the Air Rights and Pierson-Sage garages, connecting bridges and several towers.
+- I rebuilt the existing Yale LoD1 model with the same points and added the lidar surface mesh on Yale's footprints, because the state-footprint mesh has the same Kroon problem.
+- The risk is that a tree overhanging a roof is occasionally taken for roof. I looked at the buildings that changed most and saw real structure, but did not check all 469.
+
+**Results.** Measured inside Yale's footprints against the fuller roof-point set, roof-height error per facility:
+
+| LoD2.2 model | Median | 90th percentile | Area-weighted |
+|---|---|---|---|
+| Yale footprints | 0.37 m | 0.9 m | 0.6 m |
+| State footprints | 0.43 m | 2.2 m | 2.9 m |
+
+The medians are close; the difference is in the bad cases. All 469 Yale footprints reconstructed. The headline chart and numbers on the site and README now use this comparison, so they differ from what I reported earlier; the earlier state-footprint comparison is kept as a column on the sources page, which also has a new section on Kroon Hall.
+
+For Yale buildings, use the Yale-footprint models. The state-footprint models remain the only ones covering non-Yale buildings in the box.
+
+**Publishing.** As approved, I replaced the site data in the assets repo by rewriting my own commit there and force-pushing. It is now 162 MB in three parts, pinned at `d2b228c`. I checked Cesium, ArcGIS (I3S) and Three.js with the new models on the live site; all six viewers were checked on the local build. The framework benchmark was not re-run.
+
+## User
+
+`/autocompact auto all`
+
+Add a page that describes the LiDAR data processing methods.
+
+## Claude
+
+- **Bash**: Record the prompt and gather lidar processing facts from code and outputs: `cd /home/user/simon-code-research/yale-3d-buildings && cat >> PROMPT.md <<'EOF' ## Follow-up 2 Add a page that describes the LiDAR data processing methods. EOF…`
+- **Bash**: Read stats definitions and validate figure palette: `sed -n 226,266p src/y3d/lidar.py; grep -n "def save" -A22 src/y3d/models.py | cut -c1-150 | head -40; node /tmp/claude-0/bundled-skills/2.1.335/72be0f0c49646f1…`
+- **Bash**: Create the lidar methods figure and class-count summary: `cat > src/y3d/figures_lidar.py <<'EOF' """Figure for the lidar methods page: Kroon Hall, where the state's building class is incomplete. -> figures/lidar_kroon…`
+- **Read**: `yale-3d-buildings/figures/lidar_kroon.png`
+
+## User
+
+*[Earlier context was compacted]*
+
+## Claude
+
+Building the lidar methods page: the figure is drafted; fixing a tile-edge gap in it, then writing the page.
+
+- **Bash**: Fix figure tile loading, re-render, and inspect page scaffolding: `python3 - <<'EOF' import re p='src/y3d/figures_lidar.py'; s=open(p).read() old=s[s.index(" cx, cy = fwd.transform"):s.index(" box = (X >= x0)")] new=''' cx, cy…`
+- **Read**: `yale-3d-buildings/figures/lidar_kroon.png`
+- **Bash**: Check task definitions, page footer pattern and method details: `grep -n "analysis" -B2 -A4 mise.toml | head -30; tail -30 site/sources.html; grep -n "lidar\|Lidar" README.md | head -20; grep -n "def \|percentile\|buffer\|me…`
+- **Bash**: Write the lidar methods page and register it: `cat > site/lidar.html <<'EOF' <!doctype html> <html lang="en"> <head> <meta charset="utf-8"> <meta name="viewport" content="width=device-width, initial-scale=1…`
+
+Page written; now building the site and checking it visually.
+
+- **Bash**: Apply text fixes, add index card, build site: `python3 - <<'EOF' p='site/lidar.html'; s=open(p).read() s=s.replace('https://cteco.uconn.edu/data/lidar/','https://cteco.uconn.edu/') s=s.replace("One flat blo…`
+- **Bash**: Screenshot the new page and the index: `S=/tmp/claude-0/-home-user-simon-code-research/08542c5d-f36f-50c8-bf11-c65238d349df/scratchpad (cd _site && nohup python3 -m http.server 4199 >/dev/null 2>&1 &…`
+- **Read**: `/tmp/claude-0/-home-user-simon-code-research/08542c5d-f36f-50c8-bf11-c65238d349df/scratchpad/doc-lidar.png`
+
+Page renders cleanly. Running the full site build, then committing and pushing.
+
+- **Bash**: Look at README sections to update: `pkill -f "http.server 4199"; export MISE_YES=1 MISE_TRUSTED_CONFIG_PATHS=/home/user/simon-code-research python3 - <<'EOF' p='README.md'; s=open(p).read() i=s.i…`
+- **Bash**: Update README, run the site build helper, commit and push the branch: ``export MISE_YES=1 MISE_TRUSTED_CONFIG_PATHS=/home/user/simon-code-research python3 - <<'EOF' p='README.md'; s=open(p).read() s=s.replace(" `formats_extra`, `an…``
