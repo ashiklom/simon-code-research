@@ -5,5 +5,5 @@ output = "_site"
 tools = ["python", "pixi", "pdal", "geopandas", "duckdb", "roofer", "loaders.gl tile-converter", "tippecanoe", "vite", "cesium", "deck.gl", "maplibre", "three.js", "3d-tiles-renderer", "arcgis-core", "giro3d", "playwright"]
 
 # Site data is NOT a release asset (this session could not create releases): `mise run site` downloads
-# site-data.tar.gz in two parts from ashiklom/simon-code-research-assets at the commit pinned in mise.toml
+# site-data.tar.gz in parts from ashiklom/simon-code-research-assets at the commit pinned in mise.toml
 # (see README, "Site data").

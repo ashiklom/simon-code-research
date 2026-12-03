@@ -48,15 +48,15 @@ run = "pixi run python -W ignore -m pytest -q tests"
 description = "Fetch the packed site data from the assets repo (pinned commit) into site/public/data/, unless it is already there"
 run = """
 set -e
-SHA=2ec84711bdd904c09d4f717d41be9f535793b0c3
-SUM=9d2334e9741a987fa7416c04533d938e50c7f045a32ac8402e531daf5a74e0d9
+SHA=d2b228cc07d684432e1437168aaf6380da070a62
+SUM=45763ed91e1612f6e66c3b8e34ac6751a6f51b68fcc9d1e9be729660818c67c4
 if [ ! -f site/public/data/manifest.json ]; then
   if [ ! -f site-data.tar.gz ]; then
-    for p in 00 01; do
+    for p in 00 01 02; do
       curl -fsSL --retry 4 -o site-data.tar.gz.part-$p https://raw.githubusercontent.com/ashiklom/simon-code-research-assets/$SHA/yale-3d-buildings/site-data.tar.gz.part-$p
     done
-    cat site-data.tar.gz.part-00 site-data.tar.gz.part-01 > site-data.tar.gz
-    rm site-data.tar.gz.part-00 site-data.tar.gz.part-01
+    cat site-data.tar.gz.part-00 site-data.tar.gz.part-01 site-data.tar.gz.part-02 > site-data.tar.gz
+    rm site-data.tar.gz.part-00 site-data.tar.gz.part-01 site-data.tar.gz.part-02
     echo "$SUM  site-data.tar.gz" | sha256sum -c -
   fi
   mkdir -p site/public

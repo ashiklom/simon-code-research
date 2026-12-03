@@ -89,15 +89,15 @@ Things that are not pinned by `mise.toml` / `pixi.lock` / the two `package-lock.
 
 ## Site data
 
-The viewers load about 410 MB of tiles from `site/public/data/`, which is not in git. A release could not be
+The viewers load about 490 MB of tiles from `site/public/data/`, which is not in git. A release could not be
 created from the build session ("releases are not permitted for this session type"), so the data is in the
-assets repo instead, as a last resort: `site-data.tar.gz` (136 MB) split into two parts under
-[`yale-3d-buildings/`](https://github.com/ashiklom/simon-code-research-assets/tree/2ec84711bdd904c09d4f717d41be9f535793b0c3/yale-3d-buildings)
-of `ashiklom/simon-code-research-assets`, **pinned to commit `2ec84711bdd904c09d4f717d41be9f535793b0c3`** in the
+assets repo instead, as a last resort: `site-data.tar.gz` (162 MB) split into three parts under
+[`yale-3d-buildings/`](https://github.com/ashiklom/simon-code-research-assets/tree/d2b228cc07d684432e1437168aaf6380da070a62/yale-3d-buildings)
+of `ashiklom/simon-code-research-assets`, **pinned to commit `d2b228cc07d684432e1437168aaf6380da070a62`** in the
 `site-data` task of `mise.toml` together with the tarball's SHA-256. `mise run site` downloads, verifies and
 unpacks it before building (it is skipped when `site/public/data/` already exists). It is packed as a tarball,
 not loose files, because the I3S layers need folder index pages that only work when served from the site itself.
-To update: `mise run pack`, replace the two parts in the assets repo (rewrite that commit, force-push), and update
+To update: `mise run pack`, replace the parts in the assets repo (rewrite that commit, force-push), and update
 `SHA` and `SUM` in `mise.toml`. Raw downloads and lidar tiles are never published.
 
 ## Deviations from the plan, and limits
