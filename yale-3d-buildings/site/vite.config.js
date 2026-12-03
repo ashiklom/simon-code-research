@@ -33,11 +33,16 @@ export default defineConfig({
   plugins: [
     i3sIndex(process.env.Y3D_PREVIEW ? resolve(import.meta.dirname, '../_site') : resolve(import.meta.dirname, 'public')),
     viteStaticCopy({
-      targets: ['Workers', 'ThirdParty', 'Assets', 'Widgets'].map((d) => ({
-        src: `node_modules/cesium/Build/Cesium/${d}/**/*`,
-        dest: `cesium/${d}`,
-        rename: { stripBase: 5 },
-      })),
+      targets: [
+        ...['Workers', 'ThirdParty', 'Assets', 'Widgets'].map((d) => ({
+          src: `node_modules/cesium/Build/Cesium/${d}/**/*`,
+          dest: `cesium/${d}`,
+          rename: { stripBase: 5 },
+        })),
+        // committed analysis outputs, read by the written pages
+        { src: '../results/*.json', dest: 'results', rename: { stripBase: 2 } },
+        { src: '../figures/*.png', dest: 'figures', rename: { stripBase: 2 } },
+      ],
     }),
   ],
   worker: { format: 'es' },

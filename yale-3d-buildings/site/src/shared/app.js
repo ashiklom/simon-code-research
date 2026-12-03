@@ -3,10 +3,8 @@
 import './style.css'
 
 export const DATA = './data'
-export const PAGES = [
-  ['cesium', 'CesiumJS'], ['deckgl', 'deck.gl'], ['maplibre', 'MapLibre'], ['three', 'Three.js'],
-  ['arcgis', 'ArcGIS SDK'], ['giro3d', 'Giro3D'],
-]
+export { PAGES } from './pages.js'
+import { PAGES } from './pages.js'
 // Same starting view everywhere: Cross Campus, looking north
 export const START = { lon: -72.9285, lat: 41.3105, range: 1100, heading: 0, pitch: -38 }
 export const FORMAT_LABELS = {

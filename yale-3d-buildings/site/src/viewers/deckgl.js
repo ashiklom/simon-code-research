@@ -64,7 +64,7 @@ startApp({
   name: 'deck.gl + MapLibre',
   formats: ['tiles3d', 'b3dm', 'i3s', 'geojson'],
   about: 'deck.gl layers drawn over a MapLibre basemap: Tile3DLayer (loaders.gl) for 3D Tiles and I3S, or GeoJsonLayer extrusion. Tile3DLayer picks whole tiles, so clicks on tiled formats are resolved to a building by position.',
-  supports: (m, f) => (f === 'geojson' ? m.extrudable : f === 'i3s' ? !!m.i3s : true),
+  supports: (m, f) => (f === 'geojson' ? m.extrudable : f === 'i3s' ? !!m.i3s : f === 'b3dm' ? !!m.b3dm : true),
   async init(c) {
     ctx = c
     const { lon, lat, heading, pitch } = c.START

@@ -34,6 +34,7 @@ function basemap(manifest) {
 
 startApp({
   name: 'Three.js + 3DTilesRendererJS',
+  supports: (m, f) => f === 'tiles3d' || !!m.b3dm,
   formats: ['tiles3d', 'b3dm'],
   about: 'Plain Three.js scene in local metres (z up) with NASA-AMMOS 3DTilesRendererJS. Everything around the tiles is hand-built here: basemap quads, camera, lighting, picking and highlighting.',
   async init(c) {

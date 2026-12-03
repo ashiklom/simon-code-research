@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yale 3D buildings · sources and models</title>
+</head>
+<body>
+<main class="doc">
+<h1>Building sources and models</h1>
+<p>Everything here covers one box around Yale's main New Haven campus (central campus, Science Hill,
+Divinity and the medical campus; longitude −72.942 to −72.914, latitude 41.298 to 41.326, about
+2.3 × 3.1 km). The reference for every height comparison is the state's 2023 airborne lidar.</p>
+
+<h2>Sources that were downloaded and built</h2>
+<div id="t-sources"></div>
+<p><b>The state footprints have no heights.</b> The Connecticut GIS Office layer carries only an ID,
+area and perimeter, so "extrude the state footprints" needs a height from somewhere else. Here it
+comes from the state's own 2023 lidar (the 70th-percentile height of building-classified points
+inside each footprint, the convention used by the Dutch 3DBAG). The state footprints were
+themselves traced from that same lidar, which is why they line up with it so well.</p>
+<p><b>Yale's own layer</b> (<code>Yale_Buildings</code>, public on Yale's ArcGIS Online) has names,
+abbreviations and facility IDs but no heights. It is used here as the source of names and as the
+key for attributes added later.</p>
+
+<h2>Other public sources (researched, not built)</h2>
+<table>
+<thead><tr><th>Source</th><th>What it is</th><th>Why it is not a model here</th></tr></thead>
+<tbody>
+<tr><td>CT GIS Office <a href="https://tiles.arcgis.com/tiles/3FL1kr7L4LvwA2Kb/arcgis/rest/services/CT_3D_Buildings/SceneServer">CT_3D_Buildings</a></td>
+  <td>Statewide 3D building scene layer (I3S) made from the 2023 lidar. The state's official 3D product.</td>
+  <td>Published only as an I3S scene service, not as downloadable geometry with attributes. It is streamed live as a reference layer on the <a href="./arcgis.html">ArcGIS page</a>.</td></tr>
+<tr><td>Google Photorealistic 3D Tiles</td><td>Textured photogrammetry mesh of the whole city, served as 3D Tiles.</td>
+  <td>Needs a Google Maps Platform key and may not be stored or redistributed; one undivided mesh with no buildings or attributes. Available as a bring-your-own-key overlay on the <a href="./cesium.html">Cesium page</a>.</td></tr>
+<tr><td>Cesium OSM Buildings</td><td>OpenStreetMap footprints extruded worldwide, as 3D Tiles on Cesium ion.</td>
+  <td>Needs a Cesium ion token; the same OSM data is built here directly. Bring-your-own-key overlay on the Cesium page.</td></tr>
+<tr><td>Esri OpenStreetMap 3D Buildings</td><td>OSM extrusions as an I3S scene layer on ArcGIS Online.</td><td>Same OSM data as the model built here.</td></tr>
+<tr><td>Global Building Atlas (TU Munich)</td><td>Global LoD1 buildings with heights estimated from satellite imagery.</td>
+  <td>Non-commercial licence (CC BY-NC) and gigabyte-sized regional downloads; heights are model estimates like Microsoft's.</td></tr>
+<tr><td>Open City Model</td><td>US-wide CityGML/CityJSON LoD1 from Microsoft's 2018 footprints with estimated heights.</td><td>Frozen in 2019 and superseded by the Microsoft and Overture releases used here.</td></tr>
+<tr><td>Google Open Buildings 2.5D</td><td>Footprints with heights from Sentinel-2.</td><td>Does not cover the United States.</td></tr>
+<tr><td>USGS 3DEP / NOAA Digital Coast</td><td>National copies of the same 2023 Connecticut lidar, including cloud-optimized (COPC) versions.</td>
+  <td>Same survey as the CT ECO tiles downloaded here; useful if you want to stream the point cloud instead of downloading tiles.</td></tr>
+</tbody></table>
+
+<h2>How the footprints differ</h2>
+<figure><img src="./figures/footprints_compare.png" alt="The same central-campus blocks drawn from seven footprint sources">
+<figcaption>The same 520 m square of central campus in every source. The state layer draws each connected
+mass of building as one polygon; Yale's layer and OpenStreetMap split it into named buildings; New Haven's
+layer splits it into roof segments; Microsoft's polygons are coarser and miss courtyards.</figcaption></figure>
+<div id="t-foot"></div>
+<p class="note">"1:1", "split" and "missing" count Yale facility polygons that overlap (by at least 10 m²) exactly one,
+several, or no polygon of the source. IoU is intersection over union of a building with its best-matching polygon.</p>
+<p id="p-merge"></p>
+
+<h2>How good are the heights each source carries?</h2>
+<figure><img src="./figures/heights_scatter.png" alt="Scatter plots of each source's height attribute against lidar height">
+<figcaption>Each point is one polygon of the source: its own height attribute against the lidar height inside the same
+polygon (70th percentile of building points; 90th for New Haven's roof segments, whose attribute is the segment's top).</figcaption></figure>
+<div id="t-heights"></div>
+<ul>
+<li><b>Microsoft's and Overture's heights are low by about 3 m on average and far too low for tall buildings.</b>
+Microsoft's are machine-learning estimates from imagery, and Overture is not independent of them: here 98% of its
+outlines come from OpenStreetMap and 97% of its heights are attributed to Microsoft. Kline Tower, 70 m to its main roof, is 18.9 m in the Microsoft data.</li>
+<li><b>USA Structures heights are good where they exist</b> (78% within 2 m) but cover under half of the polygons and
+date from a 2012 survey.</li>
+<li><b>New Haven's roof-segment heights agree best</b> with the 2023 lidar, as expected for a lidar-derived city model.</li>
+<li><b>OpenStreetMap has almost no heights here</b>; most of its values in the chart are floor counts × 3 m.</li>
+</ul>
+
+<h2>Well-known buildings</h2>
+<div id="t-examples"></div>
+<p class="note">Heights in metres above the building's ground. "p70" is the height used for the flat LoD1 block;
+"top" is the 99th percentile (towers and spires). Other columns: the largest height any polygon of that source gives for the building.</p>
+
+<h2>How closely does each 3D model follow the lidar?</h2>
+<figure><img src="./figures/model_error.png" alt="Bar chart of roof-height error for each model">
+<figcaption>Every model's top surface was rasterised at 0.5 m and compared, cell by cell, with the lidar building
+surface inside the state footprints of Yale buildings (cells within 1 m of an outline are left out).</figcaption></figure>
+<div id="t-models"></div>
+<ul>
+<li><b>Roof shape matters more than the source of the footprint.</b> A flat block at the right height (LoD1) is off by a
+median of 1.3 m per Yale building; roofer's LoD2.2 roofs bring that to 0.3 m, close to the raw lidar mesh (0.2 m).</li>
+<li><b>LoD1.3 is the efficient middle</b>: it splits a footprint into flat parts at different heights, which captures
+towers and wings (0.9 m) at about half the triangles of LoD2.2.</li>
+<li><b>Area-weighted errors are much larger than the per-building medians</b> because a few very large merged
+footprints dominate. The medical campus is one state polygon; roofer fell back to a single flat block for it,
+and New Haven's layer gives its largest segment one height.</li>
+<li><b>Extruding third-party footprints by their own heights</b> is 2 to 6 m off per building and, for most sources,
+leaves a third to half of Yale's roof area with no model at all (no polygon or no height).</li>
+</ul>
+
+<h2 id="attributes">Attributes and stable IDs</h2>
+<p>Every model keeps the attributes of the 2D polygons it was built from. Each mesh triangle carries a feature
+number; the feature table of each model (<code>data/features/&lt;model&gt;.json</code>) holds the source's original
+columns unchanged (prefixed <code>src_</code>) plus the ID of the state footprint it overlaps most
+(<code>bldg_id</code>, the state layer's <code>GlobalID</code>). A second file,
+<code>data/attributes.json</code>, holds one record per state building: Yale's name, abbreviation and facility
+IDs, address, lidar statistics, and the matching OpenStreetMap and USA Structures attributes.</p>
+<p>To add Yale data later (campus map, CAD drawings), put rows in <code>yale_attributes.csv</code>
+(<code>yale_facid,bldg_id,attribute,value</code>, keyed by either ID) and re-run <code>mise run export</code>. Only
+<code>attributes.json</code> changes; no geometry or tiles are rebuilt, and every viewer shows the new values in the
+panel under "Yale (added attributes)".</p>
+</main>
+<script type="module">
+import { load, table, n, pct } from './src/report.js'
+const [src, fp, hts, ex, mod] = await Promise.all(['sources', 'footprints', 'heights', 'examples', 'models'].map(load))
+const F = Object.fromEntries(fp.sources.map((s) => [s.source, s]))
+const link = (s) => ({ html: s.url.startsWith('http') ? `<a href="${s.url}">${s.title}</a>` : s.title })
+table('t-sources', [
+  ['Source', (k) => link(src[k])], ['Licence', (k) => src[k].license], ['Vintage', (k) => src[k].vintage],
+  ['Polygons in box', (k) => n(F[k]?.polygons), 'num'], ['With a height', (k) => n(F[k]?.with_height), 'num'], ['With a name', (k) => n(F[k]?.with_name), 'num'],
+], ['ct', 'yale', 'nh3d', 'ms', 'overture', 'osm', 'usa', 'lidar'])
+table('t-foot', [
+  ['Source', (s) => s.title], ['Polygons', (s) => n(s.polygons), 'num'], ['Median area (m²)', (s) => n(s.median_area_m2), 'num'],
+  ['Vertices / polygon', (s) => n(s.vertices_per_polygon, 1), 'num'],
+  ['Covers state footprint area', (s) => pct(s.covers_ct_area), 'num'], ['Area IoU vs state', (s) => n(s.area_iou_vs_ct, 2), 'num'],
+  ['Covers Yale footprint area', (s) => pct(s.covers_yale_area), 'num'],
+  ['Yale facilities 1:1', (s) => n(s.yale_one_to_one), 'num'], ['split', (s) => n(s.yale_split), 'num'], ['missing', (s) => n(s.yale_unmatched), 'num'],
+  ['Median IoU with Yale polygon', (s) => n(s.yale_median_best_iou, 2), 'num'],
+], fp.sources)
+const c = fp.canonical
+document.getElementById('p-merge').innerHTML = `<b>The state layer merges attached buildings.</b> Of its ${n(c.buildings)} polygons in the box,
+  ${n(c.yale_buildings)} are Yale buildings, and they stand for ${n(c.yale_facilities_in_layer)} polygons in Yale's layer.
+  ${n(c.ct_buildings_holding_2plus_yale_facilities)} state polygons contain two or more Yale facilities; one contains ${c.max_yale_facilities_in_one_ct_polygon}.
+  The viewers therefore list every Yale facility inside a clicked state footprint, and a second model
+  ("Yale footprints + lidar height") keeps Yale's own one-polygon-per-facility outlines.`
+table('t-heights', [
+  ['Source', (s) => s.title], ['Polygons compared', (s) => n(s.n), 'num'], ['Mean error (m)', (s) => n(s.bias_m, 1), 'num'],
+  ['Mean abs. error (m)', (s) => n(s.mae_m, 1), 'num'], ['RMSE (m)', (s) => n(s.rmse_m, 1), 'num'], ['Within 2 m', (s) => pct(s.within_2m), 'num'],
+  ['Correlation', (s) => n(s.r, 2), 'num'], ['Buildings ≥ 20 m', (s) => n(s.tall_n), 'num'], ['their mean error (m)', (s) => n(s.tall_bias_m, 1), 'num'],
+], hts)
+table('t-examples', [
+  ['Building', (e) => e.building], ['Lidar p70', (e) => n(e.lidar_p70_m, 1), 'num'], ['Lidar top', (e) => n(e.lidar_p99_m, 1), 'num'],
+  ['roofer LoD2.2 top', (e) => n(e.roofer_max_m, 1), 'num'], ['New Haven', (e) => n(e.nh3d_m, 1), 'num'], ['Microsoft', (e) => n(e.ms_m, 1), 'num'],
+  ['Overture', (e) => n(e.overture_m, 1), 'num'], ['OSM', (e) => n(e.osm_m, 1), 'num'], ['USA Structures', (e) => n(e.usa_m, 1), 'num'],
+  ['Yale facilities in state polygon', (e) => e.yale_facilities_in_footprint, 'num'],
+], ex)
+table('t-models', [
+  ['Model', (m) => m.title], ['Features', (m) => n(m.features), 'num'], ['Triangles', (m) => n(m.triangles), 'num'],
+  ['Yale: median building error (m)', (m) => n(m.yale_median_bldg_mae_m, 2), 'num'], ['90th pct. building (m)', (m) => n(m.yale_p90_bldg_mae_m, 2), 'num'],
+  ['area-weighted (m)', (m) => n(m.yale_mae_m, 2), 'num'], ['Yale roof area covered', (m) => pct(m.yale_coverage), 'num'],
+  ['All buildings: median error (m)', (m) => n(m.all_median_bldg_mae_m, 2), 'num'], ['area covered', (m) => pct(m.all_coverage), 'num'],
+], mod)
+</script>
+</body>
+</html>

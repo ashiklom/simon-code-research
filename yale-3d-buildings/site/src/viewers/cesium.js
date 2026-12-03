@@ -20,7 +20,6 @@ startApp({
       baseLayerPicker: false, geocoder: false, homeButton: false, sceneModePicker: false, timeline: false,
       animation: false, navigationHelpButton: false, fullscreenButton: false, infoBox: false, selectionIndicator: false,
     })
-    window.__viewer = viewer; window.__Cesium = Cesium
     viewer.scene.globe.depthTestAgainstTerrain = false
     viewer.clock.currentTime = Cesium.JulianDate.fromIso8601('2026-06-21T15:00:00Z') // late morning sun
     viewer.clock.shouldAnimate = false
@@ -69,7 +68,7 @@ startApp({
       if (n) ctx.hud.lines['drawn tris'] = n.toLocaleString()
     })
   },
-  supports: (m, f) => f !== 'i3s' || !!m.i3s,
+  supports: (m, f) => (f === 'i3s' ? !!m.i3s : f === 'b3dm' ? !!m.b3dm : true),
   async setModel(m, on, format) {
     const key = `${m.id}|${format}`
     if (!on) {

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yale 3D buildings</title>
+</head>
+<body>
+<main class="doc">
+<h1>Yale 3D buildings</h1>
+<p>Several ways of modelling the exteriors of Yale's main-campus buildings in 3D, shown in six web 3D
+frameworks and stored in several formats, with measurements of how they differ. Eleven building models from
+seven public sources cover the same 2.3 × 3.1 km box around the New Haven campus. Click any building in any
+viewer for its name and attributes; switch models in the left panel.</p>
+
+<h2>Explore</h2>
+<div class="cards">
+  <a class="card" href="./cesium.html"><b>CesiumJS</b>Globe engine; 3D Tiles 1.1 and 1.0, I3S. Optional Google / Cesium ion overlays with your own key.</a>
+  <a class="card" href="./deckgl.html"><b>deck.gl + MapLibre</b>3D Tiles, I3S or GeoJSON extrusion over a vector basemap.</a>
+  <a class="card" href="./maplibre.html"><b>MapLibre</b>The lightest option: footprints extruded from GeoJSON or PMTiles.</a>
+  <a class="card" href="./three.html"><b>Three.js</b>Bare engine with 3DTilesRendererJS; everything else by hand.</a>
+  <a class="card" href="./arcgis.html"><b>ArcGIS Maps SDK</b>The native I3S client, plus the state's own live 3D buildings layer.</a>
+  <a class="card" href="./giro3d.html"><b>Giro3D</b>3D Tiles in UTM coordinates together with the lidar point cloud.</a>
+</div>
+<div class="cards" style="margin-top:10px">
+  <a class="card" href="./sources.html"><b>Sources &amp; models</b>What each data source contains and how far each model is from the lidar.</a>
+  <a class="card" href="./frameworks.html"><b>Frameworks</b>Code size, download size, load time and what each one made easy or hard.</a>
+  <a class="card" href="./formats.html"><b>Formats</b>3D Tiles vs I3S vs glTF, GeoJSON, vector tiles, CityJSON and others.</a>
+</div>
+
+<h2>Main findings</h2>
+<ul>
+<li><b>The state's 2023 footprints have no heights</b>, so they cannot be extruded on their own. Heights here come from
+the state's 2023 lidar, which the footprints were traced from.</li>
+<li><b>The state footprints merge attached buildings.</b> <span id="s-merge"></span> Yale's own layer, OpenStreetMap
+and Overture split them into named buildings.</li>
+<li><b>Heights in the global datasets are poor for a campus like this.</b> Microsoft's machine-learning heights (which
+Overture reuses) average 3 m too low and miss every tall building: Kline Tower is 18.9 m instead of 70 m.</li>
+<li><b>Reconstructed roofs are worth it.</b> <span id="s-models"></span></li>
+<li><b>3D Tiles was the easiest format to produce and the most widely read</b> (four of six viewers); I3S needed a
+third-party converter and five workarounds, and only ArcGIS and Cesium read it with attributes.
+Draco compression makes the meshes about 14 times smaller without losing building IDs.</li>
+<li><b>Framework choice follows the format and the amount of control wanted.</b> <span id="s-fw"></span></li>
+</ul>
+<figure><img src="./figures/model_error.png" alt="Bar chart: roof-height error of each building model against the 2023 lidar">
+<figcaption>Median per-building roof-height error of each model against the 2023 lidar, Yale buildings only.
+Details on the <a href="./sources.html">sources and models page</a>.</figcaption></figure>
+
+<h2>The building models</h2>
+<div id="t-models"></div>
+
+<h2>Adding Yale's own attributes</h2>
+<p>Every model is keyed to the state footprint's permanent ID (<code>bldg_id</code>) and, where they overlap, to
+Yale's facility IDs. Attributes are not baked into the geometry: put rows in <code>yale_attributes.csv</code>
+(<code>yale_facid,bldg_id,attribute,value</code>) and re-run the export, and every viewer shows them on click.
+See <a href="./sources.html#attributes">attributes and stable IDs</a>.</p>
+</main>
+<script type="module">
+import { load, table, n } from './src/report.js'
+const [fp, mod, bun, man] = await Promise.all([load('footprints'), load('models'), load('bundles'), fetch('./data/manifest.json').then((r) => r.json())])
+const c = fp.canonical
+const M = Object.fromEntries(mod.map((m) => [m.model, m]))
+document.getElementById('s-merge').textContent = `${n(c.yale_buildings)} state polygons stand for ${n(c.yale_facilities_in_layer)} Yale facilities; one polygon holds ${c.max_yale_facilities_in_one_ct_polygon}.`
+document.getElementById('s-models').textContent = `A flat block at the lidar height is off by a median of ${n(M['ct-lod1'].yale_median_bldg_mae_m, 1)} m per Yale building; automatic LoD2.2 roofs (3DBAG roofer) by ${n(M['ct-lod22'].yale_median_bldg_mae_m, 1)} m, nearly as close as the raw lidar surface mesh (${n(M['ct-dsm'].yale_median_bldg_mae_m, 1)} m) with a small fraction of its triangles per building.`
+document.getElementById('s-fw').textContent = `Each viewer adapter is ${Math.min(...Object.values(bun).filter((b) => b.adapter_loc).map((b) => b.adapter_loc))}–${Math.max(...Object.values(bun).filter((b) => b.adapter_loc).map((b) => b.adapter_loc))} lines; up-front JavaScript ranges from ${n(bun.three.upfront_gzip_bytes / 1e6, 2)} MB gzipped (Three.js) to ${n(bun.cesium.upfront_gzip_bytes / 1e6, 2)} MB (CesiumJS).`
+table('t-models', [
+  ['Model', (m) => ({ html: `<span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${m.color};margin-right:6px"></span>${m.title}` })],
+  ['Features', (m) => n(m.features), 'num'], ['with a height', (m) => n(m.with_height), 'num'], ['Triangles', (m) => n(m.triangles), 'num'],
+  ['Median roof error, Yale (m)', (m) => n(M[m.id]?.yale_median_bldg_mae_m, 1), 'num'],
+  ['Formats on this site', (m) => ['3D Tiles 1.1', m.b3dm && '3D Tiles 1.0', m.i3s && 'I3S', m.extrudable && 'GeoJSON, PMTiles'].filter(Boolean).join(', ')],
+], man.models)
+</script>
+</body>
+</html>

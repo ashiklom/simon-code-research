@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yale 3D buildings · frameworks</title>
+</head>
+<body>
+<main class="doc">
+<h1>Six web 3D frameworks, one task</h1>
+<p>Each viewer page does the same job with the same data: show a building model, switch between models and
+formats, and show a building's attributes when it is clicked. All six share one user-interface module (model
+list, attribute panel, counters); what differs is a small adapter per framework, so the adapter's size is a fair
+measure of how much each framework leaves to you.</p>
+
+<h2>Implementation effort and download size</h2>
+<div id="t-impl"></div>
+<p class="note">Adapter lines exclude blanks and comments. "Up-front JS" is what the built page requests before it can
+start (entry script and preloaded chunks); "code fetched" is everything the page actually downloaded from this
+site other than data by the time the first model was on screen, including lazily loaded chunks and web workers.</p>
+
+<h2>What each framework made easy or hard</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Framework</th><th>Licence</th><th>Reads</th><th>Clicking a building</th><th>Came for free</th><th>Had to be built or worked around</th></tr></thead>
+<tbody>
+<tr><td><b><a href="./cesium.html">CesiumJS</a></b></td><td>Apache-2.0</td><td>3D Tiles 1.1 and 1.0, I3S</td>
+  <td><code>scene.pick</code> returns the building with its properties; for I3S the attribute fields must be loaded per node first</td>
+  <td>Globe, camera, lighting, tile streaming, metadata, highlight by feature colour, BYO-key Google 3D Tiles and ion layers</td>
+  <td>Copying its worker and asset folders into the build; turning off the default ion imagery (needs a token) in favour of an open basemap</td></tr>
+<tr><td><b><a href="./deckgl.html">deck.gl</a></b> + MapLibre</td><td>MIT / BSD-3</td><td>3D Tiles 1.1 and 1.0, I3S, GeoJSON</td>
+  <td>GeoJSON: native. Tiled 3D formats: the pick returns the whole tile, so the click position is matched against the footprints (about 40 lines of shared code)</td>
+  <td>Vector basemap, camera, tile streaming, extrusion with per-feature colour</td>
+  <td>Per-building picking and highlighting for 3D Tiles and I3S</td></tr>
+<tr><td><b><a href="./maplibre.html">MapLibre GL JS</a></b></td><td>BSD-3</td><td>GeoJSON, PMTiles (2.5D extrusion only)</td>
+  <td>Native: clicked feature with its properties; highlight by feature state</td>
+  <td>Everything, in the fewest lines; smallest data downloads</td>
+  <td>Cannot draw roof shapes or meshes at all. Version 6 is ESM-only and needs its worker URL set by hand under Vite</td></tr>
+<tr><td><b><a href="./three.html">Three.js</a></b> + 3DTilesRendererJS</td><td>MIT / Apache-2.0</td><td>3D Tiles 1.1 and 1.0</td>
+  <td>Raycast, then read the feature-ID vertex attribute of the hit triangle; highlight by building a second mesh of that feature's triangles</td>
+  <td>Tile streaming and the smallest JavaScript download</td>
+  <td>Basemap (textured quads per map tile), local coordinate frame, camera, lights, picking, highlighting: the longest adapter</td></tr>
+<tr><td><b><a href="./arcgis.html">ArcGIS Maps SDK</a></b></td><td>Proprietary (Esri terms; no key needed when no Esri services are used)</td><td>I3S, GeoJSON</td>
+  <td><code>hitTest</code> returns the object; its attributes are queried from the layer view</td>
+  <td>Globe, camera, lighting, I3S streaming and attribute loading, the state's own 3D buildings layer in one line</td>
+  <td>No 3D Tiles with per-building attributes. Hundreds of lazily loaded chunks. Static hosting of I3S needs the index.html layout</td></tr>
+<tr><td><b><a href="./giro3d.html">Giro3D</a></b></td><td>MIT</td><td>3D Tiles 1.1 and 1.0, COPC point clouds</td>
+  <td>Same raycast code as the Three.js page (shared module)</td>
+  <td>Works in UTM metres like the source data, basemap reprojected onto a flat map, tile streaming, lidar point cloud beside the models</td>
+  <td>Lights; a UTM version of the tileset root; picking and highlighting as in Three.js. No I3S, no globe</td></tr>
+</tbody></table></div>
+
+<h2>Measured load and interaction</h2>
+<div id="t-bench"></div>
+<p class="note">Measured by <code>mise run bench</code>: headless Chromium, 1400 × 850, one fresh browser per row, site served
+from localhost. <b>The browser renders in software (no GPU), so frame times are far slower than on a real machine and
+are only meaningful relative to each other.</b> "First model" is the time until the page reports the model loaded;
+"settled" is when network activity stopped (it includes basemap tiles from the internet). Frame time is the median
+interval between animation frames while the view is dragged. Every page also shows live frames per second and load
+times in its bottom-left corner, so you can read real numbers on your own hardware.</p>
+<div id="findings"></div>
+
+<h2>Which one to use</h2>
+<ul>
+<li><b>CesiumJS</b> if the buildings are 3D Tiles and you want attributes, styling and a globe with the least code.
+It is the only viewer here that reads every 3D format with per-building attributes, at the cost of the largest download.</li>
+<li><b>MapLibre</b> if flat-topped blocks are enough. It is the smallest and simplest by a wide margin, and works from one PMTiles file.</li>
+<li><b>deck.gl</b> if the buildings are one layer among other data visualisations; use GeoJSON extrusion for clickable buildings and Tile3DLayer for context meshes.</li>
+<li><b>ArcGIS Maps SDK</b> if the data lives in ArcGIS Online or Enterprise as scene layers, as Yale's campus GIS and the state's 3D buildings do.</li>
+<li><b>Giro3D</b> if the lidar point cloud should be shown with the models, or if everything is in one projected coordinate system and a globe is not wanted.</li>
+<li><b>Three.js</b> if the buildings are part of a custom 3D application and full control over rendering matters more than built-in map features.</li>
+</ul>
+</main>
+<script type="module">
+import { load, table, n, mb } from './src/report.js'
+import { PAGES } from './src/shared/pages.js'
+const [bench, bun] = await Promise.all([load('bench'), load('bundles')])
+const T = Object.fromEntries(PAGES)
+const first = (p) => bench.find((b) => b.page === p && b.net)
+table('t-impl', [
+  ['Framework', (p) => ({ html: `<a href="./${p}.html">${T[p]}</a>` })],
+  ['Packages', (p) => Object.entries(bun[p].packages).map(([k, v]) => `${k} ${v}`).join(', ')],
+  ['Adapter lines', (p) => n(bun[p].adapter_loc), 'num'],
+  ['Up-front JS + CSS (MB)', (p) => mb(bun[p].upfront_bytes), 'num'], ['gzip (MB)', (p) => mb(bun[p].upfront_gzip_bytes), 'num'],
+  ['Code fetched (MB)', (p) => mb(first(p)?.net.code.bytes), 'num'], ['gzip (MB)', (p) => mb(first(p)?.net.code.gzip), 'num'], ['requests', (p) => n(first(p)?.net.code.n), 'num'],
+], PAGES.map(([p]) => p))
+const F = { tiles3d: '3D Tiles 1.1', b3dm: '3D Tiles 1.0', i3s: 'I3S', geojson: 'GeoJSON', pmtiles: 'PMTiles' }
+const M = { 'ct-lod1': 'LoD1 blocks (146 k triangles)', 'ct-lod22': 'LoD2.2 roofs (577 k)', 'ct-dsm': 'Lidar mesh, Yale only (1.33 M)' }
+table('t-bench', [
+  ['Framework', (b) => T[b.page]], ['Format', (b) => F[b.format]], ['Model', (b) => M[b.model]],
+  ['First model (s)', (b) => n(b.ready_ms / 1000, 1), 'num'], ['Settled (s)', (b) => n(Math.max(b.settled_ms, b.ready_ms) / 1000, 1), 'num'],
+  ['Data fetched (MB)', (b) => mb(b.net?.data.bytes), 'num'], ['gzip (MB)', (b) => mb(b.net?.data.gzip), 'num'], ['requests', (b) => n(b.net?.data.n), 'num'],
+  ['Frame time, dragging (ms, software GL)', (b) => n(b.frame_ms_median), 'num'], ['JS heap (MB)', (b) => n(b.heap_mb), 'num'],
+  ['Click returned', (b) => b.picked || (b.errors?.length ? `error: ${b.errors[0]}` : 'nothing')],
+], bench)
+</script>
+</body>
+</html>

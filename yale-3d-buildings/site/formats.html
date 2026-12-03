@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yale 3D buildings · storage formats</title>
+</head>
+<body>
+<main class="doc">
+<h1>3D Tiles, I3S and the alternatives</h1>
+<p>Every building model was written to each format below from the same meshes and attribute tables, so sizes
+are directly comparable. All of it is served as plain static files (GitHub Pages); nothing needs a server.</p>
+
+<h2>Sizes</h2>
+<p><label>Model: <select id="model" style="width:auto"></select></label></p>
+<div id="t-sizes"></div>
+<p class="note">"gzip" is what a web server that compresses responses would send. Build time is the export step only,
+on the build machine, after the meshes exist. Formats marked "measured only" are not published on this site.</p>
+<ul>
+<li><b>3D Tiles 1.0 (b3dm) and 1.1 (GLB) are the same size</b>: the geometry bytes are identical, only the wrapper and
+the way attributes are attached differ.</li>
+<li><b>I3S is 1.5 to 1.7 times larger on disk, but only about 13% larger after gzip.</b> The open converter writes unindexed,
+uncompressed geometry (three vertices per triangle), which compresses well. Esri's own tools write Draco-compressed,
+indexed I3S, which is much smaller; that path was not available here (see below).</li>
+<li><b>Draco shrinks the mesh about 14 times</b> (31 MB → 2.2 MB for LoD2.2) and keeps the per-building feature IDs
+and metadata. Meshopt via <code>gltfpack</code> gave 3.9 MB but silently dropped the feature-ID attribute and the
+metadata extension, so buildings could no longer be told apart. Draco needs a decoder (a few hundred kB of WASM) in the viewer.</li>
+<li><b>Footprint formats are 3 to 14 times smaller than the 3D tiles</b>, because a flat-roofed block is implied by a
+polygon and one number. They cannot carry roof shapes.</li>
+</ul>
+
+<h2>What each format is for</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Format</th><th>Stores</th><th>Streaming / level of detail</th><th>Per-building attributes</th><th>Static hosting</th><th>Governance</th></tr></thead>
+<tbody>
+<tr><td><b>3D Tiles 1.1</b><br>tileset.json + GLB</td><td>Meshes (glTF), also point clouds; implicit tiling for huge sets</td>
+  <td>Tree of bounding volumes with geometric error; clients fetch what is in view</td>
+  <td>In the glTF: a feature-ID vertex attribute (<code>EXT_mesh_features</code>) and typed property tables (<code>EXT_structural_metadata</code>)</td>
+  <td>Yes, any file host</td><td>OGC community standard, led by Cesium; open spec</td></tr>
+<tr><td><b>3D Tiles 1.0</b><br>tileset.json + b3dm</td><td>Same glTF wrapped in a binary container</td><td>Same</td>
+  <td>Batch table (JSON + binary) beside the glTF, <code>_BATCHID</code> per vertex</td><td>Yes</td><td>Superseded by 1.1 but the most widely read version</td></tr>
+<tr><td><b>I3S</b><br>scene layer / SLPK</td><td>Meshes ("3D object" layers), integrated mesh, points, point clouds</td>
+  <td>Node pages with bounding spheres and LoD thresholds</td>
+  <td>Separate attribute buffers per node, one file per field, loaded on demand; field schema in the layer JSON</td>
+  <td>Awkward: resources are REST paths with no file extension (<code>…/layers/0/nodes/5/geometries/0</code>), and an SLPK is a zip that must be unpacked or served by a service</td>
+  <td>OGC community standard, led by Esri; open spec, tooling mostly Esri</td></tr>
+<tr><td><b>Single glTF / GLB</b></td><td>One mesh file, optional Draco or meshopt compression</td><td>None: all or nothing</td>
+  <td>Same extensions as 3D Tiles 1.1, but only Cesium-family loaders read them</td><td>Yes</td><td>Khronos standard; universal 3D support</td></tr>
+<tr><td><b>GeoJSON</b></td><td>2D polygons + properties (height as a property)</td><td>None</td><td>Native, free-form</td><td>Yes</td><td>IETF RFC 7946; read by everything</td></tr>
+<tr><td><b>PMTiles</b> (vector tiles)</td><td>2D polygons cut into zoom-level tiles in one file</td><td>HTTP range requests per tile; geometry simplified at low zoom</td>
+  <td>Native, but values are duplicated into every tile a building touches</td><td>Yes (needs range requests)</td><td>Open spec (Protomaps); MVT inside</td></tr>
+<tr><td><b>FlatGeobuf</b></td><td>2D/2.5D features with a spatial index</td><td>Range-request bounding-box queries; no LoD</td><td>Native, typed columns</td><td>Yes (range requests)</td><td>Open spec; GDAL/OGR</td></tr>
+<tr><td><b>GeoParquet</b></td><td>Features as a columnar table</td><td>No spatial streaming in browsers yet; excellent for analysis</td><td>Native, typed columns, best compression</td><td>Yes</td><td>Open spec, being standardised in OGC; the format Overture ships</td></tr>
+<tr><td><b>CityJSON / CityJSONSeq</b></td><td>Semantic city models: solids at several LoDs per building, roof/wall/ground surfaces</td><td>None (one feature per line in Seq)</td>
+  <td>Native and rich; the only format here that keeps LoD1.2, 1.3 and 2.2 of one building together</td><td>Yes</td><td>OGC community standard (CityGML encoding); the format roofer writes and 3DBAG distributes</td></tr>
+<tr><td><b>COPC</b> (lidar)</td><td>Point cloud in a LAZ file with an octree</td><td>Range requests per octree node</td><td>Per-point classification only</td><td>Yes (range requests)</td><td>Open spec; used here for the lidar overlay on the Giro3D page</td></tr>
+</tbody></table></div>
+
+<h2>Which viewer reads what</h2>
+<div class="tablewrap"><table>
+<thead><tr><th></th><th>3D Tiles 1.1</th><th>3D Tiles 1.0</th><th>I3S</th><th>GeoJSON extrusion</th><th>Vector tiles</th><th>Point cloud</th></tr></thead>
+<tbody>
+<tr><td><b>CesiumJS</b></td><td>Yes, metadata read natively</td><td>Yes</td><td>Yes (I3SDataProvider)</td><td>Yes (not used here)</td><td>No</td><td>3D Tiles point clouds</td></tr>
+<tr><td><b>deck.gl</b></td><td>Draws; picks tiles, not buildings</td><td>Draws; picks tiles</td><td>Draws; picks tiles</td><td>Yes</td><td>Yes (MVTLayer, not used here)</td><td>3D Tiles point clouds</td></tr>
+<tr><td><b>MapLibre GL JS</b></td><td>No</td><td>No</td><td>No</td><td>Yes</td><td>Yes (PMTiles via plugin)</td><td>No</td></tr>
+<tr><td><b>Three.js + 3DTilesRendererJS</b></td><td>Yes; feature IDs readable, tables by hand</td><td>Yes</td><td>No</td><td>By hand</td><td>No</td><td>3D Tiles point clouds</td></tr>
+<tr><td><b>ArcGIS Maps SDK</b></td><td>Only as an "integrated mesh" layer with no per-building picking</td><td>Same</td><td>Yes, the native client</td><td>Yes</td><td>2D only</td><td>I3S point clouds</td></tr>
+<tr><td><b>Giro3D</b></td><td>Yes (via 3DTilesRendererJS)</td><td>Yes</td><td>No</td><td>Yes (not used here)</td><td>Yes, as draped map layers</td><td>COPC, LAS, Potree, 3D Tiles</td></tr>
+</tbody></table></div>
+
+<h2>What happened when building each one</h2>
+<ul>
+<li><b>3D Tiles</b> were written directly from Python (about 130 lines for the GLB and b3dm writers, plus the tileset JSON): a 600 m
+grid of tiles under one root, each tile one GLB with positions, normals, a feature-ID attribute and a property
+table. No conversion tool was needed, and the output worked in Cesium, deck.gl, Three.js and Giro3D on the first
+valid file. Giro3D needs a second <code>tileset_utm.json</code> whose root transform puts the same tiles in UTM
+metres instead of Earth-centred coordinates.</li>
+<li><b>I3S</b> has no simple writer. The only open converter is loaders.gl's <code>tile-converter</code>, and it took
+five fixes to get a layer that both Cesium and ArcGIS draw correctly: the current major version rejects the
+tileset, so an older one is pinned; its Draco worker fails under Node 22, so geometry is uncompressed; it writes
+material colours as 0–255 where the spec says 0–1; it shifts heights by the geoid (30.6 m here), which has to be
+undone for a flat-ground scene; and the unpacked SLPK has to be rearranged so that every extension-less resource
+path is a folder with an <code>index.html</code> inside, which is what makes it work on a static host.
+The lidar surface mesh has no I3S copy (it would exceed 100 MB uncompressed).</li>
+<li><b>Attributes travel differently.</b> In 3D Tiles they sit inside each tile; in I3S they are separate per-node
+files fetched when a building is clicked; GeoJSON and vector tiles carry them inline. In every case this site keeps
+only <code>fid</code>, <code>bldg_id</code>, <code>name</code> and <code>height_m</code> in the geometry and looks the
+rest up in two JSON files, so all viewers show identical attributes regardless of what their loader exposes.</li>
+</ul>
+
+<h2>Updating attributes later</h2>
+<p>Attributes embedded in tiles mean that changing one building's name rewrites tile files (all <span id="n-tiles"></span>
+of them if a column is added) for every model and every format. With the sidecar used here, adding Yale attributes
+rewrites one file, <code>attributes.json</code> (<span id="n-attr"></span>), in a few seconds, and no geometry changes. The price is
+that styling by an attribute that is not in the tiles (say, colour by department) has to be done in the viewer by
+joining on <code>bldg_id</code>, which is easy in Cesium, MapLibre, deck.gl GeoJSON and ArcGIS, and manual in
+Three.js and Giro3D.</p>
+
+<h2>Recommendation</h2>
+<ul>
+<li><b>3D Tiles 1.1 with Draco-compressed GLB, plus a sidecar attribute table keyed by a stable building ID</b>, is the
+best fit for this campus: simplest to write, static-host friendly, read by four of the six viewers, and the
+attribute join stays under your control.</li>
+<li><b>Add I3S only if the buildings must live in ArcGIS</b> (Yale's campus GIS is on ArcGIS Online). In that case
+publish from ArcGIS Pro, which writes compressed, indexed scene layers, instead of converting from 3D Tiles.</li>
+<li><b>Keep CityJSON as the archive format</b> for the reconstructed models (it holds all LoDs and surface semantics),
+and GeoParquet or FlatGeobuf for footprints and attributes.</li>
+<li><b>GeoJSON or PMTiles extrusions are enough</b> when flat-topped blocks are acceptable; they need no 3D engine at all.</li>
+</ul>
+</main>
+<script type="module">
+import { load, table, n, mb } from './src/report.js'
+const [sz, ex, man] = await Promise.all([load('format_sizes'), load('format_extra'), fetch('./data/manifest.json').then((r) => r.json())])
+const ROWS = [
+  ['3D Tiles 1.1 (GLB tiles, metadata extensions)', (m) => sz[m].tiles3d, 'published'],
+  ['3D Tiles 1.0 (b3dm tiles, batch table)', (m) => sz[m].b3dm, (m) => (man.models.find((x) => x.id === m).b3dm ? 'published' : 'measured only')],
+  ['I3S scene layer (uncompressed, unpacked)', (m) => sz[m].i3s, 'published'],
+  ['Single GLB', (m) => ex[m].glb && { ...sz[m].glb, ...ex[m].glb }, 'measured only'],
+  ['Single GLB, Draco', (m) => ex[m].glb_draco, 'measured only'],
+  ['Single GLB, meshopt (gltfpack -cc)', (m) => ex[m].glb_meshopt, 'measured only'],
+  ['Feature table (JSON, all source attributes)', (m) => sz[m].features_json, 'published'],
+  ['GeoJSON footprints + height', (m) => sz[m].geojson, 'published'],
+  ['PMTiles vector tiles (z12–16)', (m) => sz[m].pmtiles, 'published'],
+  ['FlatGeobuf footprints + all attributes', (m) => ex[m].flatgeobuf, 'measured only'],
+  ['GeoParquet footprints + all attributes (zstd)', (m) => ex[m].geoparquet, 'measured only'],
+]
+const sel = document.getElementById('model')
+sel.innerHTML = man.models.map((m) => `<option value="${m.id}">${m.title}</option>`).join('')
+sel.value = 'ct-lod22'
+function draw() {
+  const m = sel.value
+  const info = man.models.find((x) => x.id === m)
+  const rows = ROWS.map(([t, f, pub]) => ({ t, v: f(m), pub: typeof pub === 'function' ? pub(m) : pub })).filter((r) => r.v && r.v.bytes)
+  if (m.startsWith('ct-lod1') || m.startsWith('ct-lod2')) rows.push({ t: 'CityJSONSeq from roofer (LoD1.2 + 1.3 + 2.2 of all buildings together)', v: ex.roofer_cityjsonseq, pub: 'measured only' })
+  table('t-sizes', [
+    ['Format', (r) => r.t], ['MB', (r) => mb(r.v.bytes), 'num'], ['MB gzip', (r) => mb(r.v.gzip_bytes), 'num'], ['Files', (r) => n(r.v.files ?? 1), 'num'],
+    ['Bytes / triangle', (r) => n(r.v.bytes / info.triangles, 1), 'num'], ['Build (s)', (r) => (r.v.seconds == null ? '–' : n(r.v.seconds, 1)), 'num'],
+    ['Feature IDs kept', (r) => (r.v.feature_ids_kept === false ? 'no' : 'yes')], ['', (r) => r.pub],
+  ], rows)
+}
+sel.addEventListener('change', draw)
+draw()
+document.getElementById('n-tiles').textContent = n(Object.values(sz).reduce((s, v) => s + v.tiles3d.files, 0))
+const a = await fetch('./data/attributes.json').then((r) => r.blob())
+document.getElementById('n-attr').textContent = `${mb(a.size)} MB`
+</script>
+</body>
+</html>

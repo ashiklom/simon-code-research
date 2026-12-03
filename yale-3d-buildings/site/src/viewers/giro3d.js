@@ -22,7 +22,7 @@ startApp({
   name: 'Giro3D',
   formats: ['tiles3d', 'b3dm'],
   about: 'Giro3D (Three.js-based) working directly in the projected CRS of the data, NAD83(2011) / UTM 18N: the same tiles as the other pages with a UTM root transform, an OpenStreetMap layer reprojected onto a flat map, and optionally the 2023 lidar points (COPC) the models were built from.',
-  supports: (m, f) => f === 'tiles3d' || f === 'b3dm',
+  supports: (m, f) => f === 'tiles3d' || !!m.b3dm,
   async init(c) {
     ctx = c
     const crs = CoordinateSystem.register('EPSG:6347', UTM)
