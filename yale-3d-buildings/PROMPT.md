@@ -75,3 +75,7 @@ plan recorded in [PLAN.md](PLAN.md), which was approved.
 ## Answer
 
 Site data: Assets repo, as tarball (Recommended)
+
+## Follow-up 1
+
+State footprint for Kroon Hall looks wrong and therefore the 3D model is completely wrong. The Yale footprints looks correct for Kroon. I haven't checked other buildings. Add all the LoD models based on the Yale footprints as well.
