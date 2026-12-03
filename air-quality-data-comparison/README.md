@@ -6,10 +6,9 @@ daily and monthly scales. Does it matter whether a product uses the monitors its
 far do products disagree with each other away from any monitor?
 
 **What was done.**
-- **Products.** Point time series were extracted from 13 product streams (11 products) at 2,178 sites:
-  - Atmospheric models: GEOS-CF v1 and v2, MERRA-2 aerosols, MERRA-2 GMI, GEOS-FP aerosols, NOAA NAQFC/AQM (raw and bias-corrected), HAQES and HRRR-Smoke.
+- **Products.** Point time series were extracted from 15 product streams (13 products) at 2,178 sites:
+  - Atmospheric models: GEOS-CF v1 and v2, CAMS EAC4 reanalysis and the CAMS global forecast, MERRA-2 aerosols, MERRA-2 GMI, GEOS-FP aerosols, NOAA NAQFC/AQM (raw and bias-corrected), HAQES and HRRR-Smoke.
   - Machine-learning or satellite-calibrated products: the bias-corrected MERRA-2 PM2.5 `MERRA2_CNN_HAQAST_PM25`, ACAG V6 and GHAP.
-  - CAMS EAC4 reanalysis and the CAMS global forecast are being added (see [Update 2026-11](#update-2026-11)).
 - **Comparison.** Each product was compared with:
   - US reference monitors (EPA AQS/AirNow) and the IMPROVE/CSN filter networks;
   - US embassy monitors and SPARTAN worldwide;
@@ -48,6 +47,11 @@ that use surface monitors (see [Dependence](#dependence)).
 | MERRA-2 | 0.58 | +62 % | 9.3 | 0.14 | 0.58 | 0.70 | – | – |
 | MERRA-2 GMI | 0.48 | +51 % | 7.6 | 0.15 | 0.59 | 0.62 | – | – |
 | GEOS-CF v1 | 0.51 | +147 % | 18.0 | 0.02 | 0.42 | 0.51 | 0.68 | +24 % |
+| CAMS EAC4 | 0.51 | +53 % | 8.3 | 0.18 | 0.59 | 0.59 | 0.74 | +20 % |
+
+The CAMS forecast starts in 2025-08, after the common window. Over the recent window
+(2025-08..2026-10) it scores PM2.5 r 0.59 (+13 %) and O3 MDA8 r 0.79 (+15 %); see
+[`results/key_tables.md`](results/key_tables.md).
 
 - **Products trained on monitors score best, but on the same monitors.**
   - **GHAP** reproduces daily PM2.5 at AQS almost perfectly: r 0.92 (0.96 against FRM
@@ -81,9 +85,28 @@ that use surface monitors (see [Dependence](#dependence)).
   - The bias-corrected **MERRA-2 CNN** removes most of the bias (−18 %) and raises r to 0.60.
     It smooths peaks, though: at the median site it never reaches 35 µg m⁻³ when the
     monitor does (CSI 0.00).
+- **CAMS (new in this update): good ozone and NO2, PM2.5 too high in the reanalysis.**
+  - **EAC4 reanalysis (2018–2025).** At AQS, O3 MDA8 r is 0.74 (+20 %) and NO2 r 0.57
+    with almost no bias (−1 %), the best NO2 over the common window (GEOS-CF v1: 0.53,
+    +9 %). PM2.5 r is 0.51
+    with NMB +53 %, like the GOCART products.
+  - Against filters, the EAC4 PM2.5 excess is mostly organic matter (+343 %), sulphate
+    (+145 %) and sea salt (+491 %). Its dust (+21 %) and BC (+26 %) are close.
+  - **Forecast (2025-08 →).** It is better than the reanalysis over the same recent
+    window: PM2.5 r 0.59 and +13 % (EAC4 0.55 and +26 %); O3 MDA8 0.79 and +15 %; NO2
+    0.60 and −12 %.
+  - **Outside the US**, at the OpenAQ reference monitors, the forecast matches GEOS-CF v2
+    on PM2.5 timing (r 0.58 against 0.59) with far less bias (−5 % against +46 %). It has
+    the best O3 MDA8 (r 0.86, +10 %) and NO2 (r 0.59, −22 %) of any product there. EAC4
+    tracks daily PM2.5 poorly there (r 0.35).
+  - **Smoke days.** EAC4 catches every exceedance with many false alarms (NMB +43 %, CSI
+    0.51), like MERRA-2 and GEOS-CF. The forecast is close in level (−6 %), but only 99
+    sites have smoke days in its short record.
 - **Ozone: NAQFC is best.**
   - MDA8 r is 0.79 with no bias for bias-corrected NAQFC, and 0.73 (+2 %) raw.
   - GEOS-CF v1 is 0.68 with +24 % bias; it is high at most sites.
+  - CAMS EAC4 is 0.74 (+20 %). Over the recent window, the CAMS forecast (0.79, +15 %) is
+    close to bias-corrected NAQFC (0.82).
   - The ozone exceedance skill at 70 ppb is in `summary_by_tier.csv` (`csi_70`).
 - **Smoke days** (AQS days with HRRR-Smoke ≥ 20 µg m⁻³; median 9–15 days per site, 412 sites):
   - HRRR-Smoke's smoke-only PM2.5 matches total PM2.5 well: r 0.59, NMB +1 %.
@@ -151,14 +174,15 @@ This update used new credentials (OpenAQ, Copernicus ADS) and write access to S3
   after 2020 from the re-ingested observations. The ingest now fails loudly on such errors.
   It did not affect the results published before this update, which came from the
   original ingest.
-- **CAMS EAC4 and CAMS forecast.**
-  - ADS access works now. Both products are downloading:
-    - the global EAC4 store: 116 of 271 monthly blocks on 2026-11-27;
-    - the forecast site extracts: 16 monthly requests of two parts each.
-  - ECMWF asks users to submit requests one at a time, and each request waits hours in the
-    ADS queue, so this takes days.
-  - Their scores, including EAC4 sulphate, OM, BC, dust and sea salt against IMPROVE/CSN,
-    will be added to the tables and the site when the downloads finish.
+- **CAMS EAC4 and CAMS forecast (added 2026-12).**
+  - With ADS access, both products are now extracted at all 2,178 sites and scored:
+    EAC4 2018 → 2025-12, the forecast 2025-08 → 2026-12-03.
+  - EAC4 sulphate, OM, BC, dust and sea salt are scored against IMPROVE/CSN.
+  - EAC4 also feeds the global gridded store (see [Storage](#storage)).
+  - ECMWF asks users to submit requests one at a time, and each request waited hours in
+    the ADS queue, so the downloads took about two weeks.
+  - Tier 4 was recomputed with both CAMS products in the ensemble, which shifts the other
+    products' Tier 4 scores slightly.
 
 ## Data sources
 
@@ -179,8 +203,8 @@ Full rationale is in [PLAN.md](PLAN.md). All values are converted to UTC and sta
 | HRRR-Smoke | dynamical.org `noaa-hrrr-analysis-virtual` Icechunk (virtual refs to the NOAA GRIB2) | 3 km, 1 h, 2020-12-02 → now, CONUS | near-surface smoke PM2.5 only | no |
 | ACAG V6.GL.03 (+ V6.NA.01 composition) | `s3://satpmdata` monthly NetCDF, windowed reads | 0.01°, monthly, 2018-01 → 2024-12 (NA species → 2023-12) | PM2.5; BC, dust, NH4, NO3, OM, SO4, SS in North America | **yes**: calibrated to ground monitors |
 | GHAP (GlobalHighPM2.5 V2) daily and monthly | Zenodo daily 1 km zips, HTTP range requests | 1 km, daily, 2018–2022 (open years) | PM2.5 | **yes**: trained on ~9,500 monitors (OpenAQ, EPA, EEA, CNEMC) |
-| CAMS EAC4 (reanalysis) | Copernicus ADS API, monthly global requests (surface + lowest model level) | 0.75°, 3 h; global store 2003-01 → 2025-12, sites 2018 → 2025-12 | PM2.5, PM10, O3, NO2, SO2, CO, 6 aerosol species | no (assimilates satellite AOD, O3, NO2, CO). **In progress**: being written to the global store; site scores will follow |
-| CAMS global forecast | Copernicus ADS API, monthly requests, 00 UTC run, leads 1–24 h | 0.4°, 1 h, 2025-08 → now | PM2.5, PM10, O3, NO2 | no (initialized from the CAMS analysis). **In progress** |
+| CAMS EAC4 (reanalysis) | Copernicus ADS API, monthly global requests (surface + lowest model level) | 0.75°, 3 h; global store 2003-01 → 2025-12, sites 2018 → 2025-12 | PM2.5, PM10, O3, NO2, SO2, CO, 6 aerosol species | no (assimilates satellite AOD, O3, NO2, CO) |
+| CAMS global forecast | Copernicus ADS API, monthly requests, 00 UTC run, leads 1–24 h | 0.4°, 1 h, 2025-08 → 2026-12-03 | PM2.5, PM10, O3, NO2 | no (initialized from the CAMS analysis) |
 
 **PM definitions.**
 - GEOS-CF PM2.5 is at 35 % RH, closest to the FRM filter equilibration.
@@ -268,7 +292,7 @@ Scores against monitors are optimistic for products that ingest or were trained 
 | MERRA-2 CNN | trained on OpenAQ reference monitors, which include AQS/AirNow and the embassies |
 | NAQFC bias-corrected | analog-ensemble correction against AirNow |
 | HAQES | ensemble including AirNow-corrected NAQFC |
-| GEOS-CF, MERRA-2, MERRA-2 GMI, GEOS-FP, NAQFC raw, HRRR-Smoke | no surface PM/O3/NO2 observations (satellite AOD, fire radiative power, satellite O3 only) |
+| GEOS-CF, CAMS EAC4, CAMS forecast, MERRA-2, MERRA-2 GMI, GEOS-FP, NAQFC raw, HRRR-Smoke | no surface PM/O3/NO2 observations (satellite AOD, fire radiative power, satellite O3, NO2 and CO only) |
 
 The OpenAQ reference monitors (Tier 2b) are very likely in the training sets of GHAP and
 MERRA-2 CNN, so their Tier 2b scores are optimistic too. The most independent references are
@@ -277,7 +301,10 @@ countries without other OpenAQ data. Tier 4 needs no observations at all.
 
 ## Deviations from the plan
 
-- **CAMS EAC4 and CAMS forecast** are still being downloaded (see [Update 2026-11](#update-2026-11)).
+- **CAMS:**
+  - EAC4 has no nitrate or ammonium aerosol, so only its sulphate, OM, BC, dust and sea
+    salt are scored against filters. Its SO2 and CO are stored but not scored.
+  - The forecast is scored at sites only; no gridded forecast is stored.
 - **GEOS-CF:**
   - The public SMCE Zarr stores replace OPeNDAP and portal files for both versions.
   - v1 has no PM components in the Zarr, so v1 species (planned via OPeNDAP) were not
@@ -373,9 +400,10 @@ To read the stores without credentials, use the CloudFront URL instead:
   - 0.01 µg m⁻³ for PM;
   - 0.001 µg m⁻³ for components;
   - 0.01 ppb for gases.
-- **Size.** The product extracts take **17.9 GB** at 2,178 sites and the observations 0.3 GB.
-  Together they come to about $0.42/month in S3 Standard and about $0.07/month once
-  Intelligent-Tiering moves them to its archive-instant tier.
+- **Size.** The product extracts take **21.1 GB** at 2,178 sites (17.9 GB plus 3.2 GB for
+  the two CAMS products) and the observations 0.3 GB. Together they come to about
+  $0.49/month in S3 Standard and about $0.09/month once Intelligent-Tiering moves them to
+  its archive-instant tier.
 
 | Repository | Variables | Size | Snapshot (`main`, 2026-11-27) |
 |---|---|---|---|
@@ -388,6 +416,8 @@ To read the stores without credentials, use the CloudFront URL instead:
 | products-geosfp_aer | 10 | 0.5 GB | `EDWX955B0XF0DZDDC560` |
 | products-haqes | 3 | 0.3 GB | `E5Q4BQZY0DJ0YX3HHWBG` |
 | products-hrrr_smoke | 1 | 0.2 GB | `6QKT2DCYREHPVG1EW6SG` |
+| products-cams_eac4 (2026-12-01) | 9 | 2.7 GB | `RYR5YJT5ZQM08X8DZBQ0` |
+| products-cams_fcst (2026-12-03) | 4 | 0.5 GB | `VAGG70MZCY0BG8D8WEDG` |
 | products-acag / ghap / ghap_m | 9 / 1 / 1 | 0.02 GB each or less | `K9M2V6E9RD2J32T4WVH0` / `GAZ6SVPNZTQWR1HABZ00` / `JV0BQDFA09XGT59VA6S0` |
 | obs-AQS / AirNow / SPEC | | 0.20 / 0.02 / 0.003 GB | `4E1GPZ8P6YNJQC0JEZGG` / `NKD447K9PRRCMT2FNZNG` / `8WCJ18R0D0PMKGBWQGS0` |
 | obs-OpenAQ / OpenAQ-LC | | 0.07 / 0.002 GB | `XZQFDCH46EK24XYZMRTG` / `VVJR6ZRS65KPE3NE0CB0` |
@@ -400,9 +430,10 @@ To read the stores without credentials, use the CloudFront URL instead:
     coarse dust.
 
   Each variable is sharded by 31-day block over the full grid. A point's complete record
-  takes 271 byte-range reads. On 2026-11-27 it held 113 of 271 blocks in 33.7 GB; the
-  full store will be about 80 GB. The 2018–2025 blocks are fetched first, because the
-  site comparison needs them.
+  takes 271 byte-range reads. On 2026-12-03 it held 176 of 271 blocks (2003-01 →
+  2009-05 still missing) in 52.5 GB, snapshot `M9XYZ92T6XHP1DEMKE5G`, about 0.30 GB per
+  block; the full store will be about 81 GB. The 2010–2025 blocks were fetched first,
+  because the site comparison needs 2018 onwards.
 - **Extraction cost.** Wall time was:
   - MERRA-2: 13.6 h, reading 17 GB of decoded fields;
   - MERRA-2 GMI: about 6 h per 6 years, over several resumed runs;
@@ -466,5 +497,9 @@ per site keeps the bucket to a few thousand objects of useful size, rather than 
 - **AirGradient values are the provider's corrected PM2.5.** That correction differs from
   the raw SDS011 values used for Sensor.Community, which is why the two Tier 3 networks
   are reported separately.
+- **Low-cost NO2.** One OpenAQ low-cost NO2 sensor in Istanbul (`OAQ:3091480`, Kadıköy,
+  provider Airqoon) reads 64–80 ppb on average, while every product gives 6–12 ppb there
+  (NMB −81 % to −93 %). This is most likely the sensor or a roadside location, not the
+  products. It is kept but dominates the few Tier 3 NO2 scores.
 - **HRRR-Smoke** contains only smoke. It is compared with total PM2.5 on smoke days, where
   smoke dominates. Its own values define those days, so its POD there is not meaningful.
