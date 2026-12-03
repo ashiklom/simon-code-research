@@ -1,0 +1,72 @@
+[
+ {
+  "source": "ms",
+  "title": "Microsoft ML",
+  "n": 3463,
+  "lidar_ref": "h_p70",
+  "bias_m": -3.0,
+  "median_error_m": -2.91,
+  "mae_m": 3.25,
+  "rmse_m": 4.25,
+  "r": 0.75,
+  "within_2m": 0.287,
+  "tall_n": 83,
+  "tall_bias_m": -13.12
+ },
+ {
+  "source": "overture",
+  "title": "Overture",
+  "n": 2459,
+  "lidar_ref": "h_p70",
+  "bias_m": -2.92,
+  "median_error_m": -2.95,
+  "mae_m": 3.18,
+  "rmse_m": 3.94,
+  "r": 0.885,
+  "within_2m": 0.28,
+  "tall_n": 61,
+  "tall_bias_m": -8.23
+ },
+ {
+  "source": "osm",
+  "title": "OpenStreetMap",
+  "n": 106,
+  "lidar_ref": "h_p70",
+  "bias_m": -4.48,
+  "median_error_m": -4.34,
+  "mae_m": 6.13,
+  "rmse_m": 8.39,
+  "r": 0.942,
+  "within_2m": 0.151,
+  "tall_n": 34,
+  "tall_bias_m": -6.48
+ },
+ {
+  "source": "usa",
+  "title": "USA Structures",
+  "n": 1611,
+  "lidar_ref": "h_p70",
+  "bias_m": -1.6,
+  "median_error_m": -1.43,
+  "mae_m": 1.75,
+  "rmse_m": 2.86,
+  "r": 0.901,
+  "within_2m": 0.783,
+  "tall_n": 47,
+  "tall_bias_m": -9.49
+ },
+ {
+  "source": "nh3d",
+  "title": "New Haven roof segments",
+  "n": 4958,
+  "lidar_ref": "h_p90",
+  "bias_m": -0.71,
+  "median_error_m": -0.15,
+  "mae_m": 1.08,
+  "rmse_m": 2.3,
+  "r": 0.964,
+  "within_2m": 0.835,
+  "tall_n": 290,
+  "tall_bias_m": -2.74
+ }
+]
