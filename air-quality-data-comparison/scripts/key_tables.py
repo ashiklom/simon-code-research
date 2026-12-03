@@ -13,10 +13,11 @@ m = pd.read_parquet(ROOT / "data" / "results" / "metrics_all.parquet")
 b = m[m.method == "bilinear"]
 
 ORDER = ["ghap", "acag", "merra2_cnn", "naqfc_bc", "haqes", "naqfc", "hrrr_smoke", "geoscf_v1", "geoscf_v2",
-         "geosfp_aer", "merra2", "merra2_gmi"]
+         "cams_eac4", "cams_fcst", "geosfp_aer", "merra2", "merra2_gmi"]
 LABEL = {"ghap": "GHAP ¹", "acag": "ACAG V6 ¹", "merra2_cnn": "MERRA-2 CNN ¹", "naqfc_bc": "NAQFC bias-corr. ¹",
          "haqes": "HAQES ¹", "naqfc": "NAQFC raw", "hrrr_smoke": "HRRR-Smoke", "geoscf_v1": "GEOS-CF v1",
-         "geoscf_v2": "GEOS-CF v2", "geosfp_aer": "GEOS-FP", "merra2": "MERRA-2", "merra2_gmi": "MERRA-2 GMI"}
+         "geoscf_v2": "GEOS-CF v2", "cams_eac4": "CAMS EAC4", "cams_fcst": "CAMS forecast",
+         "geosfp_aer": "GEOS-FP", "merra2": "MERRA-2", "merra2_gmi": "MERRA-2 GMI"}
 
 
 def cell(df, prod, var, stat, fmt="{:.2f}", scale="daily"):
