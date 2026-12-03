@@ -1,0 +1,11 @@
+# Builds the static site from committed results plus the site-data release asset. No analysis is re-run.
+build = "mise install && mise run site"
+output = "_site"
+
+tools = ["python", "pixi", "pdal", "geopandas", "duckdb", "roofer", "loaders.gl tile-converter", "tippecanoe", "vite", "cesium", "deck.gl", "maplibre", "three.js", "3d-tiles-renderer", "arcgis-core", "giro3d", "playwright"]
+
+# 3D Tiles, I3S, GeoJSON, PMTiles, feature tables and the COPC lidar subset for the viewers (site/public/data/),
+# packed by `mise run pack` and unpacked by `mise run site`.
+[[assets]]
+name = "site-data.tar.gz"
+dest = "site-data.tar.gz"
