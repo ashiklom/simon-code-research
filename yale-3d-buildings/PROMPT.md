@@ -45,3 +45,21 @@ Also, compare 3D tiles versus i3s versus any other relevance technologies you ca
 
 Claude answered the Giro3D question in the plan (yes; it gets its own page) and presented the
 plan recorded in [PLAN.md](PLAN.md), which was approved.
+
+## Claude: questions (AskUserQuestion, at the end of the work)
+
+**1. Site data — The yale-3d-buildings experiment is finished on branch ccr-f67adbd7-r0f083, but the viewers need one data file that is too big for git: site-data.tar.gz, 136 MB (3D Tiles, I3S, GeoJSON, PMTiles, feature tables and a 22 MB lidar subset; 413 MB unpacked). How should I publish it?**
+
+- **Release asset (Recommended)**: Create the release tagged yale-3d-buildings and upload site-data.tar.gz (136 MB). publish.toml already lists it. If this session turns out to be unable to create releases, I will stop and tell you rather than fall back.
+- **Assets repo**: Push the unpacked files to ashiklom/simon-code-research-assets and pin the site to that commit. I3S would not work from there (it needs folder index pages), so the I3S format option would be dropped from the Cesium, deck.gl and ArcGIS pages.
+- **Don't publish yet**: Leave the data unpublished. The Pages build for this experiment would fail until the asset exists, so I would also not merge to main.
+
+**2. Merge — Once the site data is in place, may I rebase the yale-3d-buildings work onto origin/main, fast-forward main and push it (which triggers the Pages deploy)?**
+
+- **Yes, push main**: Rebase onto origin/main, fast-forward main, push. The Pages build will download the release asset and publish the site.
+- **No, leave on branch**: Keep everything on ccr-f67adbd7-r0f083 for you to review and merge yourself.
+
+## Answer
+
+1. Site data: Release asset (Recommended)
+2. Merge: Yes, push main
