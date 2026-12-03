@@ -112,3 +112,7 @@ Yes, push main (Recommended)
 Did you consider the existing CT 3D buildings dataset? If you excluded them, explain why. If you haven't considered them, add them.
 
 New Haven should be in block 3, here (but if there's a better / more cloud-friendly source somewhere, use that instead): https://cteco.uconn.edu/download/buildings/2023/CT_3D_Buildings_Block3_2023.zip
+
+## Follow-up 4
+
+While you're at it, consider if there are other relevant sources from here that might be worth including: https://maps.cteco.uconn.edu/data/flight2023/
