@@ -10,6 +10,7 @@ import PointCloud from '@giro3d/giro3d/entities/PointCloud.js'
 import COPCSource from '@giro3d/giro3d/sources/COPCSource.js'
 import TiledImageSource from '@giro3d/giro3d/sources/TiledImageSource.js'
 import OSM from 'ol/source/OSM.js'
+import XYZ from 'ol/source/XYZ.js'
 import proj4 from 'proj4'
 import { startApp, DATA } from '../shared/app.js'
 import { featureOf, setHighlight, isHighlight } from '../shared/threepick.js'
@@ -31,7 +32,7 @@ startApp({
     const extent = new Extent(crs, e0 - 2600, e0 + 2600, n0 - 3000, n0 + 3000)
     const map = new G3Map({ extent, backgroundColor: '#e8eef3' })
     await instance.add(map)
-    map.addLayer(new ColorLayer({ name: 'osm', extent, source: new TiledImageSource({ source: new OSM() }) }))
+    map.addLayer(new ColorLayer({ name: 'osm', extent, source: new TiledImageSource({ source: c.aerial ? new XYZ({ url: c.basemap.template, maxZoom: c.basemap.maxZoom, crossOrigin: 'anonymous', attributions: c.basemap.credit }) : new OSM() }) }))
     const [e0c, n0c] = c.manifest.utm_origin
     const hemi = new THREE.HemisphereLight(0xffffff, 0x8a8f96, 1.6)
     hemi.position.set(0, 0, 1) // sky is +z here

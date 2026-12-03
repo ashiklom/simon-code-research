@@ -14,8 +14,7 @@ startApp({
     Cesium.Ion.defaultAccessToken = undefined
     viewer = new Cesium.Viewer(ctx.container, {
       baseLayer: new Cesium.ImageryLayer(new Cesium.UrlTemplateImageryProvider({
-        url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', maximumLevel: 19,
-        credit: '© OpenStreetMap contributors',
+        url: ctx.basemap.template, maximumLevel: ctx.basemap.maxZoom, credit: ctx.basemap.credit,
       })),
       baseLayerPicker: false, geocoder: false, homeButton: false, sceneModePicker: false, timeline: false,
       animation: false, navigationHelpButton: false, fullscreenButton: false, infoBox: false, selectionIndicator: false,
