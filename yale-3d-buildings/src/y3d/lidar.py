@@ -128,6 +128,79 @@ def rasters():
     print("rasters written", w, h)
 
 
+RECLASS = (1, 3, 4, 5)  # unclassified and vegetation classes
+MIN_ROOF_H = 2.5
+
+
+def _yale_tile(path):
+    """Roof points for the Yale-footprint models. The state's building class misses parts of some
+    roofs (about a third of Kroon Hall is classified as high vegetation), and the state footprints,
+    traced from that class, inherit the gaps. Yale's footprints are trusted instead: inside them,
+    single-return points of the unclassified/vegetation classes at least 2.5 m above the bare-earth
+    DEM are treated as roof. (Tree canopy mostly gives multiple returns; roofs give one.)"""
+    tr, w, h, (x0, y0, x1, y1) = grid()
+    las = laspy.read(path)
+    cls = np.asarray(las.classification)
+    keep = (cls != 7) & (cls != 18) & (np.asarray(las.withheld) == 0)
+    t = Transformer.from_crs(CRS_CT, CRS_M, always_xy=True)
+    x, y = t.transform(np.asarray(las.x)[keep], np.asarray(las.y)[keep])
+    z = (np.asarray(las.z)[keep] * FT).astype(np.float32)
+    cls, rn, nr = cls[keep], np.asarray(las.return_number)[keep], np.asarray(las.number_of_returns)[keep]
+    it = np.asarray(las.intensity)[keep]
+    inb = (x >= x0) & (x < x1) & (y >= y0) & (y < y1)
+    x, y, z, cls, rn, nr, it = x[inb], y[inb], z[inb], cls[inb], rn[inb], nr[inb], it[inb]
+    if len(x) == 0:
+        return path.stem, 0, 0
+    g = gpd.read_parquet(WORK / "footprints" / "yale.parquet")
+    mask = features.rasterize(((geom, 1) for geom in g.geometry), out_shape=(h, w), transform=tr, fill=0,
+                              dtype="uint8", all_touched=False)
+    with rasterio.open(OUT / "dem.tif") as src:
+        dem = src.read(1)
+    col = np.clip(((x - x0) / RES).astype(np.int64), 0, w - 1)
+    row = np.clip(((y1 - y) / RES).astype(np.int64), 0, h - 1)
+    add = (mask[row, col] == 1) & np.isin(cls, RECLASS) & (nr == 1) & (z - dem[row, col] >= MIN_ROOF_H)
+    roof = (cls == 6) | add
+    m = roof | (cls == 2)
+    hdr = laspy.LasHeader(point_format=6, version="1.4")
+    hdr.scales = [0.001, 0.001, 0.001]
+    hdr.offsets = [np.floor(x0), np.floor(y0), 0]
+    hdr.add_crs(CRS.from_user_input(CRS_M))
+    o = laspy.LasData(hdr)
+    o.x, o.y, o.z = x[m], y[m], z[m]
+    o.classification = np.where(add, 6, cls)[m]
+    o.return_number, o.number_of_returns, o.intensity = rn[m], nr[m], it[m]
+    o.write(OUT / "gb_yale" / f"{path.stem}.laz")
+    np.save(OUT / "bpts_yale" / f"{path.stem}.npy", np.column_stack([x[roof], y[roof], z[roof]]).astype(np.float64))
+    return path.stem, int((cls == 6).sum()), int(add.sum())
+
+
+def yale_points():
+    for d in ("gb_yale", "bpts_yale"):
+        (OUT / d).mkdir(parents=True, exist_ok=True)
+    paths = sorted((RAW / "lidar" / "laz").glob("*.laz"))
+    tot = 0
+    with ProcessPoolExecutor(3) as ex:
+        for name, nb, na in ex.map(_yale_tile, paths):
+            print("tile", name, "building-class", nb, "reclassified", na, flush=True)
+            tot += na
+    # rasters of the Yale roof-point set (max height and count per 0.5 m cell)
+    tr, w, h, (x0, y0, x1, y1) = grid()
+    dsm = np.full(h * w, -9999, np.float32)
+    cnt = np.zeros(h * w, np.uint32)
+    for p in sorted((OUT / "bpts_yale").glob("*.npy")):
+        a = np.load(p)
+        idx = ((y1 - a[:, 1]) / RES).astype(np.int64) * w + ((a[:, 0] - x0) / RES).astype(np.int64)
+        np.maximum.at(dsm, idx, a[:, 2].astype(np.float32))
+        cnt += np.bincount(idx, minlength=h * w).astype(np.uint32)
+    prof = dict(driver="GTiff", width=w, height=h, count=1, crs=CRS_M, transform=tr, compress="deflate",
+                tiled=True, predictor=2)
+    with rasterio.open(OUT / "dsm_yale.tif", "w", dtype="float32", nodata=-9999, **prof) as dst:
+        dst.write(dsm.reshape(h, w), 1)
+    with rasterio.open(OUT / "n_yale.tif", "w", dtype="uint16", nodata=None, **prof) as dst:
+        dst.write(np.minimum(cnt, 65535).astype(np.uint16).reshape(h, w), 1)
+    print("reclassified roof points inside Yale footprints:", tot)
+
+
 def footprint_stats(key):
     """Height statistics of lidar building-class points inside each footprint of a source."""
     g = gpd.read_parquet(WORK / "footprints" / f"{key}.parquet")
@@ -138,7 +211,8 @@ def footprint_stats(key):
     lab = features.rasterize(((geom, i + 1) for i, geom in enumerate(g.geometry)), out_shape=(H, W),
                              transform=ftr, fill=0, dtype="int32")
     ids, zs = [], []
-    for p in sorted((OUT / "bpts").glob("*.npy")):
+    yale = key == "yale" and (OUT / "n_yale.tif").exists()  # Yale footprints: building class + reclassified roof points
+    for p in sorted((OUT / ("bpts_yale" if yale else "bpts")).glob("*.npy")):
         a = np.load(p)
         c = ((a[:, 0] - x0) / fine).astype(np.int64)
         r = ((y1 - a[:, 1]) / fine).astype(np.int64)
@@ -159,7 +233,7 @@ def footprint_stats(key):
                               out_shape=dem.shape, transform=tr, fill=0, dtype="int32", all_touched=True)
     rows = []
     cellarea = RES * RES
-    with rasterio.open(OUT / "n_bldg.tif") as src:
+    with rasterio.open(OUT / ("n_yale.tif" if yale else "n_bldg.tif")) as src:
         nb = src.read(1)
     lab05 = features.rasterize(((geom, i + 1) for i, geom in enumerate(g.geometry)), out_shape=dem.shape,
                                transform=tr, fill=0, dtype="int32")
@@ -219,8 +293,13 @@ def copc_subset(half=500.0, step=8):
 def main(args):
     if "copc" in args:
         return copc_subset()
+    if "yale" in args:
+        yale_points()
+        return footprint_stats("yale")
     if not args or "rasters" in args:
         rasters()
+    if not args:
+        yale_points()
     if not args or "stats" in args:
         for key in ("ct", "yale", "ms", "overture", "osm", "usa", "nh3d"):
             footprint_stats(key)

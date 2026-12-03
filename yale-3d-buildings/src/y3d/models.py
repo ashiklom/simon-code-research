@@ -29,6 +29,10 @@ MODELS = {
     "ct-lod22": "CT footprints, roofer LoD2.2",
     "ct-dsm": "CT footprints + lidar surface mesh (Yale buildings)",
     "yale-lod1": "Yale footprints + lidar height (LoD1)",
+    "yale-lod12": "Yale footprints, roofer LoD1.2",
+    "yale-lod13": "Yale footprints, roofer LoD1.3",
+    "yale-lod22": "Yale footprints, roofer LoD2.2",
+    "yale-dsm": "Yale footprints + lidar surface mesh",
     "nh3d": "City of New Haven roof segments",
     "ms": "Microsoft footprints + ML height",
     "overture": "Overture footprints + height",
@@ -142,16 +146,20 @@ def nh3d(ct):
     save("nh3d", g.drop(columns=[c for c in g.columns if c.startswith("z_")]), meshes)
 
 
-def dsm_mesh(ct, step=1.0):
+def dsm_mesh(ct, step=1.0, key="ct"):
     """Lidar surface model per building: building-class max-height raster (0.5 m), gap-filled,
     sampled on a `step` grid inside the footprint plus the densified outline, Delaunay
     triangulated; walls dropped from the outline to the ground. Yale buildings only (the mesh
     is ~100x heavier than LoD1)."""
-    g = _with_stats("ct")
-    g = g.merge(ct[["sid", "bldg_id", "name", "is_yale"]].rename(columns={"name": "cname"}), on="sid")
-    g["name"] = g["cname"]
-    g = g[g.is_yale & g.h_p70.notna()].drop(columns=["cname"]).reset_index(drop=True)
-    with rasterio.open(LID / "dsm_bldg.tif") as src:
+    if key == "ct":
+        g = _with_stats("ct")
+        g = g.merge(ct[["sid", "bldg_id", "name", "is_yale"]].rename(columns={"name": "cname"}), on="sid")
+        g["name"] = g["cname"]
+        g = g[g.is_yale & g.h_p70.notna()].drop(columns=["cname"]).reset_index(drop=True)
+    else:  # Yale's own footprints, with the Yale roof-point raster (building class + reclassified points)
+        g = _link(_with_stats("yale"), ct)
+        g = g[g.h_p70.notna()].reset_index(drop=True)
+    with rasterio.open(LID / ("dsm_bldg.tif" if key == "ct" else "dsm_yale.tif")) as src:
         dsm = src.read(1)
         tr = src.transform
     bad = dsm < -9000
@@ -213,12 +221,12 @@ def dsm_mesh(ct, step=1.0):
     g["height_from"] = "2023 lidar surface (1 m sampling)"
     g["height_missing"] = False
     g["lidar_h_p70"] = g["h_p70"]
-    save("ct-dsm", g.drop(columns=[c for c in g.columns if c.startswith("z_")]), meshes)
+    save(f"{key}-dsm", g.drop(columns=[c for c in g.columns if c.startswith("z_")]), meshes)
 
 
 def main(args):
     ct = gpd.read_parquet(FP / "buildings.parquet")
-    todo = args or ["ct-lod1", "yale-lod1", "ms", "overture", "osm", "usa", "nh3d", "ct-dsm"]
+    todo = args or ["ct-lod1", "yale-lod1", "ms", "overture", "osm", "usa", "nh3d", "ct-dsm", "yale-dsm"]
     for m in todo:
         if m == "ct-lod1":
             extruded("ct-lod1", "ct", ct)
@@ -230,6 +238,8 @@ def main(args):
             nh3d(ct)
         elif m == "ct-dsm":
             dsm_mesh(ct)
+        elif m == "yale-dsm":
+            dsm_mesh(ct, key="yale")
 
 
 if __name__ == "__main__":

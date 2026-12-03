@@ -31,11 +31,12 @@ FP = WORK / "footprints"
 CELL = 600.0  # tile size in metres
 CORE = ["fid", "bldg_id", "name", "height_m"]  # embedded natively in every format
 COLORS = {"ct-lod1": "#4c78a8", "ct-lod12": "#72b7b2", "ct-lod13": "#54a24b", "ct-lod22": "#e45756",
-          "ct-dsm": "#b279a2", "yale-lod1": "#00356b", "nh3d": "#f58518", "ms": "#eeca3b",
+          "ct-dsm": "#b279a2", "yale-lod1": "#00356b", "yale-lod12": "#286dc0", "yale-lod13": "#2f9e8f",
+          "yale-lod22": "#c2410c", "yale-dsm": "#7e3f98", "nh3d": "#f58518", "ms": "#eeca3b",
           "overture": "#9d755d", "osm": "#7fb069", "usa": "#bab0ac"}
 # which source footprints + height column draw each model in 2.5D renderers
 FOOT = {"ct-lod1": "ct", "ct-lod12": "ct", "ct-lod13": "ct", "ct-lod22": "ct", "ct-dsm": "ct",
-        "yale-lod1": "yale", "nh3d": "nh3d", "ms": "ms", "overture": "overture", "osm": "osm", "usa": "usa"}
+        "yale-lod1": "yale", "yale-lod12": "yale", "yale-lod13": "yale", "yale-lod22": "yale", "yale-dsm": "yale", "nh3d": "nh3d", "ms": "ms", "overture": "overture", "osm": "osm", "usa": "usa"}
 
 
 def clean(v):
@@ -246,13 +247,13 @@ def export_model(model):
                     "--no-feature-limit", "--no-tile-size-limit", "--no-tiny-polygon-reduction", str(p)],
                    check=True)
     sizes["pmtiles"] = {"seconds": round(time.time() - t0, 2), **dir_size(pm)}
-    has_i3s = model != "ct-dsm"  # unindexed I3S geometry for the 1.3M-triangle mesh would be >100 MB
+    has_i3s = not model.endswith("-dsm")  # unindexed I3S geometry for the 1.3M-triangle mesh would be >100 MB
     if has_i3s:
         sizes["i3s"] = export_i3s(model)
     info = {"id": model, "i3s": has_i3s, "b3dm": model in B3DM_ON_SITE, "title": MODELS[model], "color": COLORS[model], "features": int(len(feats)),
             "triangles": int(len(F)), "vertices": int(len(V)),
             "with_height": int((~feats["height_missing"]).sum()),
-            "extrudable": model not in ("ct-lod12", "ct-lod13", "ct-lod22", "ct-dsm")}
+            "extrudable": not model.endswith(("-lod12", "-lod13", "-lod22", "-dsm"))}
     print(model, {k: round(v["bytes"] / 1e6, 2) for k, v in sizes.items()})
     return info, sizes
 

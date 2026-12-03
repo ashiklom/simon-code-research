@@ -184,20 +184,37 @@ def model_fidelity(b):
     truth = dsm - ground[ids]
     yale = np.zeros(len(b) + 1, bool)
     yale[1:] = b.is_yale.values
+    # Second reference, for Yale buildings: inside Yale's own footprints, against the Yale roof-point
+    # raster (building class plus roof points the state classification missed, e.g. Kroon Hall).
+    yf = load("yale")
+    yloc = mesh.to_local(yf.geometry.values)
+    with rasterio.open(LID / "dsm_yale.tif") as src:
+        dsm_y = np.full((h, w), np.nan, np.float32)
+        reproject(rasterio.band(src, 1), dsm_y, dst_transform=tr, dst_crs=mesh.LOCAL, src_nodata=-9999,
+                  dst_nodata=np.nan, resampling=Resampling.nearest)
+    ids_y = features.rasterize(((geom, i + 1) for i, geom in enumerate(yloc)), out_shape=(h, w), transform=tr,
+                               fill=0, dtype="int32")
+    inner_y = ndimage.binary_erosion(ids_y > 0, iterations=2)
+    ground_y = np.full(len(yf) + 1, np.nan)
+    ground_y[1:] = pd.read_parquet(LID / "stats_yale.parquet").set_index("sid").loc[yf.sid, "ground_m"].values
+    truth_y = dsm_y - ground_y[ids_y]
     rows = []
     for model in MODELS:
         if not (MOD / f"{model}.npz").exists():
             continue
         top = raster_model(model, (h, w), x0, y1, res)
         r = {"model": model, "title": MODELS[model]}
-        for name, dom in (("all", inner & np.isfinite(truth)), ("yale", inner & np.isfinite(truth) & yale[ids])):
-            if model == "ct-dsm" and name == "all":
+        for name, dom, tru, lab, nlab in (
+                ("all", inner & np.isfinite(truth), truth, ids, len(b)),
+                ("yale", inner & np.isfinite(truth) & yale[ids], truth, ids, len(b)),
+                ("yfp", inner_y & np.isfinite(truth_y), truth_y, ids_y, len(yf))):
+            if model.endswith("-dsm") and name == "all":
                 continue
             m = dom & np.isfinite(top)
-            e = (top - truth)[m]
+            e = (top - tru)[m]
             # per-building MAE: the area-weighted numbers are dominated by a few very large footprints
-            cnt = np.bincount(ids[m], minlength=len(b) + 1)
-            per = np.bincount(ids[m], weights=np.abs(e), minlength=len(b) + 1)[cnt >= 40] / cnt[cnt >= 40]
+            cnt = np.bincount(lab[m], minlength=nlab + 1)
+            per = np.bincount(lab[m], weights=np.abs(e), minlength=nlab + 1)[cnt >= 40] / cnt[cnt >= 40]
             r.update({f"{name}_coverage": round(float(m.sum() / dom.sum()), 3),
                       f"{name}_buildings": int((cnt >= 40).sum()),
                       f"{name}_median_bldg_mae_m": round(float(np.median(per)), 2),
@@ -211,17 +228,17 @@ def model_fidelity(b):
         rows.append(r)
         print(r)
     (RESULTS / "models.json").write_text(json.dumps(rows, indent=1))
-    df = pd.DataFrame(rows).sort_values("yale_median_bldg_mae_m")
-    fig, ax = plt.subplots(figsize=(8.6, 3.8))
+    df = pd.DataFrame(rows).sort_values("yfp_median_bldg_mae_m")
+    fig, ax = plt.subplots(figsize=(8.8, 5.2))
     y = np.arange(len(df))
-    ax.barh(y, df.yale_median_bldg_mae_m, height=0.62, color=BLUE)
-    for yi, v, a, c in zip(y, df.yale_median_bldg_mae_m, df.yale_mae_m, df.yale_coverage):
+    ax.barh(y, df.yfp_median_bldg_mae_m, height=0.62, color=BLUE)
+    for yi, v, a, c in zip(y, df.yfp_median_bldg_mae_m, df.yfp_mae_m, df.yfp_coverage):
         ax.text(v + 0.08, yi, f"{v:.1f} m   (area-weighted {a:.1f} m; covers {c:.0%} of roof area)", va="center",
                 color=INK, fontsize=8)
     ax.set_yticks(y, df.title)
     ax.invert_yaxis()
-    ax.set_xlim(0, df.yale_median_bldg_mae_m.max() * 2.3)
-    ax.set_xlabel("median per-building mean absolute roof-height error vs 2023 lidar (m), Yale buildings")
+    ax.set_xlim(0, df.yfp_median_bldg_mae_m.max() * 2.3)
+    ax.set_xlabel("median per-building mean absolute roof-height error vs 2023 lidar (m), inside Yale's footprints")
     ax.grid(axis="x", color=GRID, lw=0.6)
     ax.set_axisbelow(True)
     ax.tick_params(axis="y", colors=INK, length=0)

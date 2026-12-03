@@ -11,23 +11,29 @@ import pandas as pd
 
 from . import mesh
 from .config import WORK
-from .models import _local_centroids, save
+from .models import _link, _local_centroids, save
 
 IMAGE = "3dgi/roofer@sha256:d935fafb7a1dab3a85555bc7db89416b5613b010f384bf0b28782a9bbb3ce421"  # v1.1.0-beta.2
 R = WORK / "roofer"
 
 
-def run():
+def run(key="ct"):
+    """key 'ct': state footprints + building-class points. key 'yale': Yale's footprints + the
+    Yale roof-point set (building class plus reclassified roof points, see lidar._yale_tile)."""
     R.mkdir(parents=True, exist_ok=True)
-    b = gpd.read_parquet(WORK / "footprints" / "buildings.parquet")[["bldg_id", "geometry"]]
-    b.to_file(R / "ct.gpkg", layer="ct", driver="GPKG")
-    out = R / "out"
+    if key == "ct":
+        b = gpd.read_parquet(WORK / "footprints" / "buildings.parquet")[["bldg_id", "geometry"]]
+        idc, pts, out = "bldg_id", "gb", R / "out"
+    else:
+        b = gpd.read_parquet(WORK / "footprints" / "yale.parquet")[["sid", "geometry"]]
+        idc, pts, out = "sid", "gb_yale", R / "out_yale"
+    b.to_file(R / f"{key}.gpkg", layer=key, driver="GPKG")
     out.mkdir(exist_ok=True)
     for p in out.glob("*.jsonl"):
         p.unlink()
-    subprocess.run(["docker", "run", "--rm", "-v", f"{WORK / 'lidar' / 'gb'}:/pc:ro", "-v", f"{R}:/w", IMAGE,
-                    "--lod12", "--lod13", "--lod22", "--id-attribute", "bldg_id", "-j", "4",
-                    "/pc", "/w/ct.gpkg", "/w/out"], check=True)
+    subprocess.run(["docker", "run", "--rm", "-v", f"{WORK / 'lidar' / pts}:/pc:ro", "-v", f"{R}:/w", IMAGE,
+                    "--lod12", "--lod13", "--lod22", "--id-attribute", idc, "-j", "4",
+                    "/pc", f"/w/{key}.gpkg", f"/w/{out.name}"], check=True)
 
 
 def tri_polygon(rings):
@@ -57,16 +63,22 @@ def tri_polygon(rings):
     return pts, f
 
 
-def convert():
-    files = sorted((R / "out").glob("*.city.jsonl"))
+def convert(key="ct"):
+    files = sorted((R / ("out" if key == "ct" else "out_yale")).glob("*.city.jsonl"))
     ct = gpd.read_parquet(WORK / "footprints" / "buildings.parquet")
-    st = pd.read_parquet(WORK / "lidar" / "stats_ct.parquet")
-    src = gpd.read_parquet(WORK / "footprints" / "ct.parquet")  # the state layer's own columns, kept as src_*
-    base = ct[["sid", "bldg_id", "name", "area_m2", "geometry"]].merge(st, on="sid", how="left").merge(
+    st = pd.read_parquet(WORK / "lidar" / f"stats_{key}.parquet")
+    src = gpd.read_parquet(WORK / "footprints" / f"{key}.parquet")  # the layer's own columns, kept as src_*
+    if key == "ct":
+        base = ct[["sid", "bldg_id", "name", "area_m2", "geometry"]]
+        idc = "bldg_id"
+    else:
+        base = _link(src[["sid", "name", "area_m2", "geometry"]].copy(), ct)
+        idc = "sid"
+    base = base.merge(st, on="sid", how="left").merge(
         src[["sid"] + [c for c in src.columns if c.startswith("src_")]], on="sid", how="left")
     base["cx"], base["cy"] = _local_centroids(base)
-    base = base.set_index("bldg_id")
-    lods = {"1.2": "ct-lod12", "1.3": "ct-lod13", "2.2": "ct-lod22"}
+    base = base.set_index(idc)
+    lods = {"1.2": f"{key}-lod12", "1.3": f"{key}-lod13", "2.2": f"{key}-lod22"}
     meshes = {k: {} for k in lods}
     attrs = {}
     for fp in files:
@@ -105,9 +117,9 @@ def convert():
                                     parts[g["lod"]].append(t)
                 for k in lods:
                     meshes[k][bid] = mesh.merge(parts[k])
-    A = pd.DataFrame.from_dict(attrs, orient="index").drop(columns=["bldg_id"])
-    A.index.name = "bldg_id"
-    A.to_parquet(R / "attributes.parquet")
+    A = pd.DataFrame.from_dict(attrs, orient="index").drop(columns=[idc])
+    A.index.name = idc
+    A.to_parquet(R / ("attributes.parquet" if key == "ct" else "attributes_yale.parquet"))
     for lod, model in lods.items():
         feats = base.join(A, how="left").reset_index()
         feats["height_m"] = (feats["rf_h_roof_70p"] - feats["rf_h_ground"]).round(2) if lod != "2.2" else \
@@ -115,11 +127,13 @@ def convert():
         feats["height_from"] = f"roofer LoD{lod} from 2023 lidar" + ("" if lod != "2.2" else " (height = highest roof point)")
         feats["height_missing"] = feats["rf_success"] != True  # noqa: E712
         feats["lidar_h_p70"] = feats["h_p70"]
-        ms = [meshes[lod].get(b, (np.zeros((0, 3)), np.zeros((0, 3), int))) for b in feats["bldg_id"]]
+        ms = [meshes[lod].get(b, (np.zeros((0, 3)), np.zeros((0, 3), int))) for b in feats[idc]]
         save(model, feats.drop(columns=["geometry"] + [c for c in feats.columns if c.startswith("z_")]), ms)
 
 
 if __name__ == "__main__":
-    if "run" in sys.argv[1:]:
-        run()
-    convert()
+    args = sys.argv[1:]
+    for k in [a for a in args if a in ("ct", "yale")] or ["ct", "yale"]:
+        if "run" in args:
+            run(k)
+        convert(k)

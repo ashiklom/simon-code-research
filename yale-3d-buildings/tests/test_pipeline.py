@@ -58,7 +58,7 @@ def test_model_features_keep_ids_and_source_attributes(model):
     d = np.load(MOD / f"{model}.npz")
     assert d["FID"].max() < len(f)
     # every original column of the source footprints is still there, unchanged
-    key = {"ct-lod1": "ct", "ct-lod12": "ct", "ct-lod13": "ct", "ct-lod22": "ct", "ct-dsm": "ct", "yale-lod1": "yale"}.get(model, model)
+    key = model.split("-")[0] if model.startswith(("ct-", "yale-")) else model
     src = gpd.read_parquet(FP / f"{key}.parquet")
     cols = [c for c in src.columns if c.startswith("src_")]
     assert cols and set(cols) <= set(f.columns)
@@ -88,7 +88,7 @@ def table_column(g, binb, name):
 
 
 @need_data
-@pytest.mark.parametrize("model", ["ct-lod1", "ct-lod22", "ms"])
+@pytest.mark.parametrize("model", ["ct-lod1", "ct-lod22", "yale-lod22", "ms"])
 def test_attributes_round_trip_through_formats(model):
     feat = json.loads((SITE_DATA / "features" / f"{model}.json").read_text())
     col = {c: i for i, c in enumerate(feat["columns"])}

@@ -15,8 +15,8 @@ description = "Lidar rasters and per-footprint height statistics"
 run = "pixi run python -W ignore -m y3d.lidar"
 
 [tasks.roofer]
-description = "LoD1.2/1.3/2.2 roof reconstruction with 3DBAG roofer (needs a running Docker daemon; about 15 min)"
-run = "pixi run python -W ignore -m y3d.roofer run"
+description = "LoD1.2/1.3/2.2 roof reconstruction with 3DBAG roofer on the state and the Yale footprints (needs a running Docker daemon; about 20 min)"
+run = "pixi run python -W ignore -m y3d.roofer run ct yale"
 
 [tasks.models]
 description = "Build the extruded, New Haven and lidar-surface meshes"
