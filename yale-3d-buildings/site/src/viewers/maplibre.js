@@ -1,5 +1,4 @@
-import * as maplibregl from 'maplibre-gl'
-import 'maplibre-gl/dist/maplibre-gl.css'
+import { maplibregl, BASEMAP_STYLE } from '../shared/maplibre.js'
 import { Protocol } from 'pmtiles'
 import { startApp, DATA } from '../shared/app.js'
 
@@ -16,8 +15,8 @@ startApp({
     maplibregl.addProtocol('pmtiles', new Protocol().tile)
     const { lon, lat, heading, pitch } = c.START
     map = new maplibregl.Map({
-      container: c.container, style: 'https://tiles.openfreemap.org/styles/positron',
-      center: [lon, lat + 0.0035], zoom: 15.4, pitch: 90 + pitch, bearing: heading, maxPitch: 80,
+      container: c.container, style: BASEMAP_STYLE,
+      center: [lon, lat + 0.0012], zoom: 15.4, pitch: 90 + pitch, bearing: heading, maxPitch: 80,
     })
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right')
     await new Promise((res) => map.once('load', res))

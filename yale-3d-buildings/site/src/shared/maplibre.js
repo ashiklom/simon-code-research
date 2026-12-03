@@ -1,0 +1,9 @@
+// MapLibre GL JS v6 ships as ES modules with a separate worker file; tell it where the
+// bundler put that worker.
+import * as maplibregl from 'maplibre-gl'
+import 'maplibre-gl/dist/maplibre-gl.css'
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
+
+maplibregl.setWorkerUrl(workerUrl)
+export { maplibregl }
+export const BASEMAP_STYLE = 'https://tiles.openfreemap.org/styles/positron'

@@ -31,7 +31,7 @@ export default defineConfig({
   base: './',
   define: { CESIUM_BASE_URL: JSON.stringify('./cesium/') },
   plugins: [
-    i3sIndex(process.env.Y3D_PREVIEW ? resolve(__dirname, '../_site') : resolve(__dirname, 'public')),
+    i3sIndex(process.env.Y3D_PREVIEW ? resolve(import.meta.dirname, '../_site') : resolve(import.meta.dirname, 'public')),
     viteStaticCopy({
       targets: ['Workers', 'ThirdParty', 'Assets', 'Widgets'].map((d) => ({
         src: `node_modules/cesium/Build/Cesium/${d}/**/*`,
@@ -40,10 +40,11 @@ export default defineConfig({
       })),
     }),
   ],
+  worker: { format: 'es' },
   build: {
     outDir: '../_site',
     emptyOutDir: true,
     chunkSizeWarningLimit: 6000,
-    rollupOptions: { input: Object.fromEntries(pages.map((p) => [p, resolve(__dirname, `${p}.html`)])) },
+    rollupOptions: { input: Object.fromEntries(pages.map((p) => [p, resolve(import.meta.dirname, `${p}.html`)])) },
   },
 })

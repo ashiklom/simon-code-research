@@ -1,5 +1,4 @@
-import * as maplibregl from 'maplibre-gl'
-import 'maplibre-gl/dist/maplibre-gl.css'
+import { maplibregl, BASEMAP_STYLE } from '../shared/maplibre.js'
 import { MapboxOverlay } from '@deck.gl/mapbox'
 import { GeoJsonLayer } from '@deck.gl/layers'
 import { Tile3DLayer } from '@deck.gl/geo-layers'
@@ -70,8 +69,8 @@ startApp({
     ctx = c
     const { lon, lat, heading, pitch } = c.START
     map = new maplibregl.Map({
-      container: c.container, style: 'https://tiles.openfreemap.org/styles/positron',
-      center: [lon, lat + 0.0035], zoom: 15.4, pitch: 90 + pitch, bearing: heading, maxPitch: 80,
+      container: c.container, style: BASEMAP_STYLE,
+      center: [lon, lat + 0.0012], zoom: 15.4, pitch: 90 + pitch, bearing: heading, maxPitch: 80,
     })
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right')
     overlay = new MapboxOverlay({ interleaved: false, layers: [], onClick: (info) => { if (!info.picked) ctx.pick(null) } })

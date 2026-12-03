@@ -67,7 +67,10 @@ function setHighlight(object, attr, local) {
   hg.setAttribute('position', g.attributes.position)
   hg.setIndex(keep)
   hlMesh = new THREE.Mesh(hg, hlMat)
-  object.add(hlMesh)
+  hlMesh.matrixAutoUpdate = false
+  hlMesh.matrix.copy(object.matrixWorld)
+  hlMesh.frustumCulled = false
+  scene.add(hlMesh)
 }
 
 startApp({
