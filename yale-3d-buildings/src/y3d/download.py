@@ -201,12 +201,30 @@ def dl_lidar():
             print("  got", kind, t)
 
 
+def dl_ct3d():
+    """State 3D buildings: one 582 MB zip per delivery block (New Haven is in block 3)."""
+    d = RAW / "ct3d"
+    d.mkdir(parents=True, exist_ok=True)
+    if (d / "done").exists():
+        return
+    tmp = d / "block3.zip"
+    with S.get(SOURCES["ct3d"]["url"], stream=True, timeout=600) as r:
+        r.raise_for_status()
+        with tmp.open("wb") as f:
+            for chunk in r.iter_content(1 << 20):
+                f.write(chunk)
+    with zipfile.ZipFile(tmp) as z:
+        z.extractall(d)
+    tmp.unlink()
+    (d / "done").touch()
+
+
 def main(which=None):
     steps = {
         "ct": lambda: dl_arcgis("ct"), "ct2d": lambda: dl_arcgis("ct2d"),
         "yale": lambda: dl_arcgis("yale"), "usa": lambda: dl_arcgis("usa"),
         "nh3d": lambda: (dl_arcgis("nh3d"), dl_nh3d_multipatch()),
-        "ms": dl_ms, "overture": dl_overture, "osm": dl_osm, "lidar": dl_lidar,
+        "ms": dl_ms, "overture": dl_overture, "osm": dl_osm, "lidar": dl_lidar, "ct3d": dl_ct3d,
     }
     for k in (which or steps):
         print("==", k)

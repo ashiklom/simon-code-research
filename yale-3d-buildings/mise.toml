@@ -19,7 +19,7 @@ description = "LoD1.2/1.3/2.2 roof reconstruction with 3DBAG roofer on the state
 run = "pixi run python -W ignore -m y3d.roofer run ct yale"
 
 [tasks.models]
-description = "Build the extruded, New Haven and lidar-surface meshes"
+description = "Build the extruded, New Haven, lidar-surface and state 3D-building meshes"
 run = "pixi run python -W ignore -m y3d.models"
 
 [tasks.tools]

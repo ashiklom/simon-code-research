@@ -32,6 +32,12 @@ SOURCES = {
         "license": "CC0 (public domain)",
         "vintage": "2023",
     },
+    "ct3d": {
+        "title": "CT GIS Office: 2023 3D Buildings (Block 3 file geodatabase, CT ECO)",
+        "url": "https://cteco.uconn.edu/download/buildings/2023/CT_3D_Buildings_Block3_2023.zip",
+        "license": "public domain (no restrictions)",
+        "vintage": "2023 (lidar-derived, Dewberry)",
+    },
     "yale": {
         "title": "Yale University: Yale_Buildings (ArcGIS Online)",
         "url": "https://services1.arcgis.com/7uJv7I3kgh2y7Pe0/arcgis/rest/services/Yale_Buildings/FeatureServer/0",
