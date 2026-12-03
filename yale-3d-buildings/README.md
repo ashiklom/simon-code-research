@@ -12,10 +12,10 @@ framework draws them, and which format stores them.
   (central campus, Science Hill, Divinity, medical campus): the Connecticut GIS Office's 2023 footprints,
   Yale's own `Yale_Buildings` layer, the City of New Haven's 3D roof segments, Microsoft's ML footprints,
   Overture, OpenStreetMap and FEMA/ORNL USA Structures, plus the state's 2023 airborne lidar (20 QL1 tiles) and
-  DEM. Others were researched but not built (see the site's sources page).
-- **Models.** Fifteen building models. On the state footprints and again on Yale's own footprints: extrusion to
+  DEM, and the state's own 2023 3D buildings (CT ECO block 3 geodatabase). Others were researched but not built (see the site's sources page).
+- **Models.** Sixteen building models. On the state footprints and again on Yale's own footprints: extrusion to
   lidar height (LoD1), LoD1.2, 1.3 and 2.2 roofs reconstructed from the lidar with 3DBAG's `roofer`, and a raw
-  lidar surface mesh. Plus New Haven's roof segments; and Microsoft, Overture, OSM and USA Structures
+  lidar surface mesh. Plus the state's finished 3D buildings (roof planes and walls); New Haven's roof segments; and Microsoft, Overture, OSM and USA Structures
   footprints extruded by their own heights.
 - **Attributes.** Every model keeps its source's original columns and is keyed to the state footprint's permanent
   `GlobalID` (`bldg_id`) and to Yale facility IDs. Extra Yale attributes go in `yale_attributes.csv` and are merged
@@ -42,6 +42,10 @@ framework draws them, and which format stores them.
   building, and a third of Kroon Hall's roof is classified as vegetation, so its outline and every model on it are
   fragments. The Yale-footprint models also use single-return unclassified/vegetation points inside Yale's
   footprints as roof (2.07 M points), which recovers Kroon, two parking garages, bridges and towers.
+- **The state's own 3D buildings are as good as roofer LoD2.2 on the state footprints** (median roof error
+  0.19 m vs 0.18 m across about 3,500 buildings) but carry no attributes or IDs, and share the state footprints'
+  gaps: inside Yale's footprints their median error is 0.56 m (90th percentile 3.2 m) against 0.37 m (0.9 m)
+  for roofer LoD2.2 on Yale's footprints.
 - **Roof reconstruction pays off.** Median per-facility roof error against the lidar inside Yale's footprints, for
   the Yale-footprint models: LoD1 block 1.0 m, roofer LoD1.3 0.8 m, roofer LoD2.2 0.4 m, raw lidar mesh 0.2 m.
   The state-footprint LoD2.2 has a similar median (0.4 m) but many more bad cases (90th percentile 2.2 m vs
@@ -113,6 +117,10 @@ To update: `mise run pack`, replace the parts in the assets repo (rewrite that c
 - The lidar processing (cleaning, rasters, per-footprint heights, roofer, surface mesh, roof-point repair,
   validation and limits) is written up on the site's
   [lidar methods page](https://ashiklom.github.io/simon-code-research/yale-3d-buildings/lidar.html).
+- Added after review: the state's downloadable 3D buildings (`ct-3d`; first wrongly listed as available only
+  as an I3S service) and the state's 2023 aerial imagery as a basemap choice in every viewer (CT ECO tile
+  service, loaded live). The 3D buildings have no ID, so each is keyed to the state footprint it overlaps most;
+  their wall faces are re-oriented because the delivery's winding is inconsistent.
 - Added after review: LoD1.2/1.3/2.2 and lidar-mesh models on Yale's footprints, with the reclassified roof points
   described above. The risk of that reclassification is that a tree overhanging a roof is occasionally taken for roof.
 - Only three models have a 3D Tiles 1.0 copy on the site (the bytes are otherwise identical to 1.1); the single GLB,
