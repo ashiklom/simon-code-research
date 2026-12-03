@@ -79,3 +79,15 @@ Site data: Assets repo, as tarball (Recommended)
 ## Follow-up 1
 
 State footprint for Kroon Hall looks wrong and therefore the 3D model is completely wrong. The Yale footprints looks correct for Kroon. I haven't checked other buildings. Add all the LoD models based on the Yale footprints as well.
+
+## Claude: question (AskUserQuestion, after building the Yale-footprint models)
+
+**Publish — The Yale-footprint LoD1.2/1.3/2.2 and lidar-mesh models are built and committed on the branch. To publish them, the site data in ashiklom/simon-code-research-assets must be replaced: site-data.tar.gz is now 162 MB in three parts (68 MB, 68 MB, 19 MB) instead of 136 MB in two. Per your rules I would rewrite my own earlier yale-3d-buildings commit there and force-push (with lease), then update the pin and push main. OK?**
+
+- **Yes, replace and deploy (Recommended)**: Rewrite the yale-3d-buildings commit in the assets repo with the three new parts, force-push with lease, update the pinned commit and checksum, fast-forward and push main.
+- **Add a new commit instead**: Same, but stack a new commit on the assets repo instead of rewriting (keeps the old 136 MB in its history).
+- **Don't publish yet**: Leave everything on branch ccr-f67adbd7-r0f083; the live site keeps the old models.
+
+## Answer
+
+Publish: Yes, replace and deploy (Recommended)
