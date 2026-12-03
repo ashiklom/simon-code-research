@@ -1076,3 +1076,105 @@ deck.gl I3S now works on a redirecting static host. Committing, deploying and re
 - **Bash**: Commit deck.gl fix, push main, wait for deploy: `cd /home/user/simon-code-research/yale-3d-buildings && pkill -f "http.server 4181"; python3 - <<'EOF' p='README.md'; s=open(p).read() old=" lidar surface mesh …`
 - **Bash**: Smoke-test live viewer and report pages: `cd /home/user/simon-code-research/yale-3d-buildings/site && L=https://ashiklom.github.io/simon-code-research/yale-3d-buildings; for a in "deckgl m=ct-lod22&f=i…`
 - **Bash**: Final transcript update and push: `cd /home/user/simon-code-research && uv run _helpers/transcript.py -o yale-3d-buildings/TRANSCRIPT.md 2>&1 | tail -1 && grep -c "@yale.edu" yale-3d-buildings/T…`
+- **Bash**: Locate the @yale.edu match in the transcript: `grep -n -o ".\{50\}@yale.edu.\{20\}" yale-3d-buildings/TRANSCRIPT.md | cut -c1-160`
+
+The experiment is finished, merged to `main` and live at https://ashiklom.github.io/simon-code-research/yale-3d-buildings/. I checked the live site after the last deploy: all six viewers load and return a building on click, including I3S in Cesium, ArcGIS and deck.gl.
+
+#### Findings
+
+- **State footprints have no heights.** The CT GIS Office layer carries only ID, area and perimeter, so the "extruded state footprints" model takes its heights from the state's 2023 lidar.
+- **State footprints merge attached buildings.** 272 state polygons stand for 469 Yale facility polygons, and one polygon holds 27. Each viewer lists every Yale facility inside a clicked footprint, and I added a model built on Yale's own footprints.
+- **Global heights are poor here.** Microsoft's ML heights average 3 m too low, and Kline Tower (70 m) is 18.9 m. Overture is not independent: 97% of its heights here are Microsoft's.
+- **Roof reconstruction pays off.** Median per-building roof error against the lidar, Yale buildings only:
+
+  | Model | Error |
+  |---|---|
+  | Flat block at lidar height (LoD1) | 1.3 m |
+  | roofer LoD1.3 | 0.9 m |
+  | roofer LoD2.2 | 0.3 m |
+  | Raw lidar surface mesh | 0.2 m |
+  | Third-party footprints with their own heights | 2.3–6.0 m |
+
+- **3D Tiles vs I3S.** 3D Tiles took about 130 lines of Python to write and four of the six viewers read it. I3S needed a pinned third-party converter and several workarounds, and is 1.5–1.7× larger on disk. Draco shrinks the LoD2.2 mesh from 31 MB to 2.2 MB and keeps building IDs.
+- **Frameworks.** Adapters are 56 (MapLibre) to 114 (Three.js) lines, and code downloaded ranges from 0.7 MB (Three.js) to 6.6 MB (CesiumJS). CesiumJS is the only one that reads every 3D format with per-building attributes. The benchmark ran in software-rendered headless Chromium, so frame times are relative only; Giro3D's 17 ms looks too good and should be checked on a real GPU.
+
+#### Things you should know
+
+- **Site data is in the assets repo, not a release.** GitHub refused the release ("not permitted for this session type"), so as you chose, `site-data.tar.gz` (136 MB, two parts) is in `ashiklom/simon-code-research-assets` at commit `2ec8471`. `mise run site` downloads, checksums and unpacks it.
+- **I changed `_helpers/build_site.py`.** It was appending the colophon footer to the I3S layers' JSON and binary `index.html` files, which broke I3S on the live site. It now adds the footer only to real HTML documents.
+- **`publish.toml` has no `models` entry.** This session's rules forbid putting a model identifier in pushed files, which conflicts with your CLAUDE.md; add it if you want it in the colophon.
+- **The session branch still exists.** I left `ccr-f67adbd7-r0f083` on `origin` rather than deleting it as CLAUDE.md says, because this session is bound to it.
+- **New Haven roofs are approximate.** The city's service returns only 2D roof-segment outlines, so I rebuilt the roofs from each segment's form and height attributes.
+- **Not verified:** the bring-your-own-key Google and Cesium ion overlays (no keys here), the ArcGIS live state 3D-buildings layer, compare mode, and the Giro3D lidar overlay. The first two were never exercised; the last two were not re-checked after the final build.
+
+To add Yale attributes later, put rows in `yale_attributes.csv` (`yale_facid,bldg_id,attribute,value`) and run `mise run export`. That only rewrites the attribute file, but the site data would then need re-packing and re-pushing to the assets repo.
+
+## User
+
+State footprint for Kroon Hall looks wrong and therefore the 3D model is completely wrong. The Yale footprints looks correct for Kroon. I haven't checked other buildings. Add all the LoD models based on the Yale footprints as well.
+
+## Claude
+
+- **Bash**: Record the follow-up prompt and read the roofer module: `cd /home/user/simon-code-research/yale-3d-buildings && cat >> PROMPT.md <<'EOF' ## Follow-up 1 State footprint for Kroon Hall looks wrong and therefore the 3D …`
+- **Bash**: Start Docker and inspect the Kroon Hall footprints: `(nohup dockerd > /tmp/claude-0/-home-user-simon-code-research/08542c5d-f36f-50c8-bf11-c65238d349df/scratchpad/dockerd.log 2>&1 &); sed -n 100,128p src/y3d/mode…`
+- **Read**: `/tmp/claude-0/-home-user-simon-code-research/08542c5d-f36f-50c8-bf11-c65238d349df/scratchpad/kroon.png`
+- **Bash**: Read lidar tile processing: `grep -n "def process_tile" -A45 src/y3d/lidar.py | cut -c1-170; ls data/work/lidar/tiles | head -3; ls data/work/lidar/gb | head -3; ls data/raw/lidar | head -5`
+- **Bash**: Check lidar classes inside Yale's Kroon Hall footprint: `export MISE_YES=1 MISE_TRUSTED_CONFIG_PATHS=/home/user/simon-code-research; mise exec -- pixi run python -W ignore - <<'EOF' import geopandas as gpd, numpy as …`
+- **Bash**: Read the rest of the lidar module: `sed -n 1,32p src/y3d/lidar.py; sed -n 78,175p src/y3d/lidar.py`
+- **Bash**: Build the Yale roof-point set (building class plus reclassified points) and Yale stats: `python3 - <<'EOF' p='src/y3d/lidar.py'; s=open(p).read() # 1. Yale roof points new_fn = ''' RECLASS = (1, 3, 4, 5) # unclassified and vegetation classes MIN_RO…`
+
+Built the Yale roof-point set (2.07 M reclassified points). Checking which buildings changed, to make sure it's roofs and not trees.
+
+- **Bash**: Compare Yale footprint lidar stats before and after reclassification: `export MISE_YES=1 MISE_TRUSTED_CONFIG_PATHS=/home/user/simon-code-research; mise exec -- pixi run python -W ignore - <<'EOF' import geopandas as gpd, pandas as…`
+- **Read**: `/tmp/claude-0/-home-user-simon-code-research/08542c5d-f36f-50c8-bf11-c65238d349df/scratchpad/reclass.png`
+
+The reclassified points are real structure (garages, bridges, towers such as Harkness that the state building class misses). Now running roofer on the Yale footprints.
+
+- **Bash**: Parametrize roofer for Yale footprints and run it: `python3 - <<'EOF' p='src/y3d/roofer.py'; s=open(p).read() a=s.index('def run():'); b=s.index('def tri_polygon') s=s[:a]+'''def run(key="ct"): """key 'ct': stat…`
+- **Bash**: Inspect the lidar-mesh builder and the Yale roofer results: `grep -n "def dsm_mesh" -A50 src/y3d/models.py | cut -c1-150; grep -n "rf_success\|rf_lod11\|rf_extrusion" -r data/work/roofer/out_yale/*.jsonl -o | sort | uniq…`
+
+Roofer reconstructed all 469 Yale footprints. Also adding a lidar surface mesh on the Yale footprints, since the existing mesh has the same Kroon problem, then registering the new models everywhere.
+
+- **Bash**: Parametrize the lidar-mesh builder for Yale footprints: `sed -n 195,218p src/y3d/models.py && python3 - <<'EOF' p='src/y3d/models.py'; s=open(p).read() old='''def dsm_mesh(ct, step=1.0):''' new='''def dsm_mesh(ct, st…`
+- **Bash**: Register Yale models, build the Yale meshes and export them: `python3 - <<'EOF' p='src/y3d/models.py'; s=open(p).read() s=s.replace(' save("ct-dsm", g.drop(columns=[c for c in g.columns if c.startswith("z_")]), meshes)','…`
+- **Bash**: Render Kroon Hall in the old and new models: `export MISE_YES=1 MISE_TRUSTED_CONFIG_PATHS=/home/user/simon-code-research; mise exec -- pixi run python -W ignore - <<'EOF' import numpy as np, pandas as pd, …`
+- **Read**: `/tmp/claude-0/-home-user-simon-code-research/08542c5d-f36f-50c8-bf11-c65238d349df/scratchpad/kroon3d.png`
+- **Bash**: Add the Yale-footprint evaluation and rerun analysis: `python3 - <<'EOF' p='src/y3d/analysis.py'; s=open(p).read() old=''' rows = [] for model in MODELS: if not (MOD / f"{model}.npz").exists(): continue top = raste…`
+- **Bash**: Find text and numbers that need updating: `grep -n -i "eleven\|11 building\|yale_median\|yale_mae\|yale_coverage\|yale_p90\|1\.3 m\|0\.3 m\|0\.2 m\|0\.9 m" site/*.html README.md ../README.md tests/*.py …`
+- **Bash**: Read the passages to rewrite: `sed -n 74,92p site/sources.html && sed -n 36,45p README.md && sed -n 14,20p README.md`
+- **Bash**: Update pages, README and tests; re-export everything and run tests: `python3 - <<'EOF' import re def sub(p, pairs): s=open(p).read() for a,b in pairs: assert a in s, (p,a[:50]); s=s.replace(a,b) open(p,'w').write(s) # sources.ht…`
+- **Bash**: List models in the manifest: `python3 -c " import json; print([m['id'] for m in json.load(open('site/public/data/manifest.json'))['models']])"; ls site/public/data/tiles3d`
+- **Bash**: Rebuild the site and smoke-test the new Yale models in every viewer: `sed -i 's/Sixteen building models/Fifteen building models/' site/index.html README.md && sed -i "s/sixteen 3D models of Yale's/fifteen 3D models of Yale's/" ..…`
+
+New Yale models load in all six viewers. Looking at the result before committing.
+
+- **Read**: `/tmp/claude-0/-home-user-simon-code-research/08542c5d-f36f-50c8-bf11-c65238d349df/scratchpad/y-cesium.png`
+- **Read**: `yale-3d-buildings/figures/model_error.png`
+- **Bash**: Commit the new models, analysis and docs; pack the updated site data: `cd /home/user/simon-code-research/yale-3d-buildings && pkill -f "http.server 4182"; T=" Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com> Claude-Session…`
+
+*Asked:*
+
+> **Publish:** The Yale-footprint LoD1.2/1.3/2.2 and lidar-mesh models are built and committed on the branch. To publish them, the site data in ashiklom/simon-code-research-assets must be replaced: site-data.tar.gz is now 162 MB in three parts (68 MB, 68 MB, 19 MB) instead of 136 MB in two. Per your rules I would rewrite my own earlier yale-3d-buildings commit there and force-push (with lease), then update the pin and push main. OK?
+> - *Yes, replace and deploy (Recommended)*: Rewrite the yale-3d-buildings commit in the assets repo with the three new parts, force-push with lease, update the pinned commit and checksum, fast-forward and push main.
+> - *Add a new commit instead*: Same, but stack a new commit on the assets repo instead of rewriting (keeps the old 136 MB in its history).
+> - *Don't publish yet*: Leave everything on branch ccr-f67adbd7-r0f083; the live site keeps the old models.
+
+## User
+
+*Answered:*
+
+- The Yale-footprint LoD1.2/1.3/2.2 and lidar-mesh models are built and committed on the branch. To publish them, the site data in ashiklom/simon-code-research-assets must be replaced: site-data.tar.gz is now 162 MB in three parts (68 MB, 68 MB, 19 MB) instead of 136 MB in two. Per your rules I would rewrite my own earlier yale-3d-buildings commit there and force-push (with lease), then update the pin and push main. OK?
+  → **Yes, replace and deploy (Recommended)**
+
+## Claude
+
+- **Bash**: Check state of both repositories after restart: `cd /home/user/simon-code-research/yale-3d-buildings && ls -la site-data.tar.gz* && git status --short | head -3 && cd /home/user/simon-code-research-assets && …`
+
+Replacing the site data in the assets repo (rewriting my own commit there, as approved), then updating the pin and deploying.
+
+- **Bash**: Rewrite the assets-repo commit with the new tarball parts and force-push with lease: `cd /home/user/simon-code-research-assets && rm yale-3d-buildings/site-data.tar.gz.part-* && cp /home/user/simon-code-research/yale-3d-buildings/site-data.tar.g…`
+- **Bash**: Update the pin, record the Q&A, and test the CI build path from scratch: `cd /home/user/simon-code-research/yale-3d-buildings && python3 - <<'EOF' p='mise.toml'; s=open(p).read() R=[("SHA=2ec84711bdd904c09d4f717d41be9f535793b0c3","SH…`
+
+The from-scratch build with the new pinned data works. Committing, updating the transcript and deploying to `main`.
+
+- **Bash**: Commit, push main and wait for the deploy: `cd /home/user/simon-code-research/yale-3d-buildings && T=" Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com> Claude-Session: https://claude.ai/code/sess…`
