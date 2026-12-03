@@ -981,3 +981,65 @@ Repo build helper passes and the site data packs to 136 MB. Generating the trans
 
 - **Bash**: Generate transcript and smoke-test helper-built site: `uv run _helpers/transcript.py -o yale-3d-buildings/TRANSCRIPT.md 2>&1 | tail -3; wc -c yale-3d-buildings/TRANSCRIPT.md; grep -c "yale.edu\|~/\|/home/user" …`
 - **Read**: `/tmp/claude-0/-home-user-simon-code-research/08542c5d-f36f-50c8-bf11-c65238d349df/scratchpad/final-ml.png`
+- **Bash**: Check transcript for sensitive strings: `cd /home/user/simon-code-research/yale-3d-buildings && pkill -f "http.server 4180"; grep -c "shiklomanov" TRANSCRIPT.md; grep -o "[A-Za-z0-9._-]*@[A-Za-z0-9.-]…`
+- **Bash**: Commit transcript and push: `git add TRANSCRIPT.md site/tests && git commit -qm "yale-3d-buildings: add TRANSCRIPT.md Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com> Claude-Sessio…`
+
+*Asked:*
+
+> **Site data:** The yale-3d-buildings experiment is finished on branch ccr-f67adbd7-r0f083, but the viewers need one data file that is too big for git: site-data.tar.gz, 136 MB (3D Tiles, I3S, GeoJSON, PMTiles, feature tables and a 22 MB lidar subset; 413 MB unpacked). How should I publish it?
+> - *Release asset (Recommended)*: Create the release tagged yale-3d-buildings and upload site-data.tar.gz (136 MB). publish.toml already lists it. If this session turns out to be unable to create releases, I will stop and tell you rather than fall back.
+> - *Assets repo*: Push the unpacked files to ashiklom/simon-code-research-assets and pin the site to that commit. I3S would not work from there (it needs folder index pages), so the I3S format option would be dropped from the Cesium, deck.gl and ArcGIS pages.
+> - *Don't publish yet*: Leave the data unpublished. The Pages build for this experiment would fail until the asset exists, so I would also not merge to main.
+>
+> **Merge:** Once the site data is in place, may I rebase the yale-3d-buildings work onto origin/main, fast-forward main and push it (which triggers the Pages deploy)?
+> - *Yes, push main*: Rebase onto origin/main, fast-forward main, push. The Pages build will download the release asset and publish the site.
+> - *No, leave on branch*: Keep everything on ccr-f67adbd7-r0f083 for you to review and merge yourself.
+
+## User
+
+*Answered:*
+
+- Once the site data is in place, may I rebase the yale-3d-buildings work onto origin/main, fast-forward main and push it (which triggers the Pages deploy)?
+  → **Yes, push main**
+- The yale-3d-buildings experiment is finished on branch ccr-f67adbd7-r0f083, but the viewers need one data file that is too big for git: site-data.tar.gz, 136 MB (3D Tiles, I3S, GeoJSON, PMTiles, feature tables and a 22 MB lidar subset; 413 MB unpacked). How should I publish it?
+  → **Release asset (Recommended)**
+
+## Claude
+
+- **Bash**: Record answers in PROMPT.md; create the release with the data asset: `cat >> PROMPT.md <<'EOF' ## Claude: questions (AskUserQuestion, at the end of the work) **1. Site data — The yale-3d-buildings experiment is finished on branch…`
+
+Release creation is blocked for this session type (HTTP 403, a deliberate restriction), so I stopped there and have not touched `main`. Asking how you'd like to proceed.
+
+*Asked:*
+
+> **Site data:** GitHub refused the release for yale-3d-buildings: "Creating, editing, or deleting releases is not permitted for this session type." Nothing was uploaded and main is untouched. How should the 136 MB site-data.tar.gz be published instead?
+> - *Assets repo, as tarball (Recommended)*: Push site-data.tar.gz to ashiklom/simon-code-research-assets under yale-3d-buildings/, split into two parts of 68 MB (GitHub's limit is 100 MB per file). The site build downloads them from a pinned commit and unpacks them, so everything, including I3S, works exactly as tested. Then merge to main.
+> - *I'll create the release*: I leave everything on the branch with publish.toml expecting the release asset. You run `mise run all` (or get the tarball another way), create the release yourself and merge. I do not push main.
+> - *Leave unpublished*: Keep the work on branch ccr-f67adbd7-r0f083 only; decide later.
+
+## User
+
+*Answered:*
+
+- GitHub refused the release for yale-3d-buildings: "Creating, editing, or deleting releases is not permitted for this session type." Nothing was uploaded and main is untouched. How should the 136 MB site-data.tar.gz be published instead?
+  → **Assets repo, as tarball (Recommended)**
+
+## Claude
+
+- **Bash**: Check state after worker restart: `cd /home/user/simon-code-research/yale-3d-buildings && git status --short | head; git log --oneline | head -3; ls -la site-data.tar.gz; du -sh site/public/data`
+- **mcp__claude-code-remote__add_repo**: `{"owner": "ashiklom", "repo": "simon-code-research-assets", "access": "push"}`
+
+Cloning the assets repo to add the site data there (two 68 MB parts).
+
+- **Bash**: Clone the assets repository: `cd /home/user && find . -maxdepth 1 -name '*:*'; ls -d simon-code-research-assets 2>/dev/null; git clone --depth 1 https://github.com/ashiklom/simon-code-resea…`
+- **mcp__claude-code-remote__register_repo_root**: `{"owner": "ashiklom", "repo": "simon-code-research-assets", "directory": "/home/user/simon-code-research-assets"}`
+
+Assets repo is cloned. Adding the two tarball parts and a README there, then wiring the site build to fetch them from a pinned commit.
+
+- **Bash**: Read assets repo conventions: `cd /home/user/simon-code-research-assets && cat README.md | head -30; ls CLAUDE.md .claude 2>/dev/null; git log --oneline | head -3; cat climate-product-compar…`
+- **Bash**: Commit and push site data parts to the assets repo: `cd /home/user/simon-code-research-assets && mkdir -p yale-3d-buildings && split -b 68M -d /home/user/simon-code-research/yale-3d-buildings/site-data.tar.gz yal…`
+- **Bash**: Wire site build to pinned assets-repo tarball and test the CI path from scratch: `cd /home/user/simon-code-research/yale-3d-buildings && python3 - <<'EOF' p='mise.toml'; s=open(p).read() a=s.index('[tasks.site-data]'); b=s.index('[tasks.pack…`
+
+The full CI path (download from the assets repo, verify, unpack, build) works from scratch. Committing and merging to `main` as approved.
+
+- **Bash**: Commit final changes, regenerate transcript, rebase onto main: `cd /home/user/simon-code-research/yale-3d-buildings && T=" Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com> Claude-Session: https://claude.ai/code/sess…`
