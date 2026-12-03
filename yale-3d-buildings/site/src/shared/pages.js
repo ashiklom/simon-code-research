@@ -16,3 +16,10 @@ export function basemapId() {
   const v = h || localStorage.getItem('y3d-basemap')
   return BASEMAPS[v] ? v : 'streets'
 }
+
+// Site data: a pinned, content-hashed version on S3/CloudFront in production builds
+// (site/.env.production), ./data (site/public/data, written by the pipeline) otherwise.
+// The I3S copies stay next to the site: I3S clients ask for folder URLs, which need a host that
+// serves a folder's index.html (GitHub Pages does, S3/CloudFront does not).
+export const DATA = (import.meta.env.VITE_DATA_BASE || './data').replace(/\/$/, '')
+export const I3S = './data/i3s'

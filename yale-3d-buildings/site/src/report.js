@@ -9,6 +9,7 @@ document.querySelector('.doc').insertAdjacentHTML('afterbegin', `<div class="nav
   <span style="flex:1"></span>
   ${PAGES.map(([p, t]) => `<a href="./${p}.html">${t} ▸</a>`).join('')}</div>`)
 
+export { DATA } from './shared/pages.js'
 export const load = (name) => fetch(`./results/${name}.json`).then((r) => r.json())
 export const mb = (b) => (b == null ? '–' : b >= 1e6 ? (b / 1e6).toFixed(1) : (b / 1e6).toFixed(2))
 export const n = (v, d = 0) => (v == null || Number.isNaN(v) ? '–' : Number(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }))

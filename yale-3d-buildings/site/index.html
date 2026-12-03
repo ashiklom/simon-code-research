@@ -58,8 +58,8 @@ Yale's facility IDs. Attributes are not baked into the geometry: put rows in <co
 See <a href="./sources.html#attributes">attributes and stable IDs</a>.</p>
 </main>
 <script type="module">
-import { load, table, n } from './src/report.js'
-const [fp, mod, bun, man] = await Promise.all([load('footprints'), load('models'), load('bundles'), fetch('./data/manifest.json').then((r) => r.json())])
+import { load, table, n, DATA } from './src/report.js'
+const [fp, mod, bun, man] = await Promise.all([load('footprints'), load('models'), load('bundles'), fetch(`${DATA}/manifest.json`).then((r) => r.json())])
 const c = fp.canonical
 const M = Object.fromEntries(mod.map((m) => [m.model, m]))
 document.getElementById('s-merge').textContent = `${n(c.yale_buildings)} state polygons stand for ${n(c.yale_facilities_in_layer)} Yale facilities; one polygon holds ${c.max_yale_facilities_in_one_ct_polygon}.`

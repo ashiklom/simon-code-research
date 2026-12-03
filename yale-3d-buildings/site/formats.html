@@ -109,8 +109,8 @@ and GeoParquet or FlatGeobuf for footprints and attributes.</li>
 </ul>
 </main>
 <script type="module">
-import { load, table, n, mb } from './src/report.js'
-const [sz, ex, man] = await Promise.all([load('format_sizes'), load('format_extra'), fetch('./data/manifest.json').then((r) => r.json())])
+import { load, table, n, mb, DATA } from './src/report.js'
+const [sz, ex, man] = await Promise.all([load('format_sizes'), load('format_extra'), fetch(`${DATA}/manifest.json`).then((r) => r.json())])
 const ROWS = [
   ['3D Tiles 1.1 (GLB tiles, metadata extensions)', (m) => sz[m].tiles3d, 'published'],
   ['3D Tiles 1.0 (b3dm tiles, batch table)', (m) => sz[m].b3dm, (m) => (man.models.find((x) => x.id === m).b3dm ? 'published' : 'measured only')],
@@ -141,7 +141,7 @@ function draw() {
 sel.addEventListener('change', draw)
 draw()
 document.getElementById('n-tiles').textContent = n(Object.values(sz).reduce((s, v) => s + v.tiles3d.files, 0))
-const a = await fetch('./data/attributes.json').then((r) => r.blob())
+const a = await fetch(`${DATA}/attributes.json`).then((r) => r.blob())
 document.getElementById('n-attr').textContent = `${mb(a.size)} MB`
 </script>
 </body>

@@ -6,7 +6,7 @@ import SceneLayer from '@arcgis/core/layers/SceneLayer.js'
 import GeoJSONLayer from '@arcgis/core/layers/GeoJSONLayer.js'
 import WebTileLayer from '@arcgis/core/layers/WebTileLayer.js'
 import * as reactiveUtils from '@arcgis/core/core/reactiveUtils.js'
-import { startApp, DATA } from '../shared/app.js'
+import { startApp, DATA, I3S } from '../shared/app.js'
 
 const CT_3D = 'https://tiles.arcgis.com/tiles/3FL1kr7L4LvwA2Kb/arcgis/rest/services/CT_3D_Buildings/SceneServer'
 let view, map, ctx
@@ -73,7 +73,7 @@ startApp({
     let layer
     if (format === 'i3s') {
       layer = new SceneLayer({
-        url: abs(`${DATA}/i3s/${m.id}/SceneServer/layers/0`), popupEnabled: false, outFields: ['fid'],
+        url: abs(`${I3S}/${m.id}/SceneServer/layers/0`), popupEnabled: false, outFields: ['fid'],
         renderer: { type: 'simple', symbol: { type: 'mesh-3d', symbolLayers: [{ type: 'fill', material: { color: m.color, colorMixMode: 'replace' } }] } },
       })
     } else {

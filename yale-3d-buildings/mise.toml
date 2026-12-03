@@ -45,28 +45,33 @@ description = "Unit tests plus ID-stability and attribute round-trip checks on t
 run = "pixi run python -W ignore -m pytest -q tests"
 
 [tasks.site-data]
-description = "Fetch the packed site data from the assets repo (pinned commit) into site/public/data/, unless it is already there"
+description = "Fetch the I3S copies of the models from the assets repo (pinned commit) into site/public/data/i3s/, unless they are already there. All other site data is read from S3/CloudFront (site/.env.production)."
 run = """
 set -e
-SHA=d2b228cc07d684432e1437168aaf6380da070a62
-SUM=45763ed91e1612f6e66c3b8e34ac6751a6f51b68fcc9d1e9be729660818c67c4
-if [ ! -f site/public/data/manifest.json ]; then
-  if [ ! -f site-data.tar.gz ]; then
-    for p in 00 01 02; do
-      curl -fsSL --retry 4 -o site-data.tar.gz.part-$p https://raw.githubusercontent.com/ashiklom/simon-code-research-assets/$SHA/yale-3d-buildings/site-data.tar.gz.part-$p
-    done
-    cat site-data.tar.gz.part-00 site-data.tar.gz.part-01 site-data.tar.gz.part-02 > site-data.tar.gz
-    rm site-data.tar.gz.part-00 site-data.tar.gz.part-01 site-data.tar.gz.part-02
-    echo "$SUM  site-data.tar.gz" | sha256sum -c -
+SHA=99cc75d6fc48f81be29c8437d9ee85ddcb701842
+SUM=89ff04c29f97d38187de22efefc2abd6ea58d9215e621428a560d7fdb37b724f
+if [ ! -d site/public/data/i3s ]; then
+  if [ ! -f i3s.tar.gz ]; then
+    curl -fsSL --retry 4 -o i3s.tar.gz https://raw.githubusercontent.com/ashiklom/simon-code-research-assets/$SHA/yale-3d-buildings/i3s.tar.gz
+    echo "$SUM  i3s.tar.gz" | sha256sum -c -
   fi
-  mkdir -p site/public
-  tar -xzf site-data.tar.gz -C site/public
+  mkdir -p site/public/data
+  tar -xzf i3s.tar.gz -C site/public/data
 fi
 """
 
 [tasks.pack]
-description = "Pack site/public/data/ into site-data.tar.gz and split it for the assets repo (then update SHA and SUM in the site-data task)"
-run = "tar -czf site-data.tar.gz -C site/public data && split -b 68M -d site-data.tar.gz site-data.tar.gz.part- && sha256sum site-data.tar.gz && ls -l site-data.tar.gz*"
+description = "Pack site/public/data/i3s/ into i3s.tar.gz for the assets repo (then update SHA and SUM in the site-data task)"
+run = "tar -czf i3s.tar.gz -C site/public/data i3s && sha256sum i3s.tar.gz && ls -l i3s.tar.gz"
+
+[tasks.publish-site-data]
+description = "Upload site/public/data/ except i3s/ to S3 as a new content-hashed version and pin it in site/.env.production (ask before running)"
+run = """
+set -e
+rm -rf data/work/s3-site-data && mkdir -p data/work/s3-site-data
+for d in site/public/data/*; do [ "$(basename "$d")" = i3s ] || cp -al "$d" data/work/s3-site-data/; done
+uv run ../_helpers/publish_s3.py site yale-3d-buildings data/work/s3-site-data
+"""
 
 [tasks.site]
 description = "Build the static site into _site/ (no analysis is re-run)"

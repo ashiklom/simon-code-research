@@ -93,16 +93,30 @@ Things that are not pinned by `mise.toml` / `pixi.lock` / the two `package-lock.
 
 ## Site data
 
-The viewers load about 490 MB of tiles from `site/public/data/`, which is not in git. A release could not be
-created from the build session ("releases are not permitted for this session type"), so the data is in the
-assets repo instead, as a last resort: `site-data.tar.gz` (162 MB) split into three parts under
-[`yale-3d-buildings/`](https://github.com/ashiklom/simon-code-research-assets/tree/d2b228cc07d684432e1437168aaf6380da070a62/yale-3d-buildings)
-of `ashiklom/simon-code-research-assets`, **pinned to commit `d2b228cc07d684432e1437168aaf6380da070a62`** in the
-`site-data` task of `mise.toml` together with the tarball's SHA-256. `mise run site` downloads, verifies and
-unpacks it before building (it is skipped when `site/public/data/` already exists). It is packed as a tarball,
-not loose files, because the I3S layers need folder index pages that only work when served from the site itself.
-To update: `mise run pack`, replace the parts in the assets repo (rewrite that commit, force-push), and update
-`SHA` and `SUM` in `mise.toml`. Raw downloads and lidar tiles are never published.
+The viewers load about 600 MB of model data (`site/public/data/` when built locally), which is not in git. It is
+published in two places:
+
+- **S3 / CloudFront** for everything except I3S (331 MB, 515 files: 3D Tiles 1.1 and 1.0, GeoJSON, PMTiles,
+  feature tables, `attributes.json`, `manifest.json`, the COPC lidar subset), under
+  `s3://ycgs-use1-public/simon-code-research/yale-3d-buildings/site-data/<version>/`. The version is a date plus
+  a content hash (currently `v20261203-42296cbc`) and is pinned in `site/.env.production` as `VITE_DATA_BASE`,
+  which production builds read. Update with `mise run publish-site-data`, which uploads a new version and
+  rewrites that file.
+- **Assets repo** for the I3S copies (`i3s.tar.gz`, 51 MB; 265 MB and 2,268 files unpacked), under
+  [`yale-3d-buildings/`](https://github.com/ashiklom/simon-code-research-assets/tree/99cc75d6fc48f81be29c8437d9ee85ddcb701842/yale-3d-buildings)
+  of `ashiklom/simon-code-research-assets`, **pinned to commit `99cc75d6fc48f81be29c8437d9ee85ddcb701842`** in the
+  `site-data` task of `mise.toml` together with the tarball's SHA-256. I3S clients ask for folder URLs
+  (`.../layers/0`), which only work on a host that answers a folder with its `index.html`; GitHub Pages does,
+  S3/CloudFront does not, so `mise run site` unpacks the tarball into `site/public/data/i3s/` and the I3S trees are
+  deployed with the Pages site. A release could not be created from the build session. Update with
+  `mise run pack`, replace the file in the assets repo, and update `SHA` and `SUM` in `mise.toml`.
+
+Development (`mise run dev`) reads `./data` from `site/public/data/`. To build the site against local pipeline
+output instead of the published data, run `VITE_DATA_BASE=./data mise run site`.
+
+The 2023 aerial basemap is not stored anywhere: the viewers load it live from CT ECO's public tile service.
+
+Raw downloads and lidar tiles are never published.
 
 ## Deviations from the plan, and limits
 
