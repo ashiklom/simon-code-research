@@ -116,3 +116,15 @@ New Haven should be in block 3, here (but if there's a better / more cloud-frien
 ## Follow-up 4
 
 While you're at it, consider if there are other relevant sources from here that might be worth including: https://maps.cteco.uconn.edu/data/flight2023/
+
+## Claude: question
+
+The new state 3D buildings model grows the yale-3d-buildings site data from 487 MB to 595 MB (2,783 files; the ct-3d model adds 108 MB: 37 MB 3D Tiles, 63 MB I3S, 8 MB GeoJSON/PMTiles/attributes). How should I publish it? CLAUDE.md now prefers S3 over the assets repo, but the I3S copies (265 MB, 2,268 files) rely on folder-index URLs that S3/CloudFront does not serve.
+
+- S3 + I3S in assets repo (Recommended): Upload everything except I3S to s3://ycgs-use1-public/simon-code-research/yale-3d-buildings/site-data/<version>/ (331 MB, 515 files, INTELLIGENT_TIERING; about $0.01/month, under $0.01 in PUTs) and point the viewers at CloudFront. Replace the assets-repo tarball with an I3S-only one (about 265 MB before compression, force-pushed over my earlier commit). Then push main.
+- Assets repo only, as now: Replace the 487 MB tarball in ashiklom/simon-code-research-assets with the full 595 MB data set (rewrite my earlier commit and force-push with lease, 4 parts of up to 68 MB), update the pin, then push main. No S3, no viewer code change.
+- Don't publish yet: Leave everything on branch ccr-f67adbd7-r0f083. The live site stays as it is, without the new model, aerial basemap or updated pages.
+
+## Answer
+
+S3 + I3S in assets repo (Recommended)
