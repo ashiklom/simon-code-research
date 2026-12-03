@@ -45,12 +45,28 @@ description = "Unit tests plus ID-stability and attribute round-trip checks on t
 run = "pixi run python -W ignore -m pytest -q tests"
 
 [tasks.site-data]
-description = "Unpack site-data.tar.gz (the release asset) into site/public/data/ if it is present"
-run = "if [ -f site-data.tar.gz ]; then mkdir -p site/public && tar -xzf site-data.tar.gz -C site/public; fi"
+description = "Fetch the packed site data from the assets repo (pinned commit) into site/public/data/, unless it is already there"
+run = """
+set -e
+SHA=2ec84711bdd904c09d4f717d41be9f535793b0c3
+SUM=9d2334e9741a987fa7416c04533d938e50c7f045a32ac8402e531daf5a74e0d9
+if [ ! -f site/public/data/manifest.json ]; then
+  if [ ! -f site-data.tar.gz ]; then
+    for p in 00 01; do
+      curl -fsSL --retry 4 -o site-data.tar.gz.part-$p https://raw.githubusercontent.com/ashiklom/simon-code-research-assets/$SHA/yale-3d-buildings/site-data.tar.gz.part-$p
+    done
+    cat site-data.tar.gz.part-00 site-data.tar.gz.part-01 > site-data.tar.gz
+    rm site-data.tar.gz.part-00 site-data.tar.gz.part-01
+    echo "$SUM  site-data.tar.gz" | sha256sum -c -
+  fi
+  mkdir -p site/public
+  tar -xzf site-data.tar.gz -C site/public
+fi
+"""
 
 [tasks.pack]
-description = "Pack site/public/data/ into site-data.tar.gz for the release"
-run = "tar -czf site-data.tar.gz -C site/public data && ls -l site-data.tar.gz"
+description = "Pack site/public/data/ into site-data.tar.gz and split it for the assets repo (then update SHA and SUM in the site-data task)"
+run = "tar -czf site-data.tar.gz -C site/public data && split -b 68M -d site-data.tar.gz site-data.tar.gz.part- && sha256sum site-data.tar.gz && ls -l site-data.tar.gz*"
 
 [tasks.site]
 description = "Build the static site into _site/ (no analysis is re-run)"

@@ -9,3 +9,4 @@ __pycache__/
 tools/node_modules/
 tools/deps/
 site-data.tar.gz
+site-data.tar.gz.part-*
