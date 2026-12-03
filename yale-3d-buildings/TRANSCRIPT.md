@@ -1043,3 +1043,36 @@ Assets repo is cloned. Adding the two tarball parts and a README there, then wir
 The full CI path (download from the assets repo, verify, unpack, build) works from scratch. Committing and merging to `main` as approved.
 
 - **Bash**: Commit final changes, regenerate transcript, rebase onto main: `cd /home/user/simon-code-research/yale-3d-buildings && T=" Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com> Claude-Session: https://claude.ai/code/sess…`
+- **Bash**: Locate the name occurrence in the transcript: `grep -n -o ".\{60\}shiklomanov.\{30\}" TRANSCRIPT.md | cut -c1-200`
+- **Bash**: Push branch and fast-forward main: `cd /home/user/simon-code-research && git status --short | head -3; git push -q origin ccr-f67adbd7-r0f083 2>&1 | tail -1; git push origin ccr-f67adbd7-r0f083:m…`
+- **Bash**: Watch the Pages deploy: `for i in 1 2 3 4 5 6 7 8 9 10 11 12; do r=$(gh api "repos/ashiklom/simon-code-research/actions/runs?branch=main&per_page=1" --jq '.workflow_runs[0] | "\(.statu…`
+- **Bash**: Wait for the Pages deploy of the new commit: `for i in $(seq 1 13); do r=$(gh api "repos/ashiklom/simon-code-research/actions/runs?per_page=3" --jq '.workflow_runs[] | select(.head_sha|startswith("c8f355a"…`
+
+Deploy succeeded; doing a final check of the live site.
+
+- **Bash**: Smoke-test the live site: `cd /home/user/simon-code-research/yale-3d-buildings/site && for u in index.html cesium.html data/i3s/ct-lod1/SceneServer/layers/0 data/tiles3d/ct-lod22/tileset…`
+
+The live I3S layers are broken: the repo's site builder appended its colophon footer to the I3S `index.html` JSON resources. Looking at the helper to fix it.
+
+- **Bash**: Read colophon injection code: `cd /home/user/simon-code-research && sed -n 186,200p _helpers/build_site.py; grep -n "inject_colophon" -B4 _helpers/build_site.py | sed -n 1,40p`
+- **Bash**: Fix colophon injection for non-HTML index files and retest I3S on the helper-built site: `python3 - <<'EOF' p='_helpers/build_site.py'; s=open(p).read() old=''' text = f.read_text(errors="surrogateescape") idx = text.lower().rfind("</body>")''' new=…`
+- **Bash**: Tighten the helper fix, verify, commit: `cd /home/user/simon-code-research && python3 - <<'EOF' p='_helpers/build_site.py'; s=open(p).read() old=''' if not text.lstrip().startswith("<"): return # not …`
+- **Bash**: Push the fix to main and wait for deploy: `git push -q origin ccr-f67adbd7-r0f083 && git push origin ccr-f67adbd7-r0f083:main 2>&1 | tail -1; S=$(git rev-parse --short=7 HEAD); for i in $(seq 1 13); do …`
+
+Fix is deployed; testing I3S on the live site in Cesium, ArcGIS and deck.gl.
+
+- **Bash**: Test I3S on the live site: `cd /home/user/simon-code-research/yale-3d-buildings/site && for p in cesium arcgis deckgl; do BASE=https://ashiklom.github.io/simon-code-research/yale-3d-build…`
+- **Bash**: Inspect deck.gl I3S loading and Pages redirects: `grep -n "i3s\|I3SLoader" src/viewers/deckgl.js | cut -c1-220; curl -sI https://ashiklom.github.io/simon-code-research/yale-3d-buildings/data/i3s/ct-lod22/Scene…`
+- **Read**: `/tmp/claude-0/-home-user-simon-code-research/08542c5d-f36f-50c8-bf11-c65238d349df/scratchpad/live-deckgl.png`
+
+deck.gl's I3S loader breaks on GitHub Pages' directory redirects (Cesium and ArcGIS are fine). Trying a custom fetch that requests the `index.html` files directly.
+
+- **Bash**: Read deck.gl tile layer setup: `sed -n 28,40p src/viewers/deckgl.js`
+- **Bash**: Patch deck.gl I3S fetch and test on a plain static server: `python3 - <<'EOF' p='src/viewers/deckgl.js'; s=open(p).read() old=" loader: format === 'i3s' ? I3SLoader : Tiles3DLoader, pickable: true,\n" new=""" loader: fo…`
+- **Bash**: Keep the original URL on I3S responses and retest: `python3 - <<'EOF' p='src/viewers/deckgl.js'; s=open(p).read() a=s.index(" // Static hosts answer the extension-less I3S paths"); b=s.index("\n",s.index(" loadO…`
+
+deck.gl I3S now works on a redirecting static host. Committing, deploying and re-checking live.
+
+- **Bash**: Commit deck.gl fix, push main, wait for deploy: `cd /home/user/simon-code-research/yale-3d-buildings && pkill -f "http.server 4181"; python3 - <<'EOF' p='README.md'; s=open(p).read() old=" lidar surface mesh …`
+- **Bash**: Smoke-test live viewer and report pages: `cd /home/user/simon-code-research/yale-3d-buildings/site && L=https://ashiklom.github.io/simon-code-research/yale-3d-buildings; for a in "deckgl m=ct-lod22&f=i…`
+- **Bash**: Final transcript update and push: `cd /home/user/simon-code-research && uv run _helpers/transcript.py -o yale-3d-buildings/TRANSCRIPT.md 2>&1 | tail -1 && grep -c "@yale.edu" yale-3d-buildings/T…`
