@@ -4,7 +4,7 @@ import { GeoJsonLayer } from '@deck.gl/layers'
 import { Tile3DLayer } from '@deck.gl/geo-layers'
 import { Tiles3DLoader } from '@loaders.gl/3d-tiles'
 import { I3SLoader } from '@loaders.gl/i3s'
-import { startApp, DATA, getJSON, hexToRgb } from '../shared/app.js'
+import { startApp, DATA, I3S, getJSON, hexToRgb } from '../shared/app.js'
 import { footprintIndex } from '../shared/geo.js'
 
 let map, overlay, ctx
@@ -31,7 +31,7 @@ function layers() {
     } else {
       out.push(new Tile3DLayer({
         id: `y3d-${m.id}-${format}`,
-        data: format === 'i3s' ? `${DATA}/i3s/${m.id}/SceneServer/layers/0` : `${DATA}/${format}/${m.id}/tileset.json`,
+        data: format === 'i3s' ? `${I3S}/${m.id}/SceneServer/layers/0` : `${DATA}/${format}/${m.id}/tileset.json`,
         loader: format === 'i3s' ? I3SLoader : Tiles3DLoader, pickable: true,
         loadOptions: format === 'i3s' ? { fetch: i3sFetch } : {},
         _subLayerProps: { scenegraph: { getColor: [...color, 255], _lighting: 'pbr' }, mesh: { getColor: [...color, 255] } },

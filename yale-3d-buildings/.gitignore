@@ -8,5 +8,4 @@ __pycache__/
 .pytest_cache/
 tools/node_modules/
 tools/deps/
-site-data.tar.gz
-site-data.tar.gz.part-*
+i3s.tar.gz

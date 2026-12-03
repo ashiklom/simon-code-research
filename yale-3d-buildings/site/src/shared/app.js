@@ -2,9 +2,9 @@
 // Each page supplies an adapter: { name, formats: [...], init(ctx), setModel(id, on, format), highlight?(model, fid) }
 import './style.css'
 
-export const DATA = './data'
+export { DATA, I3S }
 export { PAGES } from './pages.js'
-import { PAGES, BASEMAPS, basemapId } from './pages.js'
+import { PAGES, BASEMAPS, basemapId, DATA, I3S } from './pages.js'
 // Same starting view everywhere: Cross Campus, looking north
 export const START = { lon: -72.9285, lat: 41.3105, range: 1100, heading: 0, pitch: -38 }
 export const FORMAT_LABELS = {

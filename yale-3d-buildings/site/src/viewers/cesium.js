@@ -1,6 +1,6 @@
 import * as Cesium from 'cesium'
 import 'cesium/Build/Cesium/Widgets/widgets.css'
-import { startApp, DATA, keyField } from '../shared/app.js'
+import { startApp, DATA, I3S, keyField } from '../shared/app.js'
 
 let viewer
 const tilesets = new Map()
@@ -77,7 +77,7 @@ startApp({
     }
     const color = Cesium.Color.fromCssColorString(m.color)
     if (format === 'i3s') {
-      const provider = await Cesium.I3SDataProvider.fromUrl(`${DATA}/i3s/${m.id}/SceneServer/layers/0`, { adjustMaterialAlphaMode: true })
+      const provider = await Cesium.I3SDataProvider.fromUrl(`${I3S}/${m.id}/SceneServer/layers/0`, { adjustMaterialAlphaMode: true })
       provider._y3d = m.id
       viewer.scene.primitives.add(provider)
       for (const layer of provider.layers) if (layer.tileset) { layer.tileset._y3d = m.id; layer.tileset.style = new Cesium.Cesium3DTileStyle({ color: `color('${m.color}')` }) }
