@@ -271,3 +271,28 @@ Do you want me to do the wrap-up now? The store's final size and snapshot would 
 ## Answer
 
 do the wrap-up now
+
+## Claude: questions (AskUserQuestion, wrap-up, 2026-12-03)
+
+**Assets note.** Assets repo: may I push one commit (f5399ee) to main of ashiklom/simon-code-research-assets? It adds a 6-line 'Superseded (2026-11)' note to air-quality-data-comparison/README.md and climate-product-compare/README.md (+16 lines, ~1 KB, no data files) saying both sites now read from S3 and the old files stay unchanged at d9d0f12 / 2a480a7.
+- *Push it (Recommended).* Push the README-only commit to the assets repo's main.
+- *Don't push.* Leave the assets repo untouched; the note stays only in this session.
+
+**main.** Merging to main: the permission check blocked my fast-forward push to main. Branch claude/sharp-cannon-82c4l5 is 94 commits ahead of main and a clean fast-forward (rebased on the latest main; all four experiment builds pass). The two old site-data versions on S3 can only be pruned once main pins the new ones. How should main be updated?
+- *Retry the push (I approve).* I retry `git push origin HEAD:main`; if the check blocks it again, you'll need to allow it or merge yourself. Then I prune the old site-data versions.
+- *I'll merge it myself.* You fast-forward main from the branch. Pruning the old site-data versions waits until you tell me main is updated.
+
+**CAMS store.** Global CAMS EAC4 store: 176 of 271 blocks are done (2009-05 → 2025-12, 52.5 GB); 2003-01 → 2009-05 is missing. At the current ADS queue (~3.5 h per request, 2 requests per 3 blocks) the rest takes ~9 days. Earlier outages showed the container is reclaimed once this session has no background task, so the job only progresses while I keep re-arming the 2-hour watcher (~110 short turns). What should I do?
+- *Stop at current record (Recommended).* Stop the job now and document the store as 2009-05 → 2025-12 (176 blocks, 52.5 GB). The README notes how to resume the missing years later with `aqc cams-store`.
+- *Re-arm until done.* Keep re-arming the watcher every 2 h for ~9 days until all 271 blocks are written, then update the README.
+- *Only when I check in.* Leave the job as is; it progresses only while you're interacting, and I restart it whenever you ask for status.
+
+(The coverage stated in this question was wrong: the store actually holds 2003-01 → 2009-11 and 2017-12 → 2025-12, with 2009-11 → 2017-12 missing. The README records the actual coverage.)
+
+## Answers
+
+Assets note: Push it (Recommended)
+
+main: Retry the push (I approve)
+
+CAMS store: Stop at current record (Recommended)
