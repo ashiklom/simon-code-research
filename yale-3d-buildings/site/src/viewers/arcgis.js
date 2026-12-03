@@ -22,7 +22,7 @@ startApp({
   supports: (m, f) => (f === 'i3s' ? !!m.i3s : m.extrudable),
   async init(c) {
     ctx = c
-    const osm = new WebTileLayer({ urlTemplate: 'https://tile.openstreetmap.org/{level}/{col}/{row}.png', copyright: '© OpenStreetMap contributors' })
+    const osm = new WebTileLayer({ urlTemplate: c.basemap.template.replace('{z}', '{level}').replace('{x}', '{col}').replace('{y}', '{row}'), copyright: c.basemap.credit })
     map = new ArcMap({ basemap: new Basemap({ baseLayers: [osm] }), ground: { layers: [] } })
     const { lon, lat, range, heading, pitch } = c.START
     const p = (-pitch * Math.PI) / 180

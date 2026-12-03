@@ -10,9 +10,9 @@ let renderer, scene, camera, controls, ctx
 const tilesets = new Map()
 
 // Flat OSM raster basemap: one textured quad per z16 tile, placed in local metres
-function basemap(manifest) {
+function basemap(manifest, bm, z) {
   const { toLocal } = makeLocal(manifest.origin)
-  const [w, s, e, n] = manifest.bbox, z = 16
+  const [w, s, e, n] = manifest.bbox
   const loader = new THREE.TextureLoader()
   loader.setCrossOrigin('anonymous')
   const group = new THREE.Group()
@@ -23,7 +23,7 @@ function basemap(manifest) {
       g.setAttribute('position', new THREE.Float32BufferAttribute(c.flatMap(([px, py]) => [px, py, -0.05]), 3))
       g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2))
       g.setIndex([0, 1, 2, 0, 2, 3])
-      const tex = loader.load(`https://tile.openstreetmap.org/${z}/${x}/${y}.png`)
+      const tex = loader.load(bm.xyz(z, x, y))
       tex.colorSpace = THREE.SRGBColorSpace
       tex.anisotropy = 8
       group.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: tex })))
@@ -57,7 +57,7 @@ startApp({
     scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f96, 1.6))
     const sun = new THREE.DirectionalLight(0xffffff, 1.6)
     sun.position.set(-0.5, -0.7, 1)
-    scene.add(sun, basemap(c.manifest))
+    scene.add(sun, basemap(c.manifest, c.basemap, c.aerial ? 17 : 16))
     const resize = () => {
       const { clientWidth: w, clientHeight: hgt } = c.container
       renderer.setSize(w, hgt)

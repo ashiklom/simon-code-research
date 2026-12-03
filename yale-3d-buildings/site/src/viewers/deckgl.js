@@ -1,4 +1,4 @@
-import { maplibregl, BASEMAP_STYLE } from '../shared/maplibre.js'
+import { maplibregl, basemapStyle } from '../shared/maplibre.js'
 import { MapboxOverlay } from '@deck.gl/mapbox'
 import { GeoJsonLayer } from '@deck.gl/layers'
 import { Tile3DLayer } from '@deck.gl/geo-layers'
@@ -81,7 +81,7 @@ startApp({
     ctx = c
     const { lon, lat, heading, pitch } = c.START
     map = new maplibregl.Map({
-      container: c.container, style: BASEMAP_STYLE,
+      container: c.container, style: basemapStyle(c),
       center: [lon, lat + 0.0012], zoom: 15.4, pitch: 90 + pitch, bearing: heading, maxPitch: 80,
     })
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right')

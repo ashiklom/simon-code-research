@@ -4,7 +4,7 @@ import './style.css'
 
 export const DATA = './data'
 export { PAGES } from './pages.js'
-import { PAGES } from './pages.js'
+import { PAGES, BASEMAPS, basemapId } from './pages.js'
 // Same starting view everywhere: Cross Campus, looking north
 export const START = { lon: -72.9285, lat: 41.3105, range: 1100, heading: 0, pitch: -38 }
 export const FORMAT_LABELS = {
@@ -45,6 +45,8 @@ export async function startApp(adapter) {
       <h2>Storage format</h2>
       <select id="format"></select>
       <div class="note" id="formatnote"></div>
+      <h2>Basemap</h2>
+      <select id="basemap">${Object.entries(BASEMAPS).map(([k, b]) => `<option value="${k}" ${k === basemapId() ? 'selected' : ''}>${b.label}</option>`).join('')}</select>
       <div id="extra"></div>
       <h2>About this page</h2>
       <div class="note">${adapter.about || ''}</div>
@@ -157,7 +159,14 @@ export async function startApp(adapter) {
     adapter.highlight?.(modelId, fid)
   }
 
-  const ctx = { container: $('view'), extra: $('extra'), manifest, models, state, pick, hud, drawHud, START, t0 }
+  $('basemap').addEventListener('change', (e) => {
+    localStorage.setItem('y3d-basemap', e.target.value)
+    const p = new URLSearchParams(location.hash.slice(1))
+    p.set('b', e.target.value)
+    location.hash = p.toString()
+    location.reload()
+  })
+  const ctx = { container: $('view'), extra: $('extra'), manifest, models, state, pick, hud, drawHud, START, t0, basemap: BASEMAPS[basemapId()], aerial: basemapId() === 'aerial' }
   await adapter.init(ctx)
   hud.lines['viewer init'] = `${Math.round(performance.now() - t0)} ms`
   drawModels()
