@@ -1,6 +1,28 @@
 import { defineConfig } from 'vite'
 import { viteStaticCopy } from 'vite-plugin-static-copy'
-import { resolve } from 'node:path'
+import { resolve, join } from 'node:path'
+import { existsSync, readFileSync, statSync } from 'node:fs'
+
+// I3S resources are addressed without file extensions (.../SceneServer/layers/0). GitHub Pages
+// answers such directory URLs with their index.html; make the dev and preview servers do the same.
+function i3sIndex(rootDir) {
+  const mw = (req, res, next) => {
+    const path = decodeURIComponent((req.url || '').split('?')[0])
+    const i = path.indexOf('/data/i3s/')
+    if (i < 0) return next()
+    const dir = join(rootDir, path.slice(i))
+    if (existsSync(dir) && statSync(dir).isDirectory() && existsSync(join(dir, 'index.html'))) {
+      res.setHeader('Content-Type', 'text/html')
+      return res.end(readFileSync(join(dir, 'index.html')))
+    }
+    next()
+  }
+  return {
+    name: 'i3s-index',
+    configureServer: (s) => { s.middlewares.use(mw) },
+    configurePreviewServer: (s) => { s.middlewares.use(mw) },
+  }
+}
 
 const pages = ['index', 'cesium', 'deckgl', 'maplibre', 'three', 'arcgis', 'giro3d', 'sources', 'frameworks', 'formats']
 
@@ -9,6 +31,7 @@ export default defineConfig({
   base: './',
   define: { CESIUM_BASE_URL: JSON.stringify('./cesium/') },
   plugins: [
+    i3sIndex(process.env.Y3D_PREVIEW ? resolve(__dirname, '../_site') : resolve(__dirname, 'public')),
     viteStaticCopy({
       targets: ['Workers', 'ThirdParty', 'Assets', 'Widgets'].map((d) => ({
         src: `node_modules/cesium/Build/Cesium/${d}/**/*`,

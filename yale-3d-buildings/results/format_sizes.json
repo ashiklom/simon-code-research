@@ -1,22 +1,22 @@
 {
  "ct-lod1": {
   "tiles3d": {
-   "seconds": 0.29,
+   "seconds": 0.13,
    "files": 26,
-   "bytes": 11606741,
-   "gzip_bytes": 1998463
+   "bytes": 7679053,
+   "gzip_bytes": 2018600
   },
   "b3dm": {
-   "seconds": 0.18,
+   "seconds": 0.1,
    "files": 26,
-   "bytes": 11585442,
-   "gzip_bytes": 1991608
+   "bytes": 7657770,
+   "gzip_bytes": 2020828
   },
   "glb": {
-   "seconds": 0.18,
+   "seconds": 0.09,
    "files": 1,
-   "bytes": 11553664,
-   "gzip_bytes": 1877179
+   "bytes": 8495744,
+   "gzip_bytes": 1870824
   },
   "features_json": {
    "files": 1,
@@ -24,30 +24,44 @@
    "gzip_bytes": 302608
   },
   "geojson": {
-   "seconds": 0.62,
+   "seconds": 0.36,
    "files": 1,
    "bytes": 2072815,
    "gzip_bytes": 497122
+  },
+  "i3s": {
+   "seconds": 1.95,
+   "files": 178,
+   "bytes": 12549863,
+   "gzip_bytes": 2344043,
+   "slpk_bytes": 12817527,
+   "geoid_shift_m": 30.576
+  },
+  "pmtiles": {
+   "seconds": 0.35,
+   "files": 1,
+   "bytes": 1313898,
+   "gzip_bytes": 1300440
   }
  },
  "ct-dsm": {
   "tiles3d": {
-   "seconds": 0.59,
+   "seconds": 0.52,
    "files": 17,
-   "bytes": 42030187,
-   "gzip_bytes": 18494064
+   "bytes": 33897959,
+   "gzip_bytes": 17668838
   },
   "b3dm": {
-   "seconds": 0.6,
+   "seconds": 0.46,
    "files": 17,
-   "bytes": 42016511,
-   "gzip_bytes": 18491312
+   "bytes": 33884279,
+   "gzip_bytes": 17663860
   },
   "glb": {
-   "seconds": 0.5,
+   "seconds": 0.28,
    "files": 1,
-   "bytes": 43552364,
-   "gzip_bytes": 18426631
+   "bytes": 36580604,
+   "gzip_bytes": 17688324
   },
   "features_json": {
    "files": 1,
@@ -59,26 +73,32 @@
    "files": 1,
    "bytes": 320070,
    "gzip_bytes": 83916
+  },
+  "pmtiles": {
+   "seconds": 0.16,
+   "files": 1,
+   "bytes": 188852,
+   "gzip_bytes": 188773
   }
  },
  "yale-lod1": {
   "tiles3d": {
-   "seconds": 0.07,
+   "seconds": 0.04,
    "files": 18,
-   "bytes": 2357001,
-   "gzip_bytes": 413739
+   "bytes": 1532909,
+   "gzip_bytes": 413910
   },
   "b3dm": {
-   "seconds": 0.07,
+   "seconds": 0.03,
    "files": 18,
-   "bytes": 2342422,
-   "gzip_bytes": 408705
+   "bytes": 1518374,
+   "gzip_bytes": 408719
   },
   "glb": {
-   "seconds": 0.02,
+   "seconds": 0.01,
    "files": 1,
-   "bytes": 2321660,
-   "gzip_bytes": 378563
+   "bytes": 1495308,
+   "gzip_bytes": 381865
   },
   "features_json": {
    "files": 1,
@@ -86,30 +106,44 @@
    "gzip_bytes": 54911
   },
   "geojson": {
-   "seconds": 0.14,
+   "seconds": 0.08,
    "files": 1,
    "bytes": 358369,
    "gzip_bytes": 84908
+  },
+  "i3s": {
+   "seconds": 1.23,
+   "files": 122,
+   "bytes": 2531151,
+   "gzip_bytes": 463941,
+   "slpk_bytes": 2665879,
+   "geoid_shift_m": 30.575
+  },
+  "pmtiles": {
+   "seconds": 0.17,
+   "files": 1,
+   "bytes": 211797,
+   "gzip_bytes": 211660
   }
  },
  "nh3d": {
   "tiles3d": {
-   "seconds": 0.23,
+   "seconds": 0.19,
    "files": 26,
-   "bytes": 18037371,
-   "gzip_bytes": 3214434
+   "bytes": 11539463,
+   "gzip_bytes": 3267113
   },
   "b3dm": {
-   "seconds": 0.21,
+   "seconds": 0.16,
    "files": 26,
-   "bytes": 18022316,
-   "gzip_bytes": 3204572
+   "bytes": 11524428,
+   "gzip_bytes": 3267764
   },
   "glb": {
    "seconds": 0.1,
    "files": 1,
-   "bytes": 17983868,
-   "gzip_bytes": 3075927
+   "bytes": 12845048,
+   "gzip_bytes": 3108630
   },
   "features_json": {
    "files": 1,
@@ -117,30 +151,44 @@
    "gzip_bytes": 484348
   },
   "geojson": {
-   "seconds": 0.57,
+   "seconds": 0.47,
    "files": 1,
    "bytes": 2904062,
    "gzip_bytes": 610303
+  },
+  "i3s": {
+   "seconds": 2.63,
+   "files": 178,
+   "bytes": 19520863,
+   "gzip_bytes": 3730324,
+   "slpk_bytes": 19789386,
+   "geoid_shift_m": 30.576
+  },
+  "pmtiles": {
+   "seconds": 0.51,
+   "files": 1,
+   "bytes": 1534670,
+   "gzip_bytes": 1518811
   }
  },
  "ms": {
   "tiles3d": {
-   "seconds": 0.09,
-   "files": 26,
-   "bytes": 5228868,
-   "gzip_bytes": 1016393
-  },
-  "b3dm": {
    "seconds": 0.08,
    "files": 26,
-   "bytes": 5210153,
-   "gzip_bytes": 1010199
+   "bytes": 3723032,
+   "gzip_bytes": 1059175
+  },
+  "b3dm": {
+   "seconds": 0.07,
+   "files": 26,
+   "bytes": 3704305,
+   "gzip_bytes": 1057017
   },
   "glb": {
-   "seconds": 0.04,
+   "seconds": 0.03,
    "files": 1,
-   "bytes": 5175564,
-   "gzip_bytes": 940611
+   "bytes": 4049884,
+   "gzip_bytes": 959506
   },
   "features_json": {
    "files": 1,
@@ -148,30 +196,44 @@
    "gzip_bytes": 267661
   },
   "geojson": {
-   "seconds": 0.3,
+   "seconds": 0.28,
    "files": 1,
    "bytes": 1398320,
    "gzip_bytes": 318587
+  },
+  "i3s": {
+   "seconds": 1.66,
+   "files": 178,
+   "bytes": 5734031,
+   "gzip_bytes": 1188755,
+   "slpk_bytes": 6002027,
+   "geoid_shift_m": 30.577
+  },
+  "pmtiles": {
+   "seconds": 0.32,
+   "files": 1,
+   "bytes": 1011583,
+   "gzip_bytes": 1006606
   }
  },
  "overture": {
   "tiles3d": {
-   "seconds": 0.14,
+   "seconds": 0.12,
    "files": 26,
-   "bytes": 10101308,
-   "gzip_bytes": 1815847
+   "bytes": 6808956,
+   "gzip_bytes": 1867630
   },
   "b3dm": {
-   "seconds": 0.13,
+   "seconds": 0.1,
    "files": 26,
-   "bytes": 10081197,
-   "gzip_bytes": 1803905
+   "bytes": 6788853,
+   "gzip_bytes": 1865286
   },
   "glb": {
-   "seconds": 0.06,
+   "seconds": 0.05,
    "files": 1,
-   "bytes": 10048504,
-   "gzip_bytes": 1700716
+   "bytes": 7506616,
+   "gzip_bytes": 1726113
   },
   "features_json": {
    "files": 1,
@@ -179,30 +241,44 @@
    "gzip_bytes": 437733
   },
   "geojson": {
-   "seconds": 0.41,
+   "seconds": 0.4,
    "files": 1,
    "bytes": 2147038,
    "gzip_bytes": 448550
+  },
+  "i3s": {
+   "seconds": 2.03,
+   "files": 178,
+   "bytes": 10986924,
+   "gzip_bytes": 2111716,
+   "slpk_bytes": 11250216,
+   "geoid_shift_m": 30.576
+  },
+  "pmtiles": {
+   "seconds": 0.43,
+   "files": 1,
+   "bytes": 1285438,
+   "gzip_bytes": 1265355
   }
  },
  "osm": {
   "tiles3d": {
-   "seconds": 0.14,
+   "seconds": 0.1,
    "files": 26,
-   "bytes": 10016210,
-   "gzip_bytes": 1767076
+   "bytes": 6745634,
+   "gzip_bytes": 1830145
   },
   "b3dm": {
-   "seconds": 0.14,
+   "seconds": 0.13,
    "files": 26,
-   "bytes": 9993355,
-   "gzip_bytes": 1755913
+   "bytes": 6722771,
+   "gzip_bytes": 1831559
   },
   "glb": {
-   "seconds": 0.06,
+   "seconds": 0.05,
    "files": 1,
-   "bytes": 9963404,
-   "gzip_bytes": 1675364
+   "bytes": 7437000,
+   "gzip_bytes": 1702735
   },
   "features_json": {
    "files": 1,
@@ -210,30 +286,44 @@
    "gzip_bytes": 302118
   },
   "geojson": {
-   "seconds": 0.41,
+   "seconds": 0.39,
    "files": 1,
    "bytes": 2112743,
    "gzip_bytes": 440578
+  },
+  "i3s": {
+   "seconds": 2.01,
+   "files": 178,
+   "bytes": 10854011,
+   "gzip_bytes": 2061807,
+   "slpk_bytes": 11112410,
+   "geoid_shift_m": 30.576
+  },
+  "pmtiles": {
+   "seconds": 0.44,
+   "files": 1,
+   "bytes": 1211111,
+   "gzip_bytes": 1195671
   }
  },
  "usa": {
   "tiles3d": {
-   "seconds": 0.1,
+   "seconds": 0.08,
    "files": 26,
-   "bytes": 6468848,
-   "gzip_bytes": 1204656
+   "bytes": 4414696,
+   "gzip_bytes": 1238658
   },
   "b3dm": {
-   "seconds": 0.1,
+   "seconds": 0.08,
    "files": 26,
-   "bytes": 6446805,
-   "gzip_bytes": 1198521
+   "bytes": 4392701,
+   "gzip_bytes": 1239537
   },
   "glb": {
-   "seconds": 0.04,
+   "seconds": 0.03,
    "files": 1,
-   "bytes": 6415472,
-   "gzip_bytes": 1127632
+   "bytes": 4836276,
+   "gzip_bytes": 1135511
   },
   "features_json": {
    "files": 1,
@@ -241,10 +331,159 @@
    "gzip_bytes": 671076
   },
   "geojson": {
-   "seconds": 0.28,
+   "seconds": 0.26,
    "files": 1,
    "bytes": 1572593,
    "gzip_bytes": 359085
+  },
+  "i3s": {
+   "seconds": 1.71,
+   "files": 178,
+   "bytes": 7023359,
+   "gzip_bytes": 1404718,
+   "slpk_bytes": 7292287,
+   "geoid_shift_m": 30.577
+  },
+  "pmtiles": {
+   "seconds": 0.37,
+   "files": 1,
+   "bytes": 1050185,
+   "gzip_bytes": 1048034
+  }
+ },
+ "ct-lod12": {
+  "tiles3d": {
+   "seconds": 0.16,
+   "files": 26,
+   "bytes": 10640829,
+   "gzip_bytes": 2780756
+  },
+  "b3dm": {
+   "seconds": 0.16,
+   "files": 26,
+   "bytes": 10619566,
+   "gzip_bytes": 2779161
+  },
+  "glb": {
+   "seconds": 0.12,
+   "files": 1,
+   "bytes": 11807940,
+   "gzip_bytes": 2571089
+  },
+  "features_json": {
+   "files": 1,
+   "bytes": 1469187,
+   "gzip_bytes": 445430
+  },
+  "geojson": {
+   "seconds": 0.38,
+   "files": 1,
+   "bytes": 2072892,
+   "gzip_bytes": 499789
+  },
+  "i3s": {
+   "seconds": 2.37,
+   "files": 178,
+   "bytes": 17458938,
+   "gzip_bytes": 3143473,
+   "slpk_bytes": 17727897,
+   "geoid_shift_m": 30.576
+  },
+  "pmtiles": {
+   "seconds": 0.38,
+   "files": 1,
+   "bytes": 1318920,
+   "gzip_bytes": 1314390
+  }
+ },
+ "ct-lod13": {
+  "tiles3d": {
+   "seconds": 0.22,
+   "files": 26,
+   "bytes": 14849056,
+   "gzip_bytes": 3820212
+  },
+  "b3dm": {
+   "seconds": 0.21,
+   "files": 26,
+   "bytes": 14827781,
+   "gzip_bytes": 3825006
+  },
+  "glb": {
+   "seconds": 0.19,
+   "files": 1,
+   "bytes": 16589208,
+   "gzip_bytes": 3598189
+  },
+  "features_json": {
+   "files": 1,
+   "bytes": 1469442,
+   "gzip_bytes": 445674
+  },
+  "geojson": {
+   "seconds": 0.4,
+   "files": 1,
+   "bytes": 2072892,
+   "gzip_bytes": 499789
+  },
+  "i3s": {
+   "seconds": 2.82,
+   "files": 178,
+   "bytes": 25481347,
+   "gzip_bytes": 4387503,
+   "slpk_bytes": 25750051,
+   "geoid_shift_m": 30.576
+  },
+  "pmtiles": {
+   "seconds": 0.37,
+   "files": 1,
+   "bytes": 1318920,
+   "gzip_bytes": 1314390
+  }
+ },
+ "ct-lod22": {
+  "tiles3d": {
+   "seconds": 0.47,
+   "files": 26,
+   "bytes": 28873792,
+   "gzip_bytes": 9418942
+  },
+  "b3dm": {
+   "seconds": 0.38,
+   "files": 26,
+   "bytes": 28852929,
+   "gzip_bytes": 9419615
+  },
+  "glb": {
+   "seconds": 0.39,
+   "files": 1,
+   "bytes": 31452836,
+   "gzip_bytes": 9256112
+  },
+  "features_json": {
+   "files": 1,
+   "bytes": 1580808,
+   "gzip_bytes": 449976
+  },
+  "geojson": {
+   "seconds": 0.31,
+   "files": 1,
+   "bytes": 2073407,
+   "gzip_bytes": 499865
+  },
+  "i3s": {
+   "seconds": 4.35,
+   "files": 178,
+   "bytes": 48778420,
+   "gzip_bytes": 10682538,
+   "slpk_bytes": 49046976,
+   "geoid_shift_m": 30.576
+  },
+  "pmtiles": {
+   "seconds": 0.4,
+   "files": 1,
+   "bytes": 1320902,
+   "gzip_bytes": 1316573
   }
  }
 }

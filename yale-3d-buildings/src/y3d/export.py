@@ -13,7 +13,9 @@
 import gzip
 import json
 import shutil
+import subprocess
 import sys
+import zipfile
 import time
 
 import geopandas as gpd
@@ -139,6 +141,69 @@ def dir_size(path, exclude=None):
     return {"files": len(files), "bytes": raw, "gzip_bytes": gz}
 
 
+def export_i3s(model):
+    """3D Tiles -> I3S with loaders.gl tile-converter 4.5.5 (uncompressed geometry: its Draco
+    worker does not load under Node 22), then unpack the SLPK into a static, REST-shaped tree:
+    <model>/SceneServer/layers/0/{index.html, nodepages/0, nodes/N/geometries/0, ...}.
+    'index.html' holds JSON: on a static host a request for .../layers/0 is answered with that
+    directory's index.html, which is how the extension-less I3S resource URLs are satisfied."""
+    work = WORK / "i3s"
+    work.mkdir(parents=True, exist_ok=True)
+    slpk = work / f"{model}.slpk"
+    slpk.unlink(missing_ok=True)
+    t0 = time.time()
+    r = subprocess.run(["npx", "tile-converter", "--input-type", "3DTILES", "--tileset",
+                        str(SITE_DATA / "tiles3d" / model / "tileset.json"), "--name", model,
+                        "--output", str(work), "--metadata-class", "building", "--no-draco", "--quiet"],
+                       cwd=ROOT / "tools", capture_output=True, text=True)
+    if not slpk.exists():
+        raise RuntimeError(f"tile-converter failed for {model}: {r.stdout[-500:]} {r.stderr[-500:]}")
+    secs = round(time.time() - t0, 2)
+    out = SITE_DATA / "i3s" / model
+    shutil.rmtree(out, ignore_errors=True)
+    lyr = out / "SceneServer" / "layers" / "0"
+    z = zipfile.ZipFile(slpk)
+
+    def rd(n):
+        b = z.read(n)
+        return gzip.decompress(b) if b[:2] == b"\x1f\x8b" else b
+
+    layer = json.loads(rd("3dSceneLayer.json.gz"))
+    pages = {n: json.loads(rd(n)) for n in z.namelist() if n.startswith("nodepages/")}
+    # The converter turns ellipsoidal heights into geoid (EGM2008) heights, which lifts the
+    # buildings ~30 m off the flat z=0 ground used by every other format here: shift back.
+    ts = json.loads((SITE_DATA / "tiles3d" / model / "tileset.json").read_text())
+    dz = pages["nodepages/0.json.gz"]["nodes"][0]["obb"]["center"][2] - ts["root"]["boundingVolume"]["box"][2]
+    for pg in pages.values():
+        for n in pg["nodes"]:
+            n["obb"]["center"][2] -= dz
+    for k in ("zmin", "zmax"):
+        if k in layer.get("fullExtent", {}):
+            layer["fullExtent"][k] -= dz
+    # converter quirk: baseColorFactor is written 0-255 (spec: 0-1) and metallic 1
+    for md in layer.get("materialDefinitions", []):
+        pbr = md.setdefault("pbrMetallicRoughness", {})
+        pbr["baseColorFactor"] = [1, 1, 1, 1]
+        pbr["metallicFactor"] = 0
+    for n in z.namelist():
+        if n in ("3dSceneLayer.json.gz", "metadata.json") or n.startswith(("nodepages/", "@")) or "3dNodeIndexDocument" in n:
+            continue
+        # every resource becomes <path>/index.html: clients ask for .../geometries/0 or
+        # .../geometries/0/ (Cesium), and a static host answers both from the directory index
+        dst = lyr / n.replace(".bin.gz", "").replace(".json.gz", "").replace(".bin", "").replace(".json", "") / "index.html"
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_bytes(rd(n))
+    for n, pg in pages.items():
+        dst = lyr / n.replace(".json.gz", "") / "index.html"  # some clients ask for nodepages/0/
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_text(json.dumps(pg, separators=(",", ":")))
+    (lyr / "index.html").write_text(json.dumps(layer, separators=(",", ":")))
+    (out / "SceneServer" / "index.html").write_text(json.dumps(
+        {"serviceName": model, "name": model, "currentVersion": 10.7, "serviceVersion": "1.8",
+         "supportedBindings": ["REST"], "layers": [layer]}, separators=(",", ":")))
+    return {"seconds": secs, **dir_size(out), "slpk_bytes": slpk.stat().st_size, "geoid_shift_m": round(dz, 3)}
+
+
 def export_model(model):
     V, N, FID, F, feats = load(model)
     sizes = export_tiles(model, V, N, FID, F, feats)
@@ -168,7 +233,18 @@ def export_model(model):
     p.parent.mkdir(parents=True, exist_ok=True)
     g.to_file(p, driver="GeoJSON", COORDINATE_PRECISION=7)
     sizes["geojson"] = {"seconds": round(time.time() - t0, 2), **dir_size(p)}
-    info = {"id": model, "title": MODELS[model], "color": COLORS[model], "features": int(len(feats)),
+    # vector tiles of the same footprints (tippecanoe -> PMTiles), z12-16, nothing dropped
+    t0 = time.time()
+    pm = SITE_DATA / "pmtiles" / f"{model}.pmtiles"
+    pm.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["tippecanoe", "-q", "-f", "-o", str(pm), "-l", "buildings", "-Z12", "-z16",
+                    "--no-feature-limit", "--no-tile-size-limit", "--no-tiny-polygon-reduction", str(p)],
+                   check=True)
+    sizes["pmtiles"] = {"seconds": round(time.time() - t0, 2), **dir_size(pm)}
+    has_i3s = model != "ct-dsm"  # unindexed I3S geometry for the 1.3M-triangle mesh would be >100 MB
+    if has_i3s:
+        sizes["i3s"] = export_i3s(model)
+    info = {"id": model, "i3s": has_i3s, "title": MODELS[model], "color": COLORS[model], "features": int(len(feats)),
             "triangles": int(len(F)), "vertices": int(len(V)),
             "with_height": int((~feats["height_missing"]).sum()),
             "extrudable": model not in ("ct-lod12", "ct-lod13", "ct-lod22", "ct-dsm")}

@@ -74,8 +74,15 @@ def save(model, feats, meshes):
     feats["fid"] = np.arange(len(feats))
     feats["n_tri"] = ntri
     feats["volume_m3"] = np.round(vol, 1)
-    np.savez(OUT / f"{model}.npz", V=np.vstack(Vs).astype(np.float32), N=np.vstack(Ns).astype(np.float32),
-             FID=np.concatenate(IDs), F=np.vstack(Fs).astype(np.uint32))
+    V, N, FID, F = np.vstack(Vs), np.vstack(Ns), np.concatenate(IDs), np.vstack(Fs)
+    # weld identical (feature, position, normal) vertices: flat-shaded faces of one plane
+    # share their corners, which roughly halves the vertex count
+    key = np.column_stack([FID, np.round(V * 1000), np.round(N * 127)]).astype(np.int64)
+    _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
+    V, N, FID, F = V[first], N[first], FID[first], inv.ravel()[F]
+    n = len(V)
+    np.savez(OUT / f"{model}.npz", V=V.astype(np.float32), N=N.astype(np.float32), FID=FID,
+             F=F.astype(np.uint32))
     pd.DataFrame(feats.drop(columns=[c for c in feats.columns if c == "geometry"])).to_parquet(
         OUT / f"{model}.parquet")
     print(f"{model}: {len(feats)} features, {sum(ntri):,} triangles, {n:,} vertices")

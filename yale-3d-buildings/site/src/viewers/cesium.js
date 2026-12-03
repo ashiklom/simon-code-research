@@ -14,8 +14,8 @@ startApp({
     Cesium.Ion.defaultAccessToken = undefined
     viewer = new Cesium.Viewer(ctx.container, {
       baseLayer: new Cesium.ImageryLayer(new Cesium.UrlTemplateImageryProvider({
-        url: 'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png', maximumLevel: 19,
-        credit: '© OpenStreetMap contributors © CARTO',
+        url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', maximumLevel: 19,
+        credit: '© OpenStreetMap contributors',
       })),
       baseLayerPicker: false, geocoder: false, homeButton: false, sceneModePicker: false, timeline: false,
       animation: false, navigationHelpButton: false, fullscreenButton: false, infoBox: false, selectionIndicator: false,
@@ -29,14 +29,21 @@ startApp({
       new Cesium.HeadingPitchRange(Cesium.Math.toRadians(heading), Cesium.Math.toRadians(pitch), range))
     viewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY)
     const handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas)
-    handler.setInputAction((e) => {
+    handler.setInputAction(async (e) => {
       const p = viewer.scene.pick(e.position)
-      const model = p && (p.primitive?._y3d || p.tileset?._y3d || p.content?.tileset?._y3d || p.primitive?.tileset?._y3d)
-      if (p && model && typeof p.getProperty === 'function') {
-        const fid = p.getProperty('fid') ?? p.getProperty('FID')
-        setHighlight(p)
-        ctx.pick(model, Number(fid))
-      } else { setHighlight(null); ctx.pick(null) }
+      const model = p && (p.primitive?._y3d || p.tileset?._y3d || p.content?.tileset?._y3d)
+      if (!p || !model) { setHighlight(null); return ctx.pick(null) }
+      let fid
+      const node = p.content?.tile?.i3sNode
+      if (node) {
+        // I3S: attributes live in separate per-node buffers, fetched on demand
+        await node.loadFields()
+        const pos = viewer.scene.pickPosition(e.position)
+        fid = pos && node.getFieldsForPickedPosition(pos)?.fid
+      } else if (typeof p.getProperty === 'function') fid = p.getProperty('fid')
+      if (fid == null) { setHighlight(null); return ctx.pick(null) }
+      setHighlight(p)
+      ctx.pick(model, Number(fid))
     }, Cesium.ScreenSpaceEventType.LEFT_CLICK)
     // Optional keyed overlays
     let google
