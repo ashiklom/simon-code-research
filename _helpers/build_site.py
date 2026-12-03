@@ -189,6 +189,8 @@ def colophon(ctx: "Context", folder: str | None, manifest: dict) -> str:
 
 def inject_colophon(f: Path, footer: str) -> None:
     text = f.read_text(errors="surrogateescape")
+    if not text.lstrip()[:15].lower().startswith(("<!doctype", "<html")):
+        return  # not an HTML document (JSON or binary served as a directory index: yale-3d-buildings I3S)
     idx = text.lower().rfind("</body>")
     text = text[:idx] + footer + "\n" + text[idx:] if idx >= 0 else text + footer
     f.write_text(text, errors="surrogateescape")
