@@ -9,7 +9,7 @@
 <main class="doc">
 <h1>Yale 3D buildings</h1>
 <p>Several ways of modelling the exteriors of Yale's main-campus buildings in 3D, shown in six web 3D
-frameworks and stored in several formats, with measurements of how they differ. Eleven building models from
+frameworks and stored in several formats, with measurements of how they differ. Fifteen building models from
 seven public sources cover the same 2.3 × 3.1 km box around the New Haven campus. Click any building in any
 viewer for its name and attributes; switch models in the left panel.</p>
 
@@ -34,6 +34,7 @@ viewer for its name and attributes; switch models in the left panel.</p>
 the state's 2023 lidar, which the footprints were traced from.</li>
 <li><b>The state footprints merge attached buildings.</b> <span id="s-merge"></span> Yale's own layer, OpenStreetMap
 and Overture split them into named buildings.</li>
+<li><b>The state footprints are wrong for some buildings.</b> They were traced from lidar points classified as building, and that classification misses parts of some roofs: a third of Kroon Hall's roof is classed as vegetation, so its state outline and every model built on it are fragments. The models on Yale's own footprints fix this and are the ones to use for Yale buildings (<a href="./sources.html#kroon">details</a>).</li>
 <li><b>Heights in the global datasets are poor for a campus like this.</b> Microsoft's machine-learning heights (which
 Overture reuses) average 3 m too low and miss every tall building: Kline Tower is 18.9 m instead of 70 m.</li>
 <li><b>Reconstructed roofs are worth it.</b> <span id="s-models"></span></li>
@@ -43,7 +44,7 @@ Draco compression makes the meshes about 14 times smaller without losing buildin
 <li><b>Framework choice follows the format and the amount of control wanted.</b> <span id="s-fw"></span></li>
 </ul>
 <figure><img src="./figures/model_error.png" alt="Bar chart: roof-height error of each building model against the 2023 lidar">
-<figcaption>Median per-building roof-height error of each model against the 2023 lidar, Yale buildings only.
+<figcaption>Median per-facility roof-height error of each model against the 2023 lidar, inside Yale's footprints.
 Details on the <a href="./sources.html">sources and models page</a>.</figcaption></figure>
 
 <h2>The building models</h2>
@@ -61,12 +62,12 @@ const [fp, mod, bun, man] = await Promise.all([load('footprints'), load('models'
 const c = fp.canonical
 const M = Object.fromEntries(mod.map((m) => [m.model, m]))
 document.getElementById('s-merge').textContent = `${n(c.yale_buildings)} state polygons stand for ${n(c.yale_facilities_in_layer)} Yale facilities; one polygon holds ${c.max_yale_facilities_in_one_ct_polygon}.`
-document.getElementById('s-models').textContent = `A flat block at the lidar height is off by a median of ${n(M['ct-lod1'].yale_median_bldg_mae_m, 1)} m per Yale building; automatic LoD2.2 roofs (3DBAG roofer) by ${n(M['ct-lod22'].yale_median_bldg_mae_m, 1)} m, nearly as close as the raw lidar surface mesh (${n(M['ct-dsm'].yale_median_bldg_mae_m, 1)} m) with a small fraction of its triangles per building.`
+document.getElementById('s-models').textContent = `A flat block at the lidar height is off by a median of ${n(M['yale-lod1'].yfp_median_bldg_mae_m, 1)} m per Yale facility; automatic LoD2.2 roofs (3DBAG roofer) by ${n(M['yale-lod22'].yfp_median_bldg_mae_m, 1)} m, nearly as close as the raw lidar surface mesh (${n(M['yale-dsm'].yfp_median_bldg_mae_m, 1)} m) with a small fraction of its triangles per building.`
 document.getElementById('s-fw').textContent = `Each viewer adapter is ${Math.min(...Object.values(bun).filter((b) => b.adapter_loc).map((b) => b.adapter_loc))}–${Math.max(...Object.values(bun).filter((b) => b.adapter_loc).map((b) => b.adapter_loc))} lines; up-front JavaScript ranges from ${n(bun.three.upfront_gzip_bytes / 1e6, 2)} MB gzipped (Three.js) to ${n(bun.cesium.upfront_gzip_bytes / 1e6, 2)} MB (CesiumJS).`
 table('t-models', [
   ['Model', (m) => ({ html: `<span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${m.color};margin-right:6px"></span>${m.title}` })],
   ['Features', (m) => n(m.features), 'num'], ['with a height', (m) => n(m.with_height), 'num'], ['Triangles', (m) => n(m.triangles), 'num'],
-  ['Median roof error, Yale (m)', (m) => n(M[m.id]?.yale_median_bldg_mae_m, 1), 'num'],
+  ['Median roof error, Yale (m)', (m) => n(M[m.id]?.yfp_median_bldg_mae_m, 1), 'num'],
   ['Formats on this site', (m) => ['3D Tiles 1.1', m.b3dm && '3D Tiles 1.0', m.i3s && 'I3S', m.extrudable && 'GeoJSON, PMTiles'].filter(Boolean).join(', ')],
 ], man.models)
 </script>

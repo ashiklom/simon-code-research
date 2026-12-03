@@ -75,20 +75,43 @@ date from a 2012 survey.</li>
 
 <h2>How closely does each 3D model follow the lidar?</h2>
 <figure><img src="./figures/model_error.png" alt="Bar chart of roof-height error for each model">
-<figcaption>Every model's top surface was rasterised at 0.5 m and compared, cell by cell, with the lidar building
-surface inside the state footprints of Yale buildings (cells within 1 m of an outline are left out).</figcaption></figure>
+<figcaption>Every model's top surface was rasterised at 0.5 m and compared, cell by cell, with the lidar roof
+surface inside Yale's own footprints (cells within 1 m of an outline are left out).</figcaption></figure>
 <div id="t-models"></div>
+<p class="note">"Inside Yale's footprints" compares against all lidar roof points there, including those the state
+classification missed (next section). "Inside state footprints" is the earlier, narrower comparison against
+building-classified points only, which favours the state-footprint models.</p>
 <ul>
-<li><b>Roof shape matters more than the source of the footprint.</b> A flat block at the right height (LoD1) is off by a
-median of 1.3 m per Yale building; roofer's LoD2.2 roofs bring that to 0.3 m, close to the raw lidar mesh (0.2 m).</li>
+<li><b>Roof shape matters most.</b> A flat block at the right height (LoD1) is off by a median of 1.0 m per Yale
+facility on Yale's footprints (1.6 m on the state's); roofer's LoD2.2 roofs bring that to 0.4 m, close to the
+raw lidar mesh (0.2 m).</li>
+<li><b>Yale's footprints give the more reliable models.</b> The medians are close (LoD2.2: 0.37 m on Yale's footprints,
+0.43 m on the state's), but the bad cases are far fewer: the 90th-percentile facility is off by 0.9 m instead of
+2.2 m, and the area-weighted error is 0.6 m instead of 2.9 m.</li>
 <li><b>LoD1.3 is the efficient middle</b>: it splits a footprint into flat parts at different heights, which captures
-towers and wings (0.9 m) at about half the triangles of LoD2.2.</li>
-<li><b>Area-weighted errors are much larger than the per-building medians</b> because a few very large merged
-footprints dominate. The medical campus is one state polygon; roofer fell back to a single flat block for it,
-and New Haven's layer gives its largest segment one height.</li>
-<li><b>Extruding third-party footprints by their own heights</b> is 2 to 6 m off per building and, for most sources,
+towers and wings (0.8 m) at about half the triangles of LoD2.2.</li>
+<li><b>Area-weighted errors of the state-footprint models are large</b> because a few very large merged footprints
+dominate. The medical campus is one state polygon; roofer fell back to a single flat block for it, and New
+Haven's layer gives its largest segment one height.</li>
+<li><b>Extruding third-party footprints by their own heights</b> is 2.5 to 5.5 m off per facility and, for most sources,
 leaves a third to half of Yale's roof area with no model at all (no polygon or no height).</li>
 </ul>
+
+<h2 id="kroon">Where the state footprints are wrong: Kroon Hall and others</h2>
+<p>The state footprints were traced from lidar points classified as "building". Where that classification is
+incomplete, the footprint is too, and every model built on it inherits the error. Kroon Hall is the clearest
+case: about a third of the lidar returns on its roof are classified as high vegetation, so the state outline covers
+only part of the building and the reconstructed model is a fragment. Yale's outline is correct.</p>
+<p>The models on Yale's footprints therefore do not rely on the state's building class alone. Inside a Yale footprint,
+single-return points of the unclassified and vegetation classes that are at least 2.5 m above the ground are also
+treated as roof (tree canopy mostly returns several echoes per pulse; a roof returns one). This adds 2.07 million
+points and recovers whole structures the building class misses: the Air Rights and Pierson-Sage garages, connecting
+bridges and several towers. Lidar coverage of Yale's footprints rises from 343 to 391 of 469 polygons at least 90%
+covered, and 441 instead of 423 get a height at all. The risk is that a tree overhanging a roof is occasionally
+taken for roof.</p>
+<p><b>For Yale buildings, prefer the "Yale footprints" models</b>: one polygon per facility, correct outlines where
+the state's are wrong, and names and facility IDs straight from Yale's layer. The state-footprint models remain the
+only ones that cover the non-Yale buildings in the box.</p>
 
 <h2 id="attributes">Attributes and stable IDs</h2>
 <p>Every model keeps the attributes of the 2D polygons it was built from. Each mesh triangle carries a feature
@@ -138,9 +161,10 @@ table('t-examples', [
 ], ex)
 table('t-models', [
   ['Model', (m) => m.title], ['Features', (m) => n(m.features), 'num'], ['Triangles', (m) => n(m.triangles), 'num'],
-  ['Yale: median building error (m)', (m) => n(m.yale_median_bldg_mae_m, 2), 'num'], ['90th pct. building (m)', (m) => n(m.yale_p90_bldg_mae_m, 2), 'num'],
-  ['area-weighted (m)', (m) => n(m.yale_mae_m, 2), 'num'], ['Yale roof area covered', (m) => pct(m.yale_coverage), 'num'],
-  ['All buildings: median error (m)', (m) => n(m.all_median_bldg_mae_m, 2), 'num'], ['area covered', (m) => pct(m.all_coverage), 'num'],
+  ["Inside Yale's footprints: median facility error (m)", (m) => n(m.yfp_median_bldg_mae_m, 2), 'num'], ['90th pct. (m)', (m) => n(m.yfp_p90_bldg_mae_m, 2), 'num'],
+  ['area-weighted (m)', (m) => n(m.yfp_mae_m, 2), 'num'], ['roof area covered', (m) => pct(m.yfp_coverage), 'num'],
+  ['Inside state footprints, Yale buildings: median (m)', (m) => n(m.yale_median_bldg_mae_m, 2), 'num'],
+  ['All buildings: median (m)', (m) => n(m.all_median_bldg_mae_m, 2), 'num'], ['area covered', (m) => pct(m.all_coverage), 'num'],
 ], mod)
 </script>
 </body>

@@ -13,9 +13,9 @@ framework draws them, and which format stores them.
   Yale's own `Yale_Buildings` layer, the City of New Haven's 3D roof segments, Microsoft's ML footprints,
   Overture, OpenStreetMap and FEMA/ORNL USA Structures, plus the state's 2023 airborne lidar (20 QL1 tiles) and
   DEM. Others were researched but not built (see the site's sources page).
-- **Models.** Eleven building models: state footprints extruded to lidar height (LoD1); LoD1.2, 1.3 and 2.2 roofs
-  reconstructed from the lidar with 3DBAG's `roofer`; a raw lidar surface mesh of the Yale buildings; Yale's
-  footprints with lidar heights; New Haven's roof segments; and Microsoft, Overture, OSM and USA Structures
+- **Models.** Fifteen building models. On the state footprints and again on Yale's own footprints: extrusion to
+  lidar height (LoD1), LoD1.2, 1.3 and 2.2 roofs reconstructed from the lidar with 3DBAG's `roofer`, and a raw
+  lidar surface mesh. Plus New Haven's roof segments; and Microsoft, Overture, OSM and USA Structures
   footprints extruded by their own heights.
 - **Attributes.** Every model keeps its source's original columns and is keyed to the state footprint's permanent
   `GlobalID` (`bldg_id`) and to Yale facility IDs. Extra Yale attributes go in `yale_attributes.csv` and are merged
@@ -38,9 +38,15 @@ framework draws them, and which format stores them.
   13 m too low for buildings over 20 m; Kline Tower (70 m) is 18.9 m. Overture is not independent: 97% of its
   heights here are Microsoft's. USA Structures is better (78% within 2 m) but has heights for under half its
   polygons. New Haven's roof segments agree best (RMSE 2.3 m).
-- **Roof reconstruction pays off.** Median per-building roof error against the lidar, Yale buildings: LoD1 block
-  1.3 m, roofer LoD1.3 0.9 m, roofer LoD2.2 0.3 m, raw lidar mesh 0.2 m; third-party extrusions 2.3–6.0 m while
-  covering only 11–69% of Yale's roof area.
+- **The state footprints are wrong for some Yale buildings.** They were traced from lidar points classified as
+  building, and a third of Kroon Hall's roof is classified as vegetation, so its outline and every model on it are
+  fragments. The Yale-footprint models also use single-return unclassified/vegetation points inside Yale's
+  footprints as roof (2.07 M points), which recovers Kroon, two parking garages, bridges and towers.
+- **Roof reconstruction pays off.** Median per-facility roof error against the lidar inside Yale's footprints, for
+  the Yale-footprint models: LoD1 block 1.0 m, roofer LoD1.3 0.8 m, roofer LoD2.2 0.4 m, raw lidar mesh 0.2 m.
+  The state-footprint LoD2.2 has a similar median (0.4 m) but many more bad cases (90th percentile 2.2 m vs
+  0.9 m; area-weighted 2.9 m vs 0.6 m). Third-party extrusions are 2.5–5.5 m off while covering only 9–69% of
+  Yale's roof area.
 - **Formats.** 3D Tiles 1.0 and 1.1 are the same size; I3S from the open converter is 1.5–1.7× larger on disk
   (13% larger gzipped). Draco shrinks the LoD2.2 mesh from 31 MB to 2.2 MB and keeps building IDs; meshopt via
   `gltfpack` drops them. 3D Tiles was written with ~130 lines of Python; I3S needed a pinned third-party converter
@@ -102,7 +108,10 @@ To update: `mise run pack`, replace the two parts in the assets repo (rewrite th
   rearranged so every resource is a folder with an `index.html`, which is what lets a static host serve it. The
   lidar surface mesh has no I3S copy. On GitHub Pages those folder URLs are answered with a redirect, which
   deck.gl's loader does not handle, so the deck.gl page fetches the `index.html` files directly.
-- The lidar surface mesh covers only the 272 Yale buildings (1.3 M triangles).
+- The lidar surface meshes cover only Yale buildings (272 state polygons, 1.3 M triangles; 441 Yale polygons,
+  1.2 M triangles).
+- Added after review: LoD1.2/1.3/2.2 and lidar-mesh models on Yale's footprints, with the reclassified roof points
+  described above. The risk of that reclassification is that a tree overhanging a roof is occasionally taken for roof.
 - Only three models have a 3D Tiles 1.0 copy on the site (the bytes are otherwise identical to 1.1); the single GLB,
   FlatGeobuf and GeoParquet files are measured but not published.
 - Buildings stand on flat ground at height 0; each building's true ground elevation is kept as an attribute. No
