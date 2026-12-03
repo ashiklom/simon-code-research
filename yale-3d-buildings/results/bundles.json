@@ -1,0 +1,68 @@
+{
+ "cesium": {
+  "upfront_files": 7,
+  "upfront_bytes": 4296835,
+  "upfront_gzip_bytes": 1147905,
+  "adapter_loc": 98,
+  "packages": {
+   "cesium": "1.148.1"
+  }
+ },
+ "deckgl": {
+  "upfront_files": 16,
+  "upfront_bytes": 2611243,
+  "upfront_gzip_bytes": 708966,
+  "adapter_loc": 86,
+  "packages": {
+   "deck.gl": "9.4.2",
+   "@loaders.gl/3d-tiles": "4.5.5",
+   "maplibre-gl": "6.20.0"
+  }
+ },
+ "maplibre": {
+  "upfront_files": 6,
+  "upfront_bytes": 1178889,
+  "upfront_gzip_bytes": 316677,
+  "adapter_loc": 56,
+  "packages": {
+   "maplibre-gl": "6.20.0",
+   "pmtiles": "4.5.0"
+  }
+ },
+ "three": {
+  "upfront_files": 6,
+  "upfront_bytes": 707484,
+  "upfront_gzip_bytes": 185837,
+  "adapter_loc": 114,
+  "packages": {
+   "three": "0.180.0",
+   "3d-tiles-renderer": "0.5.4"
+  }
+ },
+ "arcgis": {
+  "upfront_files": 543,
+  "upfront_bytes": 3776282,
+  "upfront_gzip_bytes": 1169315,
+  "adapter_loc": 92,
+  "packages": {
+   "@arcgis/core": "4.34.8"
+  }
+ },
+ "giro3d": {
+  "upfront_files": 6,
+  "upfront_bytes": 2205149,
+  "upfront_gzip_bytes": 663674,
+  "adapter_loc": 96,
+  "packages": {
+   "@giro3d/giro3d": "2.0.9",
+   "three": "0.180.0",
+   "ol": "10.8.0"
+  }
+ },
+ "shared": {
+  "app_loc": 166,
+  "geo_loc": 49,
+  "threepick_loc": 41,
+  "maplibre_loc": 6
+ }
+}

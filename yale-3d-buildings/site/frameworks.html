@@ -51,13 +51,32 @@ site other than data by the time the first model was on screen, including lazily
 
 <h2>Measured load and interaction</h2>
 <div id="t-bench"></div>
-<p class="note">Measured by <code>mise run bench</code>: headless Chromium, 1400 × 850, one fresh browser per row, site served
+<p class="note">Models: LoD1 blocks (146 k triangles), roofer LoD2.2 roofs (577 k), lidar surface mesh of Yale buildings (1.33 M). Measured by <code>mise run bench</code>: headless Chromium, 1400 × 850, one fresh browser per row, site served
 from localhost. <b>The browser renders in software (no GPU), so frame times are far slower than on a real machine and
-are only meaningful relative to each other.</b> "First model" is the time until the page reports the model loaded;
-"settled" is when network activity stopped (it includes basemap tiles from the internet). Frame time is the median
+are only meaningful relative to each other.</b> "First model" is the time until the adapter reports the model loaded, which some
+frameworks do as soon as the tileset is opened; "settled" is when network activity stopped (it includes basemap tiles
+from the internet) and is the fairer end point. Frame time is the median
 interval between animation frames while the view is dragged. Every page also shows live frames per second and load
 times in its bottom-left corner, so you can read real numbers on your own hardware.</p>
-<div id="findings"></div>
+<ul>
+<li><b>Download size spans a factor of nine.</b> Code actually fetched before the first model appeared: Three.js 0.7 MB,
+MapLibre 1.7 MB, Giro3D 2.2 MB, deck.gl 3.2 MB, ArcGIS 4.2 MB (in 69 requests) and CesiumJS 6.6 MB (uncompressed sizes).</li>
+<li><b>Time until the LoD2.2 model was loaded and the network was quiet</b> (3D Tiles unless noted): deck.gl 2.1 s,
+Three.js 2.6 s, Giro3D 2.9 s, CesiumJS 4.4 s, ArcGIS (I3S) about 20 s. ArcGIS's figure is mostly SDK start-up and waiting for its layer view to finish under software
+rendering; expect it to shrink the most on a real GPU.</li>
+<li><b>Every client downloaded nearly the whole model for the start view</b> (21 to 26 MB of the 29 MB LoD2.2 tileset;
+35 to 43 MB of the 49 MB I3S layer). The tiles here are one level deep with no simplified levels of detail, which is
+fine for a campus but would not scale to a city.</li>
+<li><b>CesiumJS fetched each I3S node's geometry about three times</b> (141 MB for a 49 MB layer). The test server sends no
+cache headers; on a host that does, the repeats should come from the browser cache. Its 3D Tiles path has no such overhead.</li>
+<li><b>PMTiles needed 0.3 MB for the start view</b> against 2.1 MB for the same footprints as one GeoJSON file.</li>
+<li><b>While dragging, the page stayed most responsive in Three.js among the mesh renderers</b> (117 ms per frame with LoD2.2 in
+software), then ArcGIS (183 ms), deck.gl (333 ms) and CesiumJS (633 ms). Giro3D reported 17 ms, far below the Three.js
+page drawing the same tiles; it draws only when something changes and its number should be checked on real hardware
+before reading anything into it.</li>
+<li><b>JavaScript heap</b> after loading was 6 MB in Three.js and 20 to 50 MB elsewhere, except ArcGIS with GeoJSON
+(115 MB). This excludes GPU memory.</li>
+</ul>
 
 <h2>Which one to use</h2>
 <ul>
@@ -84,13 +103,13 @@ table('t-impl', [
   ['Code fetched (MB)', (p) => mb(first(p)?.net.code.bytes), 'num'], ['gzip (MB)', (p) => mb(first(p)?.net.code.gzip), 'num'], ['requests', (p) => n(first(p)?.net.code.n), 'num'],
 ], PAGES.map(([p]) => p))
 const F = { tiles3d: '3D Tiles 1.1', b3dm: '3D Tiles 1.0', i3s: 'I3S', geojson: 'GeoJSON', pmtiles: 'PMTiles' }
-const M = { 'ct-lod1': 'LoD1 blocks (146 k triangles)', 'ct-lod22': 'LoD2.2 roofs (577 k)', 'ct-dsm': 'Lidar mesh, Yale only (1.33 M)' }
+const M = { 'ct-lod1': 'LoD1', 'ct-lod22': 'LoD2.2', 'ct-dsm': 'Lidar mesh' }
 table('t-bench', [
   ['Framework', (b) => T[b.page]], ['Format', (b) => F[b.format]], ['Model', (b) => M[b.model]],
-  ['First model (s)', (b) => n(b.ready_ms / 1000, 1), 'num'], ['Settled (s)', (b) => n(Math.max(b.settled_ms, b.ready_ms) / 1000, 1), 'num'],
-  ['Data fetched (MB)', (b) => mb(b.net?.data.bytes), 'num'], ['gzip (MB)', (b) => mb(b.net?.data.gzip), 'num'], ['requests', (b) => n(b.net?.data.n), 'num'],
-  ['Frame time, dragging (ms, software GL)', (b) => n(b.frame_ms_median), 'num'], ['JS heap (MB)', (b) => n(b.heap_mb), 'num'],
-  ['Click returned', (b) => b.picked || (b.errors?.length ? `error: ${b.errors[0]}` : 'nothing')],
+  ['First (s)', (b) => n(b.ready_ms / 1000, 1), 'num'], ['Settled (s)', (b) => n(Math.max(b.settled_ms, b.ready_ms) / 1000, 1), 'num'],
+  ['Data (MB)', (b) => mb(b.net?.data.bytes), 'num'], ['gzip', (b) => mb(b.net?.data.gzip), 'num'], ['req.', (b) => n(b.net?.data.n), 'num'],
+  ['Frame (ms)', (b) => n(b.frame_ms_median), 'num'], ['Heap (MB)', (b) => n(b.heap_mb), 'num'],
+  ['Click found', (b) => b.picked || (b.errors?.length ? `error: ${b.errors[0]}` : 'nothing')],
 ], bench)
 </script>
 </body>

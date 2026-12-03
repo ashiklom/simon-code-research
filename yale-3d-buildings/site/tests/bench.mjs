@@ -1,5 +1,5 @@
 // Load-and-interact benchmark for every framework page -> ../results/bench.json
-// Usage: [PICK_ONLY=1] node tests/bench.mjs [page ...]   (BASE=http://localhost:4173 by default: `vite preview` of the built site)
+// Usage: [PICK_ONLY=1] node tests/bench.mjs [page | page:format:model ...]   (BASE=http://localhost:4173 by default: `vite preview` of the built site)
 // Headless Chromium here renders with SwiftShader (software GL), so frame times are only
 // comparable with each other, not with a real GPU. One fresh browser per run.
 import { createRequire } from 'node:module'
@@ -35,6 +35,7 @@ async function run(pg, format, model) {
   page.on('response', (r) => {
     lastNet = Date.now()
     pending.push((async () => {
+      if (/^(blob|data):/.test(r.url())) return // in-memory objects, not downloads
       const u = new URL(r.url())
       const body = await Promise.race([r.body().catch(() => null), new Promise((res) => setTimeout(() => res(null), 20000))])
       if (!body) return
@@ -57,8 +58,11 @@ async function run(pg, format, model) {
   await Promise.race([Promise.all(pending), new Promise((r) => setTimeout(r, 15000))])
   const netLoad = JSON.parse(JSON.stringify(net)) // before the click, which fetches the attribute tables
   // click the middle of the view: does a building come back?
-  await page.mouse.click(840, 485)
-  await page.waitForTimeout(2500)
+  // (cameras differ slightly between frameworks, so try a few points until one hits a building)
+  for (const [x, y] of [[840, 485], [700, 420], [760, 560], [600, 500], [900, 600]]) {
+    await page.mouse.click(x, y)
+    if (await page.locator('#infobody h3').waitFor({ state: 'visible', timeout: 8000 }).then(() => true, () => false)) break
+  }
   const picked = (await page.locator('#infobody h3').textContent().catch(() => '')) || ''
   const clip = { x: 420, y: 150, width: 520, height: 420 }
   const shotA = process.env.PICK_ONLY && await page.screenshot({ clip })
@@ -94,7 +98,7 @@ async function run(pg, format, model) {
 }
 
 for (const [pg, format, model] of RUNS) {
-  if (only.length && !only.includes(pg)) continue
+  if (only.length && !only.includes(pg) && !only.includes(`${pg}:${format}:${model}`)) continue
   let r
   try { r = await run(pg, format, model) } catch (e) { r = { page: pg, format, model, errors: [String(e).slice(0, 300)] } }
   const i = results.findIndex((x) => x.page === pg && x.format === format && x.model === model)

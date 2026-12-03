@@ -1,0 +1,673 @@
+[
+ {
+  "page": "cesium",
+  "format": "tiles3d",
+  "model": "ct-lod1",
+  "ready_ms": 2559,
+  "settled_ms": 29418,
+  "hud_init_ms": 54,
+  "hud_load_ms": 2166,
+  "frame_ms_median": 533.4,
+  "frame_ms_p95": 633.3,
+  "frames": 18,
+  "heap_mb": 23.1,
+  "net": {
+   "code": {
+    "n": 26,
+    "bytes": 6572672,
+    "gzip": 2443547
+   },
+   "data": {
+    "n": 20,
+    "bytes": 6430649,
+    "gzip": 1773606
+   },
+   "external": {
+    "n": 142,
+    "bytes": 3741016
+   }
+  },
+  "picked": "272 Elm Street",
+  "errors": [],
+  "drag_moves_view": true
+ },
+ {
+  "page": "cesium",
+  "format": "tiles3d",
+  "model": "ct-lod22",
+  "ready_ms": 4443,
+  "settled_ms": 3949,
+  "hud_init_ms": 62,
+  "hud_load_ms": 3977,
+  "frame_ms_median": 633.3,
+  "frame_ms_p95": 716.7,
+  "frames": 15,
+  "heap_mb": 26,
+  "net": {
+   "code": {
+    "n": 26,
+    "bytes": 6572672,
+    "gzip": 2443547
+   },
+   "data": {
+    "n": 20,
+    "bytes": 24796868,
+    "gzip": 8564907
+   },
+   "external": {
+    "n": 48,
+    "bytes": 1128047
+   }
+  },
+  "picked": "272 Elm Street",
+  "errors": [],
+  "drag_moves_view": true
+ },
+ {
+  "page": "cesium",
+  "format": "tiles3d",
+  "model": "ct-dsm",
+  "ready_ms": 6718,
+  "settled_ms": 4218,
+  "hud_init_ms": 95,
+  "hud_load_ms": 6265,
+  "frame_ms_median": 933.3,
+  "frame_ms_p95": 1016.7,
+  "frames": 12,
+  "heap_mb": 22.1,
+  "net": {
+   "code": {
+    "n": 26,
+    "bytes": 6572672,
+    "gzip": 2443547
+   },
+   "data": {
+    "n": 14,
+    "bytes": 31476331,
+    "gzip": 16881902
+   },
+   "external": {
+    "n": 36,
+    "bytes": 748616
+   }
+  },
+  "picked": "272 Elm Street",
+  "errors": [],
+  "drag_moves_view": true
+ },
+ {
+  "page": "cesium",
+  "format": "b3dm",
+  "model": "ct-lod22",
+  "ready_ms": 3907,
+  "settled_ms": 3415,
+  "hud_init_ms": 78,
+  "hud_load_ms": 3466,
+  "frame_ms_median": 649.9,
+  "frame_ms_p95": 766.6,
+  "frames": 15,
+  "heap_mb": 24.8,
+  "net": {
+   "code": {
+    "n": 26,
+    "bytes": 6572672,
+    "gzip": 2443547
+   },
+   "data": {
+    "n": 20,
+    "bytes": 24781921,
+    "gzip": 8552933
+   },
+   "external": {
+    "n": 43,
+    "bytes": 970939
+   }
+  },
+  "picked": "272 Elm Street",
+  "errors": [],
+  "drag_moves_view": true
+ },
+ {
+  "page": "cesium",
+  "format": "i3s",
+  "model": "ct-lod22",
+  "ready_ms": 677,
+  "settled_ms": 34649,
+  "hud_init_ms": 53,
+  "hud_load_ms": 297,
+  "frame_ms_median": 700.1,
+  "frame_ms_p95": 750,
+  "frames": 14,
+  "heap_mb": 38.9,
+  "net": {
+   "code": {
+    "n": 31,
+    "bytes": 7406411,
+    "gzip": 2677055
+   },
+   "data": {
+    "n": 75,
+    "bytes": 141104975,
+    "gzip": 31749826
+   },
+   "external": {
+    "n": 138,
+    "bytes": 3606981
+   }
+  },
+  "picked": "272 Elm Street",
+  "errors": []
+ },
+ {
+  "page": "deckgl",
+  "format": "tiles3d",
+  "model": "ct-lod1",
+  "ready_ms": 2362,
+  "settled_ms": 1869,
+  "hud_init_ms": 1248,
+  "hud_load_ms": 907,
+  "frame_ms_median": 216.6,
+  "frame_ms_p95": 283.4,
+  "frames": 41,
+  "heap_mb": 35.9,
+  "net": {
+   "code": {
+    "n": 12,
+    "bytes": 3167358,
+    "gzip": 864272
+   },
+   "data": {
+    "n": 21,
+    "bytes": 6766421,
+    "gzip": 1868711
+   },
+   "external": {
+    "n": 21,
+    "bytes": 3164248
+   }
+  },
+  "picked": "Broadway, 35",
+  "errors": [],
+  "drag_moves_view": true
+ },
+ {
+  "page": "deckgl",
+  "format": "tiles3d",
+  "model": "ct-lod22",
+  "ready_ms": 2046,
+  "settled_ms": 2094,
+  "hud_init_ms": 1289,
+  "hud_load_ms": 387,
+  "frame_ms_median": 333.3,
+  "frame_ms_p95": 616.7,
+  "frames": 28,
+  "heap_mb": 33.5,
+  "net": {
+   "code": {
+    "n": 12,
+    "bytes": 3167358,
+    "gzip": 864272
+   },
+   "data": {
+    "n": 21,
+    "bytes": 25834220,
+    "gzip": 8928805
+   },
+   "external": {
+    "n": 21,
+    "bytes": 3164248
+   }
+  },
+  "picked": "Broadway, 35",
+  "errors": [],
+  "drag_moves_view": true
+ },
+ {
+  "page": "deckgl",
+  "format": "tiles3d",
+  "model": "ct-dsm",
+  "ready_ms": 2957,
+  "settled_ms": 2634,
+  "hud_init_ms": 1752,
+  "hud_load_ms": 724,
+  "frame_ms_median": 533.3,
+  "frame_ms_p95": 600,
+  "frames": 24,
+  "heap_mb": 27.9,
+  "net": {
+   "code": {
+    "n": 12,
+    "bytes": 3167358,
+    "gzip": 864272
+   },
+   "data": {
+    "n": 14,
+    "bytes": 31476331,
+    "gzip": 16881902
+   },
+   "external": {
+    "n": 16,
+    "bytes": 2439595
+   }
+  },
+  "picked": "Broadway, 35",
+  "errors": [],
+  "drag_moves_view": true
+ },
+ {
+  "page": "deckgl",
+  "format": "i3s",
+  "model": "ct-lod22",
+  "ready_ms": 1854,
+  "settled_ms": 4200,
+  "hud_init_ms": 1319,
+  "hud_load_ms": 306,
+  "frame_ms_median": 316.6,
+  "frame_ms_p95": 416.7,
+  "frames": 33,
+  "heap_mb": 26.7,
+  "net": {
+   "code": {
+    "n": 15,
+    "bytes": 3167811,
+    "gzip": 864698
+   },
+   "data": {
+    "n": 22,
+    "bytes": 43281783,
+    "gzip": 9751833
+   },
+   "external": {
+    "n": 24,
+    "bytes": 4006372
+   }
+  },
+  "picked": "Broadway, 35",
+  "errors": [],
+  "drag_moves_view": true
+ },
+ {
+  "page": "deckgl",
+  "format": "geojson",
+  "model": "ct-lod1",
+  "ready_ms": 2447,
+  "settled_ms": 1954,
+  "hud_init_ms": 1359,
+  "hud_load_ms": 893,
+  "frame_ms_median": 66.7,
+  "frame_ms_p95": 233.3,
+  "frames": 78,
+  "heap_mb": 22.7,
+  "net": {
+   "code": {
+    "n": 12,
+    "bytes": 3167358,
+    "gzip": 864272
+   },
+   "data": {
+    "n": 2,
+    "bytes": 2075755,
+    "gzip": 488777
+   },
+   "external": {
+    "n": 21,
+    "bytes": 3164248
+   }
+  },
+  "picked": "Broadway, 35",
+  "errors": [],
+  "drag_moves_view": true
+ },
+ {
+  "page": "maplibre",
+  "format": "geojson",
+  "model": "ct-lod1",
+  "ready_ms": 2021,
+  "settled_ms": 1529,
+  "hud_init_ms": 1276,
+  "hud_load_ms": 590,
+  "frame_ms_median": 100,
+  "frame_ms_p95": 133.3,
+  "frames": 82,
+  "heap_mb": 24.4,
+  "net": {
+   "code": {
+    "n": 8,
+    "bytes": 1736062,
+    "gzip": 477322
+   },
+   "data": {
+    "n": 2,
+    "bytes": 2075755,
+    "gzip": 488777
+   },
+   "external": {
+    "n": 21,
+    "bytes": 3164248
+   }
+  },
+  "picked": "Broadway, 35",
+  "errors": [],
+  "drag_moves_view": true
+ },
+ {
+  "page": "maplibre",
+  "format": "pmtiles",
+  "model": "ct-lod1",
+  "ready_ms": 2208,
+  "settled_ms": 2214,
+  "hud_init_ms": 1600,
+  "hud_load_ms": 450,
+  "frame_ms_median": 100,
+  "frame_ms_p95": 133.3,
+  "frames": 82,
+  "heap_mb": 18.4,
+  "net": {
+   "code": {
+    "n": 8,
+    "bytes": 1736062,
+    "gzip": 477322
+   },
+   "data": {
+    "n": 13,
+    "bytes": 280026,
+    "gzip": 277622
+   },
+   "external": {
+    "n": 21,
+    "bytes": 3164248
+   }
+  },
+  "picked": "Broadway, 35",
+  "errors": [],
+  "drag_moves_view": true
+ },
+ {
+  "page": "three",
+  "format": "tiles3d",
+  "model": "ct-lod1",
+  "ready_ms": 659,
+  "settled_ms": 2174,
+  "hud_init_ms": 55,
+  "hud_load_ms": 512,
+  "frame_ms_median": 83.3,
+  "frame_ms_p95": 100.1,
+  "frames": 106,
+  "heap_mb": 6.4,
+  "net": {
+   "code": {
+    "n": 7,
+    "bytes": 708141,
+    "gzip": 186160
+   },
+   "data": {
+    "n": 22,
+    "bytes": 6820582,
+    "gzip": 1880350
+   },
+   "external": {
+    "n": 80,
+    "bytes": 2092686
+   }
+  },
+  "picked": "272 Elm Street",
+  "errors": [],
+  "drag_moves_view": true
+ },
+ {
+  "page": "three",
+  "format": "tiles3d",
+  "model": "ct-lod22",
+  "ready_ms": 1344,
+  "settled_ms": 2605,
+  "hud_init_ms": 52,
+  "hud_load_ms": 1188,
+  "frame_ms_median": 116.6,
+  "frame_ms_p95": 150,
+  "frames": 72,
+  "heap_mb": 6,
+  "net": {
+   "code": {
+    "n": 7,
+    "bytes": 708141,
+    "gzip": 186160
+   },
+   "data": {
+    "n": 22,
+    "bytes": 26030540,
+    "gzip": 8997524
+   },
+   "external": {
+    "n": 80,
+    "bytes": 2092711
+   }
+  },
+  "picked": "272 Elm Street",
+  "errors": [],
+  "drag_moves_view": true
+ },
+ {
+  "page": "three",
+  "format": "tiles3d",
+  "model": "ct-dsm",
+  "ready_ms": 564,
+  "settled_ms": 2210,
+  "hud_init_ms": 47,
+  "hud_load_ms": 424,
+  "frame_ms_median": 249.9,
+  "frame_ms_p95": 283.3,
+  "frames": 36,
+  "heap_mb": 5.7,
+  "net": {
+   "code": {
+    "n": 7,
+    "bytes": 708141,
+    "gzip": 186160
+   },
+   "data": {
+    "n": 16,
+    "bytes": 31668646,
+    "gzip": 17007410
+   },
+   "external": {
+    "n": 80,
+    "bytes": 2092686
+   }
+  },
+  "picked": "272 Elm Street",
+  "errors": [],
+  "drag_moves_view": true
+ },
+ {
+  "page": "arcgis",
+  "format": "i3s",
+  "model": "ct-lod1",
+  "ready_ms": 18116,
+  "settled_ms": 15616,
+  "hud_init_ms": 1701,
+  "hud_load_ms": 16049,
+  "frame_ms_median": 116.7,
+  "frame_ms_p95": 433.4,
+  "frames": 58,
+  "heap_mb": 25.1,
+  "net": {
+   "code": {
+    "n": 69,
+    "bytes": 4155027,
+    "gzip": 1182530
+   },
+   "data": {
+    "n": 32,
+    "bytes": 8574219,
+    "gzip": 1620348
+   },
+   "external": {
+    "n": 246,
+    "bytes": 8120322
+   }
+  },
+  "picked": "Lanman-Wright Hall",
+  "errors": [],
+  "drag_moves_view": true
+ },
+ {
+  "page": "arcgis",
+  "format": "i3s",
+  "model": "ct-lod22",
+  "ready_ms": 19773,
+  "settled_ms": 17273,
+  "hud_init_ms": 1691,
+  "hud_load_ms": 17743,
+  "frame_ms_median": 183.3,
+  "frame_ms_p95": 566.7,
+  "frames": 34,
+  "heap_mb": 23.2,
+  "net": {
+   "code": {
+    "n": 69,
+    "bytes": 4155030,
+    "gzip": 1182533
+   },
+   "data": {
+    "n": 32,
+    "bytes": 35136734,
+    "gzip": 7934403
+   },
+   "external": {
+    "n": 242,
+    "bytes": 8063996
+   }
+  },
+  "picked": "Lanman-Wright Hall",
+  "errors": [],
+  "drag_moves_view": true
+ },
+ {
+  "page": "arcgis",
+  "format": "geojson",
+  "model": "ct-lod1",
+  "ready_ms": 14132,
+  "settled_ms": 11632,
+  "hud_init_ms": 1599,
+  "hud_load_ms": 12177,
+  "frame_ms_median": 133.4,
+  "frame_ms_p95": 450,
+  "frames": 49,
+  "heap_mb": 115.2,
+  "net": {
+   "code": {
+    "n": 105,
+    "bytes": 4515344,
+    "gzip": 1290136
+   },
+   "data": {
+    "n": 2,
+    "bytes": 2075755,
+    "gzip": 488777
+   },
+   "external": {
+    "n": 224,
+    "bytes": 5515889
+   }
+  },
+  "picked": "Lanman-Wright Hall",
+  "errors": [],
+  "drag_moves_view": true
+ },
+ {
+  "page": "giro3d",
+  "format": "tiles3d",
+  "model": "ct-lod1",
+  "ready_ms": 1126,
+  "settled_ms": 2890,
+  "hud_init_ms": 63,
+  "hud_load_ms": 745,
+  "frame_ms_median": 16.7,
+  "frame_ms_p95": 66.7,
+  "frames": 275,
+  "heap_mb": 53.1,
+  "net": {
+   "code": {
+    "n": 9,
+    "bytes": 2211615,
+    "gzip": 666135
+   },
+   "data": {
+    "n": 15,
+    "bytes": 5313827,
+    "gzip": 1460577
+   },
+   "external": {
+    "n": 45,
+    "bytes": 1193763
+   }
+  },
+  "picked": "Lanman-Wright Hall",
+  "errors": [],
+  "drag_moves_view": true
+ },
+ {
+  "page": "giro3d",
+  "format": "tiles3d",
+  "model": "ct-lod22",
+  "ready_ms": 1389,
+  "settled_ms": 2906,
+  "hud_init_ms": 55,
+  "hud_load_ms": 988,
+  "frame_ms_median": 16.7,
+  "frame_ms_p95": 116.6,
+  "frames": 195,
+  "heap_mb": 50.9,
+  "net": {
+   "code": {
+    "n": 9,
+    "bytes": 2211615,
+    "gzip": 666135
+   },
+   "data": {
+    "n": 15,
+    "bytes": 21073506,
+    "gzip": 7231838
+   },
+   "external": {
+    "n": 45,
+    "bytes": 1193763
+   }
+  },
+  "picked": "Lanman-Wright Hall",
+  "errors": [],
+  "drag_moves_view": true
+ },
+ {
+  "page": "giro3d",
+  "format": "tiles3d",
+  "model": "ct-dsm",
+  "ready_ms": 1796,
+  "settled_ms": 4558,
+  "hud_init_ms": 72,
+  "hud_load_ms": 1227,
+  "frame_ms_median": 16.7,
+  "frame_ms_p95": 216.7,
+  "frames": 145,
+  "heap_mb": 45.1,
+  "net": {
+   "code": {
+    "n": 9,
+    "bytes": 2211615,
+    "gzip": 666135
+   },
+   "data": {
+    "n": 8,
+    "bytes": 28478557,
+    "gzip": 14853223
+   },
+   "external": {
+    "n": 45,
+    "bytes": 1193763
+   }
+  },
+  "picked": "Lanman-Wright Hall",
+  "errors": [],
+  "drag_moves_view": true
+ }
+]
