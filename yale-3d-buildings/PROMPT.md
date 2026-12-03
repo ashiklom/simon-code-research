@@ -128,3 +128,7 @@ The new state 3D buildings model grows the yale-3d-buildings site data from 487 
 ## Answer
 
 S3 + I3S in assets repo (Recommended)
+
+## Follow-up 5
+
+The layers are no longer loading (or at least, are loading _very_ slowly) on the deployed GH pages site. Investigate why and resolve
