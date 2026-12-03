@@ -95,3 +95,14 @@ Publish: Yes, replace and deploy (Recommended)
 ## Follow-up 2
 
 Add a page that describes the LiDAR data processing methods.
+
+## Claude: question
+
+The lidar methods page is built and pushed to the session branch. Publish it by pushing main (rebased onto origin/main, as the last two times)? No site-data or assets-repo change is needed.
+
+- Yes, push main (Recommended): Rebase onto origin/main and push to main; Pages redeploys with the new lidar.html page.
+- Not yet: Leave it on branch ccr-f67adbd7-r0f083 so you can review first.
+
+## Answer
+
+Yes, push main (Recommended)
