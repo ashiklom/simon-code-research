@@ -14,8 +14,15 @@ The version is ``vYYYYMMDD-<hash8>``, where the hash covers every file's relativ
 content, so re-publishing identical data is a no-op and the pin changes only when the data do.
 Objects are uploaded as INTELLIGENT_TIERING with ``Cache-Control: immutable``.
 
+CloudFront compresses only a few text types in transit (JSON, JS, CSS, ...), not GLB/B3DM tiles or
+GeoJSON, which GitHub Pages would gzip. ``--gzip '*.glb' '*.geojson'`` stores the matching files
+gzip-compressed with ``Content-Encoding: gzip`` so browsers get them compressed. Do not use it for
+files read with byte-range requests (PMTiles, COPC, Zarr/Icechunk chunks): ranges would address the
+compressed bytes.
+
 Usage:
     uv run _helpers/publish_s3.py site <folder> <local-dir> [--dry-run] [--env-file site/.env.production]
+                                       [--gzip GLOB ...]
     uv run _helpers/publish_s3.py prune <folder> --keep <version> [--dry-run]
     uv run _helpers/publish_s3.py summary [<folder>]
 
@@ -27,11 +34,15 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import fnmatch
+import gzip
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -92,7 +103,11 @@ def cmd_site(a: argparse.Namespace) -> None:
     files = files_of(src)
     if not files:
         sys.exit(f"no files under {src}")
-    version = f"v{dt.date.today():%Y%m%d}-{content_hash(src, files)}"
+    zipped = [p for p in files if any(fnmatch.fnmatch(p.name, g) for g in a.gzip)]
+    digest = content_hash(src, files)
+    if a.gzip:  # a different encoding of the same files is a different (immutable) version
+        digest = hashlib.sha256((digest + "gzip:" + ",".join(sorted(a.gzip))).encode()).hexdigest()[:8]
+    version = f"v{dt.date.today():%Y%m%d}-{digest}"
     key = prefix(a.folder, "site-data", version)
     url = f"{PUBLIC_URL}/{key.rstrip('/')}"
     sizes = [p.stat().st_size for p in files]
@@ -100,6 +115,9 @@ def cmd_site(a: argparse.Namespace) -> None:
     print(f"target    s3://{BUCKET}/{key}")
     print(f"url       {url}")
     print(f"contents  {cost_line(sizes)}")
+    if a.gzip:
+        print(f"gzip      {len(zipped):,} files matching {' '.join(a.gzip)} are stored gzip-encoded "
+              f"({sum(p.stat().st_size for p in zipped) / 1e6:.0f} MB before compression)")
     big = sorted(((s, p) for s, p in zip(sizes, files) if s > 4e6), reverse=True)[:5]
     for s, p in big:
         print(f"  large: {p.relative_to(src)} {s / 1e6:.1f} MB")
@@ -107,13 +125,19 @@ def cmd_site(a: argparse.Namespace) -> None:
         return
     if _exists(key):
         print("version already uploaded; syncing any missing objects")
-    aws(
-        "s3", "sync", str(src), f"s3://{BUCKET}/{key}",
-        "--storage-class", "INTELLIGENT_TIERING",
-        "--cache-control", IMMUTABLE,
-        "--no-progress", "--only-show-errors",
-        "--exclude", ".*", "--exclude", "*/.*",
-    )
+    common = ["--storage-class", "INTELLIGENT_TIERING", "--cache-control", IMMUTABLE,
+              "--no-progress", "--only-show-errors"]
+    skip = [x for g in a.gzip for x in ("--exclude", g)]
+    aws("s3", "sync", str(src), f"s3://{BUCKET}/{key}", *common, "--exclude", ".*", "--exclude", "*/.*", *skip)
+    if zipped:
+        with tempfile.TemporaryDirectory() as tmp:
+            for p in zipped:
+                out = Path(tmp) / p.relative_to(src)
+                out.parent.mkdir(parents=True, exist_ok=True)
+                with p.open("rb") as f, out.open("wb") as raw, gzip.GzipFile(fileobj=raw, mode="wb", compresslevel=9, mtime=0) as g:
+                    shutil.copyfileobj(f, g)
+            # --size-only: the stored objects are the compressed bytes, so a re-run finds them unchanged
+            aws("s3", "sync", tmp, f"s3://{BUCKET}/{key}", *common, "--content-encoding", "gzip", "--size-only")
     if a.env_file:
         env = folder_dir / a.env_file
         env.write_text(
@@ -170,6 +194,9 @@ def main() -> None:
     s.add_argument("local_dir")
     s.add_argument("--env-file", default="site/.env.production",
                    help="file (relative to the folder) to write VITE_DATA_BASE into; '' to skip")
+    s.add_argument("--gzip", nargs="*", default=[], metavar="GLOB",
+                   help="file-name globs to store gzip-compressed with Content-Encoding: gzip "
+                        "(not for files read by byte range)")
     s.add_argument("--dry-run", action="store_true")
     s.set_defaults(func=cmd_site)
     p = sub.add_parser("prune", help="delete every site-data version except --keep")
