@@ -38,7 +38,7 @@ run = [
 
 [tasks.analysis]
 description = "Quantitative comparison -> results/*.json and figures/*.png"
-run = "pixi run python -W ignore -m y3d.analysis"
+run = ["pixi run python -W ignore -m y3d.analysis", "pixi run python -W ignore -m y3d.figures_lidar"]
 
 [tasks.test]
 description = "Unit tests plus ID-stability and attribute round-trip checks on the built outputs"

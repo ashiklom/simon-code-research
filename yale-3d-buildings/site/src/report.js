@@ -2,7 +2,7 @@
 import './shared/style.css'
 import { PAGES } from './shared/pages.js'
 
-const DOCS = [['index', 'Overview'], ['sources', 'Sources & models'], ['frameworks', 'Frameworks'], ['formats', 'Formats']]
+const DOCS = [['index', 'Overview'], ['sources', 'Sources & models'], ['lidar', 'Lidar methods'], ['frameworks', 'Frameworks'], ['formats', 'Formats']]
 const here = location.pathname.split('/').pop().replace('.html', '') || 'index'
 document.querySelector('.doc').insertAdjacentHTML('afterbegin', `<div class="nav topnav">
   ${DOCS.map(([p, t]) => `<a href="./${p}.html" class="${p === here ? 'on' : ''}">${t}</a>`).join('')}

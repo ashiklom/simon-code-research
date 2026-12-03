@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yale 3D buildings · lidar processing methods</title>
+</head>
+<body>
+<main class="doc">
+<h1>Lidar processing methods</h1>
+<p>Every height on this site, and the reference each model is checked against, comes from one data
+set: Connecticut's 2023 statewide airborne lidar. This page describes how the raw point cloud becomes
+building heights, roof models and meshes. The code is in
+<a href="https://github.com/ashiklom/simon-code-research/tree/main/yale-3d-buildings/src/y3d"><code>src/y3d/</code></a>
+(<code>download.py</code>, <code>lidar.py</code>, <code>roofer.py</code>, <code>models.py</code>, <code>analysis.py</code>).</p>
+
+<h2>Pipeline at a glance</h2>
+<table>
+<thead><tr><th>Step</th><th>Input</th><th>What happens</th><th>Output</th></tr></thead>
+<tbody>
+<tr><td>1. Download</td><td>CT ECO tile server</td><td>The 20 lidar tiles and 20 bare-earth elevation tiles that touch the study box.</td><td>3.6 GB of LAZ, 161 MB of DEM</td></tr>
+<tr><td>2. Clean and reproject</td><td>LAZ tiles</td><td>Drop noise and withheld points; convert from state-plane feet to UTM metres.</td><td>334.9 million points</td></tr>
+<tr><td>3. Rasters</td><td>Points, DEM tiles</td><td>Highest building point, highest first return and ground elevation on one 0.5 m grid.</td><td>Roof surface, top surface, ground and point-count rasters</td></tr>
+<tr><td>4. Footprint statistics</td><td>Building points, footprints</td><td>Ground level and roof-height percentiles for each footprint.</td><td>Heights for the LoD1 block models</td></tr>
+<tr><td>5. Roof reconstruction</td><td>Ground and building points, footprints</td><td>3DBAG's <code>roofer</code> fits roof planes inside each footprint.</td><td>LoD1.2, LoD1.3 and LoD2.2 models</td></tr>
+<tr><td>6. Surface mesh</td><td>Roof surface raster, footprints</td><td>A triangle mesh draped over the roof surface, with walls.</td><td>"Lidar surface mesh" models</td></tr>
+<tr><td>7. Roof-point repair</td><td>All points, Yale footprints</td><td>Roof returns the state did not class as building are added back; steps 3 to 6 are repeated on Yale's footprints.</td><td>The "Yale footprints" models</td></tr>
+<tr><td>8. Validation</td><td>All models, roof surface rasters</td><td>Each model's roof is rasterised and compared with the lidar roof surface.</td><td><a href="./sources.html">Error tables</a></td></tr>
+</tbody>
+</table>
+
+<h2>1. The data</h2>
+<p>The lidar is the <b>2023 Connecticut statewide survey</b>, flown leaf-off between 22 March and
+7 May 2023 to USGS quality level 1 (at least 8 pulses per m²; in this box the delivered cloud averages
+<span id="s-density"></span> points per m² after cleaning). It is distributed by
+<a href="https://cteco.uconn.edu/">CT ECO</a> (University of Connecticut and the state)
+as tiled, classified LAZ files, with a matching bare-earth elevation model (DEM) made by the same
+contractor. Tiles are found by querying the state's tile-index service for the study box, then
+downloaded from <code>cteco.uconn.edu/download/LAZ/2023/tiles/&lt;tile&gt;.zip</code>.</p>
+<p>The files are in Connecticut State Plane (EPSG:6434) with heights in NAVD88, both in US survey
+feet. Everything is converted once to UTM zone 18N (EPSG:6347) and metres, the working coordinate
+system of the whole experiment. Heights stay in NAVD88; no geoid change is made.</p>
+
+<h2>2. Cleaning and point classes</h2>
+<p>Each point carries a class assigned by the survey contractor. Points classed as noise (classes 7
+and 18) and points flagged "withheld" are dropped, as are points outside the study box. What is left:</p>
+<div id="t-classes"></div>
+<p>The pipeline never reclassifies points on its own judgment over the whole area. It relies on the
+contractor's <b>building</b> class for roofs and <b>ground</b> class for terrain, with one targeted
+exception described in <a href="#repair">step 7</a>.</p>
+
+<h2>3. Rasters</h2>
+<p>All rasters share one grid: 0.5 m cells in UTM, covering the study box plus a 30 m margin. With
+about 40 points per m², a cell holds roughly ten points.</p>
+<table>
+<thead><tr><th>Raster</th><th>Cell value</th><th>Used for</th></tr></thead>
+<tbody>
+<tr><td>Roof surface</td><td>Highest building-class point in the cell</td><td>Surface mesh; the reference for model errors</td></tr>
+<tr><td>Top surface</td><td>Highest first return of any class (trees included)</td><td>Context only</td></tr>
+<tr><td>Ground</td><td>The state's bare-earth DEM, resampled bilinearly and converted to metres</td><td>Base elevation of every building</td></tr>
+<tr><td>Point count</td><td>Number of building-class points in the cell</td><td>Coverage: where the lidar says there is roof</td></tr>
+</tbody>
+</table>
+<p>The maximum, not the mean, is used for the roof surface because a cell on a roof edge or a pitched
+roof contains points at several heights and the model surfaces are compared at their top.</p>
+
+<h2>4. Heights per footprint (LoD1)</h2>
+<p>For each footprint polygon:</p>
+<ul>
+<li><b>Ground level</b> is the 5th percentile of the DEM inside the footprint grown by 2 m. A low
+percentile puts the base at the downhill side, so no wall floats above a slope.</li>
+<li><b>Roof heights</b> are the 50th, 70th, 90th and 99th percentiles of the elevations of the
+building-class points inside the footprint, minus ground level. A footprint needs at least ten points
+to get statistics.</li>
+<li><b>Eave height</b> is estimated from the lowest building point; <b>coverage</b> is the share of the
+footprint's 0.5 m cells that contain at least one building point.</li>
+</ul>
+<p>The LoD1 block models extrude each footprint to the <b>70th-percentile height</b>. This is the
+convention of the Dutch <a href="https://docs.3dbag.nl/en/">3DBAG</a>: for a flat roof it is the roof
+itself, ignoring parapets and rooftop plant; for a pitched roof it lies between eave and ridge, which
+keeps the block's volume close to the real one. The 99th percentile is kept as "top" (towers, spires)
+and shown in the attribute panel.</p>
+
+<h2>5. Roof reconstruction (LoD1.2, 1.3, 2.2)</h2>
+<p>Roof shapes come from <a href="https://github.com/3DBAG/roofer">roofer</a>, the open-source
+reconstruction program behind the 3DBAG, run from its published container image (version
+1.1.0-beta.2, pinned by digest). It receives the footprints and a point cloud containing only ground
+and building points, already in UTM metres. For each footprint it detects planes in the roof points,
+intersects them into a roof partition inside the footprint, and writes three levels of detail:</p>
+<table>
+<thead><tr><th>Level</th><th>Shape</th></tr></thead>
+<tbody>
+<tr><td>LoD1.2</td><td>One flat block per footprint, at the 70th-percentile roof height.</td></tr>
+<tr><td>LoD1.3</td><td>The footprint split into parts wherever roof height jumps; each part a flat block.</td></tr>
+<tr><td>LoD2.2</td><td>Sloped roof planes, including dormers and other larger roof details.</td></tr>
+</tbody>
+</table>
+<p>roofer's output (CityJSON features) is converted to triangle meshes: roof and wall polygons are
+triangulated, the ground surface is dropped, and the base is set to roofer's own ground estimate.
+Every mesh keeps the footprint's ID so the source attributes stay attached. roofer also reports, per
+building, the root-mean-square distance between its model and the points; for Yale's footprints the
+median is 2.1 m for LoD1.2, 1.4 m for LoD1.3 and 0.7 m for LoD2.2.</p>
+<p>All 3,668 state footprints and all 469 Yale footprints came back with a model. One state polygon,
+the merged block of the medical campus, was too complex and fell back to a simple block.</p>
+
+<h2>6. Lidar surface mesh</h2>
+<p>The surface mesh is the lidar with the least interpretation. Inside each footprint the roof-surface
+raster is gap-filled from the nearest cell, smoothed with a 3 × 3 median filter (removes single-cell
+spikes such as antennas), and sampled on a 1 m grid plus points along the outline. Those samples are
+triangulated; outline vertices take the roof height found 0.6 m inside the edge, and vertical walls
+drop from there to ground level. It is built only for Yale buildings because it is heavy: about
+1.2 to 1.3 million triangles for a few hundred buildings.</p>
+
+<h2 id="repair">7. Repairing roofs the classification missed</h2>
+<p>The contractor's building class is not complete. Where a roof is curved, glazed, planted, or has
+trees hanging over it, some of its returns are classed as vegetation or left unclassified. The
+state's footprints were traced from the building class, so they inherit the gaps, and so does any
+model built from building-class points alone.</p>
+<figure><img src="./figures/lidar_kroon.png" alt="Kroon Hall: lidar points by class, the building-class roof surface with the state footprint, the repaired roof surface with Yale's footprint, and a cross-section">
+<figcaption>Kroon Hall. Panel 1: the south half of the curved roof (solar panels) is classed as
+vegetation. Panel 2: the building-class surface and the state footprint traced from it cover only
+the north part. Panel 3: after the repair, with Yale's footprint. Panel 4: a cross-section; the green
+arc on the left of the ridge is roof, the green clouds either side are real trees. Heights are above the
+lowest ground near the building. Inside Yale's footprint, 13,463 roof-height points are classed as
+building, 7,138 as high vegetation and 849 as unclassified.</figcaption></figure>
+<p>For the models on Yale's footprints the pipeline therefore adds points back. A point is treated as
+roof if it meets all of these:</p>
+<ul>
+<li>it lies inside one of Yale's footprint polygons;</li>
+<li>its class is unclassified or vegetation (1, 3, 4 or 5);</li>
+<li>its laser pulse produced only one return;</li>
+<li>it is at least 2.5 m above the ground DEM.</li>
+</ul>
+<p>The single-return test is what separates roof from tree. A pulse that hits a canopy usually
+returns several echoes, from leaves and branches and the ground beneath; a pulse that hits a solid
+roof returns one. The height test keeps out cars, shrubs and people. The footprint test limits the
+rule to places an independent source says are building.</p>
+<p>This adds 2,069,178 points. Yale footprints with enough points for statistics rise from 423 to 441
+of 469, and those at least 90% covered rise from 343 to 391. Besides Kroon Hall, the buildings that gain include
+parking structures (Air Rights Garage, Pierson-Sage Garage), bridges between buildings, and towers
+whose upper stages were unclassified: Harkness Tower's top goes from 30 m to 60 m. Steps 3 to 6 are then
+repeated with this point set and Yale's footprints to make the five "Yale footprints" models.</p>
+<p>The state-footprint models are left on the original building class, so the two families show the
+difference.</p>
+
+<h2>8. Validation</h2>
+<p>Each model's triangles are rasterised from above on the same 0.5 m grid, keeping the highest
+surface per cell, and subtracted from the lidar roof surface. Errors are summarised per building as
+the mean absolute height difference over its cells, then as the median and 90th percentile across
+buildings (so one very large polygon cannot dominate) and as an area-weighted mean. The headline
+comparison is made inside Yale's footprints against the repaired roof surface. Results are on the
+<a href="./sources.html">sources and models page</a>.</p>
+
+<h2>Limits</h2>
+<ul>
+<li><b>The reference is not independent of the lidar models.</b> LoD1, roofer and mesh models are
+built from the same points they are checked against. Their errors measure how much each
+simplification loses, not survey accuracy. For the other sources (Microsoft, Overture, OSM, USA
+Structures, New Haven) the comparison is independent.</li>
+<li><b>Airborne lidar sees roofs, not walls.</b> Walls are vertical drops from the roof edge;
+overhangs, arcades, recessed entrances and anything under a roof are absent.</li>
+<li><b>The repair can add non-roof points.</b> A dense tree crown over a roof, or rooftop equipment,
+can give single returns. A 99th-percentile "top" may then be a tree. It also cannot recover roofs
+outside Yale's footprints.</li>
+<li><b>Thin and small things are lost.</b> Spires, finials and antennas narrower than a cell or two
+are smoothed away by the median filter and are not fitted by roofer.</li>
+<li><b>Footprints fix the walls.</b> A footprint that is wrong or out of date gives a wrong model no
+matter how good the points are; a building finished after spring 2023 is not in the lidar at all.</li>
+<li><b>Ground is one level per building.</b> On sloping sites the base sits at the low side and
+buildings are drawn on flat ground in the viewers.</li>
+</ul>
+
+<h2>Point cloud in the viewer</h2>
+<p>The <a href="./giro3d.html">Giro3D page</a> can show lidar points next to the models. That layer is
+a subset: ground and building points within a 1 km square around central campus, every eighth point
+(3.0 million points, 22.5 MB), stored as a cloud-optimised point cloud (COPC) so the browser fetches
+only what is in view.</p>
+</main>
+<script type="module">
+import { load, table, n } from './src/report.js'
+const d = await load('lidar')
+document.getElementById('s-density').textContent = n(d.points_per_m2)
+table('t-classes', [
+  ['Class', (c) => c.code, 'num'], ['Meaning', (c) => c.name], ['Points', (c) => n(c.points), 'num'],
+  ['Share', (c) => (c.share < 0.001 ? '<0.1%' : `${(c.share * 100).toFixed(1)}%`), 'num'],
+], [...d.classes, { code: '', name: 'Total', points: d.points, share: 1 }])
+</script>
+</body>
+</html>

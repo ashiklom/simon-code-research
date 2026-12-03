@@ -24,7 +24,7 @@ function i3sIndex(rootDir) {
   }
 }
 
-const pages = ['index', 'cesium', 'deckgl', 'maplibre', 'three', 'arcgis', 'giro3d', 'sources', 'frameworks', 'formats']
+const pages = ['index', 'cesium', 'deckgl', 'maplibre', 'three', 'arcgis', 'giro3d', 'sources', 'lidar', 'frameworks', 'formats']
 
 // Relative base so the site works under /simon-code-research/yale-3d-buildings/
 export default defineConfig({

@@ -1,0 +1,62 @@
+{
+ "tiles": 20,
+ "points": 334936621,
+ "area_km2": 8.0,
+ "points_per_m2": 41.9,
+ "classes": [
+  {
+   "code": 1,
+   "name": "unclassified",
+   "points": 51035580,
+   "share": 0.1524
+  },
+  {
+   "code": 2,
+   "name": "ground",
+   "points": 147404157,
+   "share": 0.4401
+  },
+  {
+   "code": 3,
+   "name": "low vegetation",
+   "points": 7916880,
+   "share": 0.0236
+  },
+  {
+   "code": 4,
+   "name": "medium vegetation",
+   "points": 32040984,
+   "share": 0.0957
+  },
+  {
+   "code": 5,
+   "name": "high vegetation",
+   "points": 36274849,
+   "share": 0.1083
+  },
+  {
+   "code": 6,
+   "name": "building",
+   "points": 58436162,
+   "share": 0.1745
+  },
+  {
+   "code": 9,
+   "name": "water",
+   "points": 10702,
+   "share": 0.0
+  },
+  {
+   "code": 17,
+   "name": "bridge deck",
+   "points": 1814468,
+   "share": 0.0054
+  },
+  {
+   "code": 20,
+   "name": "ignored ground",
+   "points": 2839,
+   "share": 0.0
+  }
+ ]
+}
