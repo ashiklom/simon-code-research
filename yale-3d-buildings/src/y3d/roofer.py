@@ -61,7 +61,9 @@ def convert():
     files = sorted((R / "out").glob("*.city.jsonl"))
     ct = gpd.read_parquet(WORK / "footprints" / "buildings.parquet")
     st = pd.read_parquet(WORK / "lidar" / "stats_ct.parquet")
-    base = ct[["sid", "bldg_id", "name", "area_m2", "geometry"]].merge(st, on="sid", how="left")
+    src = gpd.read_parquet(WORK / "footprints" / "ct.parquet")  # the state layer's own columns, kept as src_*
+    base = ct[["sid", "bldg_id", "name", "area_m2", "geometry"]].merge(st, on="sid", how="left").merge(
+        src[["sid"] + [c for c in src.columns if c.startswith("src_")]], on="sid", how="left")
     base["cx"], base["cy"] = _local_centroids(base)
     base = base.set_index("bldg_id")
     lods = {"1.2": "ct-lod12", "1.3": "ct-lod13", "2.2": "ct-lod22"}

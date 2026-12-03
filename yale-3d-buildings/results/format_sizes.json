@@ -353,44 +353,44 @@
  },
  "ct-lod12": {
   "tiles3d": {
-   "seconds": 0.16,
+   "seconds": 0.18,
    "files": 26,
    "bytes": 10640829,
    "gzip_bytes": 2780756
   },
   "b3dm": {
-   "seconds": 0.16,
+   "seconds": 0.15,
    "files": 26,
    "bytes": 10619566,
    "gzip_bytes": 2779161
   },
   "glb": {
-   "seconds": 0.12,
+   "seconds": 0.15,
    "files": 1,
    "bytes": 11807940,
    "gzip_bytes": 2571089
   },
   "features_json": {
    "files": 1,
-   "bytes": 1469187,
-   "gzip_bytes": 445430
+   "bytes": 1915527,
+   "gzip_bytes": 508466
   },
   "geojson": {
-   "seconds": 0.38,
+   "seconds": 0.43,
    "files": 1,
    "bytes": 2072892,
    "gzip_bytes": 499789
   },
   "i3s": {
-   "seconds": 2.37,
+   "seconds": 3.48,
    "files": 178,
    "bytes": 17458938,
-   "gzip_bytes": 3143473,
+   "gzip_bytes": 3143478,
    "slpk_bytes": 17727897,
    "geoid_shift_m": 30.576
   },
   "pmtiles": {
-   "seconds": 0.38,
+   "seconds": 0.56,
    "files": 1,
    "bytes": 1318920,
    "gzip_bytes": 1314390
@@ -398,13 +398,13 @@
  },
  "ct-lod13": {
   "tiles3d": {
-   "seconds": 0.22,
+   "seconds": 0.23,
    "files": 26,
    "bytes": 14849056,
    "gzip_bytes": 3820212
   },
   "b3dm": {
-   "seconds": 0.21,
+   "seconds": 0.22,
    "files": 26,
    "bytes": 14827781,
    "gzip_bytes": 3825006
@@ -417,25 +417,25 @@
   },
   "features_json": {
    "files": 1,
-   "bytes": 1469442,
-   "gzip_bytes": 445674
+   "bytes": 1915782,
+   "gzip_bytes": 508706
   },
   "geojson": {
-   "seconds": 0.4,
+   "seconds": 0.45,
    "files": 1,
    "bytes": 2072892,
    "gzip_bytes": 499789
   },
   "i3s": {
-   "seconds": 2.82,
+   "seconds": 3.04,
    "files": 178,
    "bytes": 25481347,
-   "gzip_bytes": 4387503,
+   "gzip_bytes": 4387512,
    "slpk_bytes": 25750051,
    "geoid_shift_m": 30.576
   },
   "pmtiles": {
-   "seconds": 0.37,
+   "seconds": 0.46,
    "files": 1,
    "bytes": 1318920,
    "gzip_bytes": 1314390
@@ -443,44 +443,44 @@
  },
  "ct-lod22": {
   "tiles3d": {
-   "seconds": 0.47,
+   "seconds": 0.4,
    "files": 26,
    "bytes": 28873792,
    "gzip_bytes": 9418942
   },
   "b3dm": {
-   "seconds": 0.38,
+   "seconds": 0.37,
    "files": 26,
    "bytes": 28852929,
    "gzip_bytes": 9419615
   },
   "glb": {
-   "seconds": 0.39,
+   "seconds": 0.4,
    "files": 1,
    "bytes": 31452836,
    "gzip_bytes": 9256112
   },
   "features_json": {
    "files": 1,
-   "bytes": 1580808,
-   "gzip_bytes": 449976
+   "bytes": 2027148,
+   "gzip_bytes": 511836
   },
   "geojson": {
-   "seconds": 0.31,
+   "seconds": 0.38,
    "files": 1,
    "bytes": 2073407,
    "gzip_bytes": 499865
   },
   "i3s": {
-   "seconds": 4.35,
+   "seconds": 4.84,
    "files": 178,
    "bytes": 48778420,
-   "gzip_bytes": 10682538,
+   "gzip_bytes": 10682542,
    "slpk_bytes": 49046976,
    "geoid_shift_m": 30.576
   },
   "pmtiles": {
-   "seconds": 0.4,
+   "seconds": 0.42,
    "files": 1,
    "bytes": 1320902,
    "gzip_bytes": 1316573

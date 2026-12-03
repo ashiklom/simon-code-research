@@ -1,3 +1,82 @@
 [tools]
 pixi = "0.84.2"
 node = "22"
+
+[tasks.download]
+description = "Fetch every footprint source and the 2023 lidar/DEM tiles for the campus box into data/raw/ (about 7 GB)"
+run = "pixi run python -W ignore -m y3d.download"
+
+[tasks.footprints]
+description = "Normalise every source and build the canonical building table (state footprints + Yale/OSM/USA joins)"
+run = "pixi run python -W ignore -m y3d.footprints"
+
+[tasks.lidar]
+description = "Lidar rasters and per-footprint height statistics"
+run = "pixi run python -W ignore -m y3d.lidar"
+
+[tasks.roofer]
+description = "LoD1.2/1.3/2.2 roof reconstruction with 3DBAG roofer (needs a running Docker daemon; about 15 min)"
+run = "pixi run python -W ignore -m y3d.roofer run"
+
+[tasks.models]
+description = "Build the extruded, New Haven and lidar-surface meshes"
+run = "pixi run python -W ignore -m y3d.models"
+
+[tasks.tools]
+description = "Install the Node tools used for format conversion (I3S converter and its geoid grid, gltfpack, gltf-pipeline)"
+dir = "tools"
+run = ["npm ci", "npx tile-converter --install-dependencies"]
+
+[tasks.export]
+description = "Write every model to every format under site/public/data/ (also merges yale_attributes.csv)"
+depends = ["tools"]
+run = [
+  "pixi run python -W ignore -m y3d.export",
+  "pixi run python -W ignore -m y3d.lidar copc",
+  "pixi run python -W ignore -m y3d.formats_extra",
+]
+
+[tasks.analysis]
+description = "Quantitative comparison -> results/*.json and figures/*.png"
+run = "pixi run python -W ignore -m y3d.analysis"
+
+[tasks.test]
+description = "Unit tests plus ID-stability and attribute round-trip checks on the built outputs"
+run = "pixi run python -W ignore -m pytest -q tests"
+
+[tasks.site-data]
+description = "Unpack site-data.tar.gz (the release asset) into site/public/data/ if it is present"
+run = "if [ -f site-data.tar.gz ]; then mkdir -p site/public && tar -xzf site-data.tar.gz -C site/public; fi"
+
+[tasks.pack]
+description = "Pack site/public/data/ into site-data.tar.gz for the release"
+run = "tar -czf site-data.tar.gz -C site/public data && ls -l site-data.tar.gz"
+
+[tasks.site]
+description = "Build the static site into _site/ (no analysis is re-run)"
+depends = ["site-data"]
+dir = "site"
+run = ["npm ci", "npx vite build"]
+
+[tasks.dev]
+description = "Vite dev server for the site"
+dir = "site"
+run = "npx vite"
+
+[tasks.bench]
+description = "Framework benchmark on the built site (headless Chromium, software GL) -> results/bench.json; needs Playwright installed globally"
+dir = "site"
+run = """
+Y3D_PREVIEW=1 npx vite preview --port 4173 --strictPort &
+P=$!
+until curl -sf -o /dev/null http://localhost:4173/index.html; do sleep 1; done
+node tests/bench.mjs; node tests/bundles.mjs
+kill $P
+"""
+
+[tasks.all]
+description = "Everything from downloads to the built site"
+run = [
+  "mise run download", "mise run footprints", "mise run lidar", "mise run roofer", "mise run models",
+  "mise run export", "mise run analysis", "mise run test", "mise run site",
+]

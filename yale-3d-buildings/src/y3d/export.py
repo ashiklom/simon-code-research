@@ -92,10 +92,16 @@ def table_for(feats, rows):
     return t
 
 
+B3DM_ON_SITE = ("ct-lod1", "ct-lod22", "nh3d")
+OFFSITE = WORK / "formats"
+
+
 def export_tiles(model, V, N, FID, F, feats):
     out = {}
     for fmt in ("tiles3d", "b3dm"):
-        d = SITE_DATA / fmt / model
+        # every model is written and measured in both versions, but only a few b3dm copies are
+        # published: the geometry is byte-for-byte the same as in the 1.1 tiles
+        d = (SITE_DATA if fmt == "tiles3d" or model in B3DM_ON_SITE else OFFSITE) / fmt / model
         shutil.rmtree(d, ignore_errors=True)
         d.mkdir(parents=True)
         t0 = time.time()
@@ -208,7 +214,7 @@ def export_model(model):
     sizes = export_tiles(model, V, N, FID, F, feats)
     # single GLB
     t0 = time.time()
-    p = SITE_DATA / "glb" / f"{model}.glb"
+    p = OFFSITE / "glb" / f"{model}.glb"  # measured, not published: no viewer page loads it
     p.parent.mkdir(parents=True, exist_ok=True)
     idx = None if (len(F) * 3 == len(V) and (F.ravel() == np.arange(len(V))).all()) else F
     p.write_bytes(gltf.build_glb(V, N, FID, table_for(feats, np.arange(len(feats))), F=idx))
@@ -243,7 +249,7 @@ def export_model(model):
     has_i3s = model != "ct-dsm"  # unindexed I3S geometry for the 1.3M-triangle mesh would be >100 MB
     if has_i3s:
         sizes["i3s"] = export_i3s(model)
-    info = {"id": model, "i3s": has_i3s, "title": MODELS[model], "color": COLORS[model], "features": int(len(feats)),
+    info = {"id": model, "i3s": has_i3s, "b3dm": model in B3DM_ON_SITE, "title": MODELS[model], "color": COLORS[model], "features": int(len(feats)),
             "triangles": int(len(F)), "vertices": int(len(V)),
             "with_height": int((~feats["height_missing"]).sum()),
             "extrudable": model not in ("ct-lod12", "ct-lod13", "ct-lod22", "ct-dsm")}
