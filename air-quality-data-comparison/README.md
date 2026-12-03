@@ -450,12 +450,12 @@ To read the stores without credentials, use the CloudFront URL instead:
 
 ## Publishing the site data
 
-The site's data (`mise run sitedata` → `site/public/data`, 1.93 GB in 2,182 files) is
+The site's data (`mise run sitedata` → `site/public/data`, 2.33 GB in 2,182 files) is
 not committed here. It lives in the public S3 bucket `ycgs-use1-public` under
 `simon-code-research/air-quality-data-comparison/site-data/<version>/` and is served through CloudFront.
 
 - **How the site reads it.** The browser fetches the files from CloudFront at the version pinned
-  in `site/.env.production` (`VITE_DATA_BASE`), currently `v20261127-ae8cdbad`. The version is a date plus a
+  in `site/.env.production` (`VITE_DATA_BASE`), currently `v20261203-e2b4c6b9`. The version is a date plus a
   hash of the file contents, and objects under it are immutable (`Cache-Control: immutable`), so
   the site and its data always match. Each site's Parquet file is fetched whole (median about 0.9 MB): CloudFront intermittently omits the CORS header on byte-range (206) responses.
   CI only builds the JavaScript bundle.
