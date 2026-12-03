@@ -70,7 +70,7 @@ run = """
 set -e
 rm -rf data/work/s3-site-data && mkdir -p data/work/s3-site-data
 for d in site/public/data/*; do [ "$(basename "$d")" = i3s ] || cp -al "$d" data/work/s3-site-data/; done
-uv run ../_helpers/publish_s3.py site yale-3d-buildings data/work/s3-site-data
+uv run ../_helpers/publish_s3.py site yale-3d-buildings data/work/s3-site-data --gzip '*.glb' '*.b3dm' '*.geojson' '*.json'
 """
 
 [tasks.site]

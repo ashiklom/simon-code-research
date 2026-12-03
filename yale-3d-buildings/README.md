@@ -99,8 +99,11 @@ published in two places:
 - **S3 / CloudFront** for everything except I3S (331 MB, 515 files: 3D Tiles 1.1 and 1.0, GeoJSON, PMTiles,
   feature tables, `attributes.json`, `manifest.json`, the COPC lidar subset), under
   `s3://ycgs-use1-public/simon-code-research/yale-3d-buildings/site-data/<version>/`. The version is a date plus
-  a content hash (currently `v20261203-42296cbc`) and is pinned in `site/.env.production` as `VITE_DATA_BASE`,
-  which production builds read. Update with `mise run publish-site-data`, which uploads a new version and
+  a content hash (currently `v20261203-149be9e8`) and is pinned in `site/.env.production` as `VITE_DATA_BASE`,
+  which production builds read. GLB, B3DM, GeoJSON and JSON files are stored gzip-compressed with
+  `Content-Encoding: gzip` (140 MB stored): CloudFront does not compress those types itself, and without it the
+  viewers download about three times as much as they did from GitHub Pages, which gzips them. PMTiles and COPC
+  are left as they are because they are read by byte range. Update with `mise run publish-site-data`, which uploads a new version and
   rewrites that file.
 - **Assets repo** for the I3S copies (`i3s.tar.gz`, 51 MB; 265 MB and 2,268 files unpacked), under
   [`yale-3d-buildings/`](https://github.com/ashiklom/simon-code-research-assets/tree/99cc75d6fc48f81be29c8437d9ee85ddcb701842/yale-3d-buildings)
