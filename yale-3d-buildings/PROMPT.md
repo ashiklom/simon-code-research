@@ -63,3 +63,15 @@ plan recorded in [PLAN.md](PLAN.md), which was approved.
 
 1. Site data: Release asset (Recommended)
 2. Merge: Yes, push main
+
+## Claude: question (AskUserQuestion, after the release was refused)
+
+**Site data — GitHub refused the release for yale-3d-buildings: "Creating, editing, or deleting releases is not permitted for this session type." Nothing was uploaded and main is untouched. How should the 136 MB site-data.tar.gz be published instead?**
+
+- **Assets repo, as tarball (Recommended)**: Push site-data.tar.gz to ashiklom/simon-code-research-assets under yale-3d-buildings/, split into two parts of 68 MB (GitHub's limit is 100 MB per file). The site build downloads them from a pinned commit and unpacks them, so everything, including I3S, works exactly as tested. Then merge to main.
+- **I'll create the release**: I leave everything on the branch with publish.toml expecting the release asset. You run `mise run all` (or get the tarball another way), create the release yourself and merge. I do not push main.
+- **Leave unpublished**: Keep the work on branch ccr-f67adbd7-r0f083 only; decide later.
+
+## Answer
+
+Site data: Assets repo, as tarball (Recommended)
