@@ -127,12 +127,13 @@ _n: sites scored (largest over the columns; 106 sites with pm25 in total); ¹ us
 
 | Product | n | r vs others | NMB vs others |
 |---|---|---|---|
-| GHAP ¹ | 89 | 0.88 | -12% |
-| ACAG V6 ¹ | 89 | 0.51 | +11% |
-| MERRA-2 CNN ¹ | 89 | 0.62 | -33% |
-| GEOS-CF v1 | 89 | 0.79 | +18% |
-| MERRA-2 | 89 | 0.79 | +33% |
-| MERRA-2 GMI | 89 | 0.74 | +17% |
+| GHAP ¹ | 89 | 0.86 | -13% |
+| ACAG V6 ¹ | 89 | 0.53 | +11% |
+| MERRA-2 CNN ¹ | 89 | 0.56 | -33% |
+| GEOS-CF v1 | 89 | 0.78 | +20% |
+| CAMS EAC4 | 89 | 0.68 | +36% |
+| MERRA-2 | 89 | 0.79 | +28% |
+| MERRA-2 GMI | 89 | 0.73 | +14% |
 
 _n: sites scored (largest over the columns; 89 sites with pm25 in total); ¹ uses surface monitors (see Dependence)._
 

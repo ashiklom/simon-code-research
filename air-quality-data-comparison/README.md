@@ -29,7 +29,7 @@ Unless stated otherwise, numbers are medians across sites. They use daily values
 interpolation and the common window 2018–2023. The full tables, including the recent window,
 Tier 3 and components, are in [`results/key_tables.md`](results/key_tables.md). The other
 summaries are in `results/summary_by_{tier,region,network,setting}.csv`, and
-`data/results/metrics_all.parquet` (344,349 rows) has every site.
+`data/results/metrics_all.parquet` (439,918 rows) has every site.
 
 ![Median daily r and normalized mean bias at US reference monitors](results/figures/heatmap_tier1_common.png)
 
@@ -147,10 +147,13 @@ The CAMS forecast starts in 2025-08, after the common window. Over the recent wi
 
   ![Tier 4 remote points](results/figures/heatmap_tier4_common.png)
 
-  - GEOS-CF v1 and MERRA-2 follow the ensemble's month-to-month variation best (r 0.79),
-    then GMI (0.74).
-  - The ML/satellite products diverge most. GHAP is 12 % below the others and ACAG 11 %
-    above, with the weakest agreement (r 0.51). MERRA-2 CNN is 33 % below (r 0.62).
+  - MERRA-2 and GEOS-CF v1 follow the ensemble's month-to-month variation best (r 0.79
+    and 0.78), then GMI (0.73) and CAMS EAC4 (0.68).
+  - CAMS EAC4 is 36 % above the others, the highest of the models, as at the monitors.
+  - The ML/satellite products diverge most. GHAP is 13 % below the others and ACAG 11 %
+    above, with the weakest agreement (r 0.53). MERRA-2 CNN is 33 % below (r 0.56).
+  - Adding the two CAMS products to the ensemble (2026-12) moved the other products'
+    scores by at most 0.06 in r and 5 points in NMB.
   - Products agree on the timing of PM away from stations but disagree by ±10–35 % on its
     level.
 - **Bilinear vs nearest pixel barely matters.** Bilinear gives lower daily PM2.5 RMSE at
@@ -356,7 +359,7 @@ Individual steps:
 - `uv run aqc status` shows each product's sites and extracted end.
 - `uv run aqc update` fetches only the missing tail of every product.
 - `uv run aqc metrics --sites all --workers 6` writes `data/results/metrics_all.parquet`
-  (~344,000 rows; about 4 h against the S3 stores, bound by read latency rather than CPU).
+  (~440,000 rows; about 4 h against the S3 stores, bound by read latency rather than CPU).
 - `uv run aqc obs --networks aqs --vars pm25` re-ingests one AQS variable.
 - `uv run aqc cams-store --workers 1` builds or resumes the global CAMS EAC4 store. It sends
   one ADS request at a time, following ECMWF's request guidance, and reattaches to queued
