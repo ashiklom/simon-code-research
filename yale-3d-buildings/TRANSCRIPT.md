@@ -1406,3 +1406,61 @@ The other commit is restored (same content, new hash). Now updating the build ta
 Everything works from CloudFront on a clean build. Committing, then deploying to main as approved.
 
 - **Bash**: Restore local data, commit the publishing change and transcript, check main: `cd /home/user/simon-code-research/yale-3d-buildings && rm -rf site/public/data && mv data/work/public-data-backup site/public/data && rm -f i3s.tar.gz.part-* &…`
+- **Bash**: Build a linear history on top of main from the new commits: `git log --oneline e333765..HEAD && git checkout -q -b tmp-linear origin/main && git cherry-pick e333765..ccr-f67adbd7-r0f083 >/dev/null 2>&1; git status -sb | …`
+- **Bash**: Push the linear history to main and sync the session branch: `git push origin tmp-linear:main 2>&1 | tail -1 && git checkout -q ccr-f67adbd7-r0f083 && git merge -q --no-edit tmp-linear 2>&1 | tail -1; git branch -q -D tmp…`
+- **Bash**: Wait for the Pages deploy and check its status: `sleep 270; cd /home/user/simon-code-research && gh api "repos/ashiklom/simon-code-research/actions/runs?per_page=2" --jq '.workflow_runs[] | [.head_sha[0:7],.s…`
+- **Bash**: Wait for the Pages deploy to finish and verify the live site: `until [ "$(gh api 'repos/ashiklom/simon-code-research/actions/runs?per_page=1' --jq '.workflow_runs[0].status')" = completed ]; do sleep 20; done; gh api "repo…`
+- **Bash**: Check two viewers on the live site: `cd /home/user/simon-code-research/yale-3d-buildings/site && S=/tmp/claude-0/-home-user-simon-code-research/08542c5d-f36f-50c8-bf11-c65238d349df/scratchpad && B…`
+- **Read**: `/tmp/claude-0/-home-user-simon-code-research/08542c5d-f36f-50c8-bf11-c65238d349df/scratchpad/live-cesium.png`
+
+The state's downloadable 3D buildings are now a 16th model, live in all six viewers: https://ashiklom.github.io/simon-code-research/yale-3d-buildings/
+
+**Did I consider it?** Only as the state's I3S scene service, which I had excluded as "not downloadable geometry with attributes". That was wrong; your link shows the geodatabase download. The sources page now says so and describes the product.
+
+**What the state 3D buildings are**
+- **Contents:** Block 3 is a 582 MB zipped Esri geodatabase; 3,690 buildings fall in the study box, each a bundle of flat roof, wall and floor polygons (749k triangles after triangulation).
+- **Attributes:** none, and no building ID. I matched each building to the state 2D footprint it overlaps most (3,672 of 3,690 match), so it inherits that footprint's ID, name and attributes.
+- **Accuracy:** across all buildings its median roof error against the lidar is 0.19 m, on par with the roofer LoD2.2 model I built (0.18 m). Inside Yale's footprints it is 0.56 m, against 0.37 m for roofer LoD2.2 on Yale's footprints, because it shares the state footprints' gaps; Kroon Hall's footprint is still a fragment (764 m²).
+- **Fix needed:** the wall polygons are wound inconsistently, so I re-orient wall faces outward.
+- **Cloud-friendly alternative:** I found none for analysis. The I3S service is fine for viewing but not for extracting geometry, so I used your link.
+
+**Other products on the 2023 flight page**
+- **Aerial imagery (added):** the 3-inch orthophotos from the same flight are now a "2023 aerial photo" basemap choice in every viewer, loaded live from CT ECO's tile service.
+- **Lidar on NOAA's S3 (noted, not switched):** cloud-optimised copies of the same point cloud exist; the pipeline still uses the CT ECO tiles.
+- **Not used:** the state's highest-surface raster (includes trees), intensity, contours and impervious surface.
+- **2026 flight:** flown, but imagery and lidar are "coming soon" and buildings "coming in 2027".
+
+**Publishing, as you chose**
+- Everything except I3S (331 MB, 515 files) is on S3 as version `v20261203-42296cbc`, and the viewers read it through CloudFront.
+- The assets repo now holds only `i3s.tar.gz` (51 MB), pinned at commit `99cc75d`.
+- `main` is pushed and the deploy succeeded.
+- I checked the Cesium and ArcGIS viewers on the live site with the new model, and all six locally.
+
+**One mistake to know about:** when I force-pushed the assets repo, it had one newer commit from another session (a README note for `air-quality-data-comparison` and `climate-product-compare`), and my push dropped it. I re-applied it immediately on top; the content is identical but its hash changed from `f5399ee` to `309ada7`.
+
+Not done: the framework benchmark was not re-run with the new model. The aerial tiles also log harmless 404s at far-out zoom levels where the state has no imagery.
+
+## User
+
+The layers are no longer loading (or at least, are loading _very_ slowly) on the deployed GH pages site. Investigate why and resolve
+
+## Claude
+
+- **Bash**: Record the prompt and measure CloudFront responses, compression and burst behaviour: `cat >> yale-3d-buildings/PROMPT.md <<'EOF' ## Follow-up 5 The layers are no longer loading (or at least, are loading _very_ slowly) on the deployed GH pages si…`
+- **Bash**: Check CORS headers on cached objects and preflight for range requests: `U=https://d3v5kb9d29awwb.cloudfront.net/simon-code-research/yale-3d-buildings/site-data/v20261203-42296cbc for f in pmtiles/ct-3d.pmtiles pmtiles/ct-lod1.pmtil…`
+- **Bash**: Load each live viewer in a browser and log data requests, statuses and failures: `cd /home/user/simon-code-research/yale-3d-buildings/site && S=/tmp/claude-0/-home-user-simon-code-research/08542c5d-f36f-50c8-bf11-c65238d349df/scratchpad && c…`
+
+Everything loads quickly from here, so I'm testing whether CloudFront's rate limiter (which CLAUDE.md warns about) kicks in under heavier use, as a real browsing session would cause.
+
+- **Bash**: Send about 420 requests in quick succession and count rate-limit responses: `cd /home/user/simon-code-research/yale-3d-buildings/site/public/data && U=https://d3v5kb9d29awwb.cloudfront.net/simon-code-research/yale-3d-buildings/site-data…`
+- **Bash**: Measure the aerial tile service under a burst like the Three.js basemap makes: `A=https://cteco.uconn.edu/ctraster/rest/services/images/Ortho_2023_tiled/ImageServer/tile; date +%T; for x in $(seq 38975 38990); do for y in $(seq 48985 48997…`
+- **Bash**: Sweep heavier models and formats on the live site: `cd /home/user/simon-code-research/yale-3d-buildings/site && S=/tmp/claude-0/-home-user-simon-code-research/08542c5d-f36f-50c8-bf11-c65238d349df/scratchpad && f…`
+- **Bash**: Compare raw and gzip sizes of tiles and check what GitHub Pages compresses: `cd /home/user/simon-code-research/yale-3d-buildings/site/public/data && for m in ct-lod1 ct-lod22 ct-3d yale-dsm; do raw=$(cat tiles3d/$m/*.glb | wc -c); gz=$(…`
+- **Bash**: Check whether GitHub Pages gzips GLB files and CloudFront does not: `curl -s -o /dev/null -H "Accept-Encoding: gzip, br" -w "%{http_code} %{size_download} enc=%header{content-encoding} type=%header{content-type} server=%header{s…`
+- **Bash**: Add a gzip-at-rest option to the S3 publishing helper and dry-run it: `cd /home/user/simon-code-research && python3 - <<'EOF' p='_helpers/publish_s3.py'; s=open(p).read() def sub(a,b): global s assert a in s, a[:50]; s=s.replace(a…`
+- **Bash**: Upload the gzip-encoded version and verify headers through CloudFront: `uv run _helpers/publish_s3.py site yale-3d-buildings yale-3d-buildings/data/work/s3-site-data --gzip '*.glb' '*.b3dm' '*.geojson' '*.json' 2>&1 | tail -2; U=$(…`
+
+The gzip-encoded version is up (345 MB → 140 MB transferred in total). Rebuilding, testing in a browser, then deploying the fix.
+
+- **Bash**: Pin the new version, do a clean build and test the viewers against it: `cd /home/user/simon-code-research/yale-3d-buildings && sed -i "s|uv run ../_helpers/publish_s3.py site yale-3d-buildings data/work/s3-site-data|uv run ../_help…`
+- **Bash**: Commit the helper change, the fix and the transcript; compare with main: `pkill -f "http.server 4199"; cd /home/user/simon-code-research && grep -c -- "--gzip" yale-3d-buildings/mise.toml && C=' Co-Authored-By: Claude Fable 5.2 <nore…`
