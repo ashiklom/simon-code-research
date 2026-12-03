@@ -28,6 +28,7 @@ MODELS = {
     "ct-lod13": "CT footprints, roofer LoD1.3",
     "ct-lod22": "CT footprints, roofer LoD2.2",
     "ct-dsm": "CT footprints + lidar surface mesh (Yale buildings)",
+    "ct-3d": "CT GIS Office 3D buildings (state product)",
     "yale-lod1": "Yale footprints + lidar height (LoD1)",
     "yale-lod12": "Yale footprints, roofer LoD1.2",
     "yale-lod13": "Yale footprints, roofer LoD1.3",
@@ -226,7 +227,7 @@ def dsm_mesh(ct, step=1.0, key="ct"):
 
 def main(args):
     ct = gpd.read_parquet(FP / "buildings.parquet")
-    todo = args or ["ct-lod1", "yale-lod1", "ms", "overture", "osm", "usa", "nh3d", "ct-dsm", "yale-dsm"]
+    todo = args or ["ct-lod1", "yale-lod1", "ms", "overture", "osm", "usa", "nh3d", "ct-dsm", "yale-dsm", "ct-3d"]
     for m in todo:
         if m == "ct-lod1":
             extruded("ct-lod1", "ct", ct)
@@ -240,6 +241,9 @@ def main(args):
             dsm_mesh(ct)
         elif m == "yale-dsm":
             dsm_mesh(ct, key="yale")
+        elif m == "ct-3d":
+            from . import ct3d
+            ct3d.model(ct)
 
 
 if __name__ == "__main__":

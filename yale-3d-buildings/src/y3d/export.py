@@ -31,11 +31,11 @@ FP = WORK / "footprints"
 CELL = 600.0  # tile size in metres
 CORE = ["fid", "bldg_id", "name", "height_m"]  # embedded natively in every format
 COLORS = {"ct-lod1": "#4c78a8", "ct-lod12": "#72b7b2", "ct-lod13": "#54a24b", "ct-lod22": "#e45756",
-          "ct-dsm": "#b279a2", "yale-lod1": "#00356b", "yale-lod12": "#286dc0", "yale-lod13": "#2f9e8f",
+          "ct-dsm": "#b279a2", "ct-3d": "#e8739a", "yale-lod1": "#00356b", "yale-lod12": "#286dc0", "yale-lod13": "#2f9e8f",
           "yale-lod22": "#c2410c", "yale-dsm": "#7e3f98", "nh3d": "#f58518", "ms": "#eeca3b",
           "overture": "#9d755d", "osm": "#7fb069", "usa": "#bab0ac"}
 # which source footprints + height column draw each model in 2.5D renderers
-FOOT = {"ct-lod1": "ct", "ct-lod12": "ct", "ct-lod13": "ct", "ct-lod22": "ct", "ct-dsm": "ct",
+FOOT = {"ct-lod1": "ct", "ct-lod12": "ct", "ct-lod13": "ct", "ct-lod22": "ct", "ct-dsm": "ct", "ct-3d": "ct3d",
         "yale-lod1": "yale", "yale-lod12": "yale", "yale-lod13": "yale", "yale-lod22": "yale", "yale-dsm": "yale", "nh3d": "nh3d", "ms": "ms", "overture": "overture", "osm": "osm", "usa": "usa"}
 
 

@@ -62,6 +62,11 @@ def test_model_features_keep_ids_and_source_attributes(model):
     src = gpd.read_parquet(FP / f"{key}.parquet")
     cols = [c for c in src.columns if c.startswith("src_")]
     assert cols and set(cols) <= set(f.columns)
+    if model == "ct-3d":
+        # the state 3D delivery has no attributes or ids of its own: each building carries the
+        # columns of the state footprint it is matched to
+        f = f[f.bldg_id.notna()].drop(columns="sid").rename(columns={"bldg_id": "sid"})
+        assert len(f) > 3600
     m = f.merge(src[["sid"] + cols], on="sid", suffixes=("", "_orig"))
     assert len(m) == len(f)
     for c in cols:

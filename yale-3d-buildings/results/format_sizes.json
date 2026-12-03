@@ -657,5 +657,50 @@
    "bytes": 208037,
    "gzip_bytes": 207886
   }
+ },
+ "ct-3d": {
+  "tiles3d": {
+   "seconds": 0.51,
+   "files": 26,
+   "bytes": 38620242,
+   "gzip_bytes": 12279203
+  },
+  "b3dm": {
+   "seconds": 0.45,
+   "files": 26,
+   "bytes": 38599455,
+   "gzip_bytes": 12281931
+  },
+  "glb": {
+   "seconds": 0.38,
+   "files": 1,
+   "bytes": 41358960,
+   "gzip_bytes": 12025587
+  },
+  "features_json": {
+   "files": 1,
+   "bytes": 1250943,
+   "gzip_bytes": 312457
+  },
+  "geojson": {
+   "seconds": 1.14,
+   "files": 1,
+   "bytes": 6760159,
+   "gzip_bytes": 1096090
+  },
+  "pmtiles": {
+   "seconds": 0.65,
+   "files": 1,
+   "bytes": 1323345,
+   "gzip_bytes": 1309724
+  },
+  "i3s": {
+   "seconds": 5.36,
+   "files": 178,
+   "bytes": 63203654,
+   "gzip_bytes": 14145462,
+   "slpk_bytes": 63472202,
+   "geoid_shift_m": 30.576
+  }
  }
 }
