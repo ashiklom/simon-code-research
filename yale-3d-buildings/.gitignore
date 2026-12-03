@@ -1,0 +1,9 @@
+.pixi/
+data/
+_site/
+site/node_modules/
+site/public/data/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+tools/node_modules/

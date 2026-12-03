@@ -1,0 +1,250 @@
+{
+ "ct-lod1": {
+  "tiles3d": {
+   "seconds": 0.29,
+   "files": 26,
+   "bytes": 11606741,
+   "gzip_bytes": 1998463
+  },
+  "b3dm": {
+   "seconds": 0.18,
+   "files": 26,
+   "bytes": 11585442,
+   "gzip_bytes": 1991608
+  },
+  "glb": {
+   "seconds": 0.18,
+   "files": 1,
+   "bytes": 11553664,
+   "gzip_bytes": 1877179
+  },
+  "features_json": {
+   "files": 1,
+   "bytes": 1244282,
+   "gzip_bytes": 302608
+  },
+  "geojson": {
+   "seconds": 0.62,
+   "files": 1,
+   "bytes": 2072815,
+   "gzip_bytes": 497122
+  }
+ },
+ "ct-dsm": {
+  "tiles3d": {
+   "seconds": 0.59,
+   "files": 17,
+   "bytes": 42030187,
+   "gzip_bytes": 18494064
+  },
+  "b3dm": {
+   "seconds": 0.6,
+   "files": 17,
+   "bytes": 42016511,
+   "gzip_bytes": 18491312
+  },
+  "glb": {
+   "seconds": 0.5,
+   "files": 1,
+   "bytes": 43552364,
+   "gzip_bytes": 18426631
+  },
+  "features_json": {
+   "files": 1,
+   "bytes": 95530,
+   "gzip_bytes": 26205
+  },
+  "geojson": {
+   "seconds": 0.07,
+   "files": 1,
+   "bytes": 320070,
+   "gzip_bytes": 83916
+  }
+ },
+ "yale-lod1": {
+  "tiles3d": {
+   "seconds": 0.07,
+   "files": 18,
+   "bytes": 2357001,
+   "gzip_bytes": 413739
+  },
+  "b3dm": {
+   "seconds": 0.07,
+   "files": 18,
+   "bytes": 2342422,
+   "gzip_bytes": 408705
+  },
+  "glb": {
+   "seconds": 0.02,
+   "files": 1,
+   "bytes": 2321660,
+   "gzip_bytes": 378563
+  },
+  "features_json": {
+   "files": 1,
+   "bytes": 193311,
+   "gzip_bytes": 54911
+  },
+  "geojson": {
+   "seconds": 0.14,
+   "files": 1,
+   "bytes": 358369,
+   "gzip_bytes": 84908
+  }
+ },
+ "nh3d": {
+  "tiles3d": {
+   "seconds": 0.23,
+   "files": 26,
+   "bytes": 18037371,
+   "gzip_bytes": 3214434
+  },
+  "b3dm": {
+   "seconds": 0.21,
+   "files": 26,
+   "bytes": 18022316,
+   "gzip_bytes": 3204572
+  },
+  "glb": {
+   "seconds": 0.1,
+   "files": 1,
+   "bytes": 17983868,
+   "gzip_bytes": 3075927
+  },
+  "features_json": {
+   "files": 1,
+   "bytes": 1425662,
+   "gzip_bytes": 484348
+  },
+  "geojson": {
+   "seconds": 0.57,
+   "files": 1,
+   "bytes": 2904062,
+   "gzip_bytes": 610303
+  }
+ },
+ "ms": {
+  "tiles3d": {
+   "seconds": 0.09,
+   "files": 26,
+   "bytes": 5228868,
+   "gzip_bytes": 1016393
+  },
+  "b3dm": {
+   "seconds": 0.08,
+   "files": 26,
+   "bytes": 5210153,
+   "gzip_bytes": 1010199
+  },
+  "glb": {
+   "seconds": 0.04,
+   "files": 1,
+   "bytes": 5175564,
+   "gzip_bytes": 940611
+  },
+  "features_json": {
+   "files": 1,
+   "bytes": 694649,
+   "gzip_bytes": 267661
+  },
+  "geojson": {
+   "seconds": 0.3,
+   "files": 1,
+   "bytes": 1398320,
+   "gzip_bytes": 318587
+  }
+ },
+ "overture": {
+  "tiles3d": {
+   "seconds": 0.14,
+   "files": 26,
+   "bytes": 10101308,
+   "gzip_bytes": 1815847
+  },
+  "b3dm": {
+   "seconds": 0.13,
+   "files": 26,
+   "bytes": 10081197,
+   "gzip_bytes": 1803905
+  },
+  "glb": {
+   "seconds": 0.06,
+   "files": 1,
+   "bytes": 10048504,
+   "gzip_bytes": 1700716
+  },
+  "features_json": {
+   "files": 1,
+   "bytes": 1556324,
+   "gzip_bytes": 437733
+  },
+  "geojson": {
+   "seconds": 0.41,
+   "files": 1,
+   "bytes": 2147038,
+   "gzip_bytes": 448550
+  }
+ },
+ "osm": {
+  "tiles3d": {
+   "seconds": 0.14,
+   "files": 26,
+   "bytes": 10016210,
+   "gzip_bytes": 1767076
+  },
+  "b3dm": {
+   "seconds": 0.14,
+   "files": 26,
+   "bytes": 9993355,
+   "gzip_bytes": 1755913
+  },
+  "glb": {
+   "seconds": 0.06,
+   "files": 1,
+   "bytes": 9963404,
+   "gzip_bytes": 1675364
+  },
+  "features_json": {
+   "files": 1,
+   "bytes": 1401685,
+   "gzip_bytes": 302118
+  },
+  "geojson": {
+   "seconds": 0.41,
+   "files": 1,
+   "bytes": 2112743,
+   "gzip_bytes": 440578
+  }
+ },
+ "usa": {
+  "tiles3d": {
+   "seconds": 0.1,
+   "files": 26,
+   "bytes": 6468848,
+   "gzip_bytes": 1204656
+  },
+  "b3dm": {
+   "seconds": 0.1,
+   "files": 26,
+   "bytes": 6446805,
+   "gzip_bytes": 1198521
+  },
+  "glb": {
+   "seconds": 0.04,
+   "files": 1,
+   "bytes": 6415472,
+   "gzip_bytes": 1127632
+  },
+  "features_json": {
+   "files": 1,
+   "bytes": 2281620,
+   "gzip_bytes": 671076
+  },
+  "geojson": {
+   "seconds": 0.28,
+   "files": 1,
+   "bytes": 1572593,
+   "gzip_bytes": 359085
+  }
+ }
+}

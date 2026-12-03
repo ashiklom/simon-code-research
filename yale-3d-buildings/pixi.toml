@@ -1,0 +1,33 @@
+[workspace]
+name = "yale-3d-buildings"
+channels = ["conda-forge"]
+platforms = ["linux-64"]
+
+[dependencies]
+python = "3.12.*"
+pdal = "*"
+python-pdal = "*"
+gdal = "*"
+geopandas = "*"
+pyogrio = "*"
+shapely = ">=2"
+pyproj = "*"
+duckdb = "*"
+python-duckdb = "*"
+pyarrow = "*"
+rasterio = "*"
+scipy = "*"
+numpy = "*"
+pandas = "*"
+requests = "*"
+trimesh = "*"
+mapbox_earcut = "*"
+tippecanoe = "*"
+matplotlib = "*"
+laspy = "*"
+lazrs-python = "*"
+pytest = "*"
+
+[pypi-dependencies]
+pygltflib = "*"
+y3d = { path = ".", editable = true }

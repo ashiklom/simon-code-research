@@ -1,0 +1,1 @@
+{"name":"yale-3d-buildings-tools","private":true,"type":"module","dependencies":{"@loaders.gl/tile-converter":"^5.0.4","3d-tiles-tools":"^0.5.4"}}
