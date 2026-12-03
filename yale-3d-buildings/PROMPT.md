@@ -91,3 +91,7 @@ State footprint for Kroon Hall looks wrong and therefore the 3D model is complet
 ## Answer
 
 Publish: Yes, replace and deploy (Recommended)
+
+## Follow-up 2
+
+Add a page that describes the LiDAR data processing methods.
