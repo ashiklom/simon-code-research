@@ -191,7 +191,34 @@ def footprint_stats(key):
     return df
 
 
+def copc_subset(half=500.0, step=8):
+    """A thinned COPC file of ground + building points for ~1 km2 of central campus, for the
+    point-cloud overlay on the Giro3D page."""
+    import pdal
+    from pyproj import Transformer as T
+    from .config import SITE_DATA
+    cx, cy = T.from_crs(4326, CRS_M, always_xy=True).transform(-72.9285, 41.3105)
+    b = (cx - half, cy - half, cx + half, cy + half)
+    files = []
+    for p in sorted((OUT / "gb").glob("*.laz")):
+        h = laspy.open(p).header
+        if h.maxs[0] >= b[0] and h.mins[0] <= b[2] and h.maxs[1] >= b[1] and h.mins[1] <= b[3]:
+            files.append(str(p))
+    out = SITE_DATA / "lidar" / "campus.copc.laz"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    stages = [{"type": "readers.las", "filename": f} for f in files] + [
+        {"type": "filters.merge"},
+        {"type": "filters.crop", "bounds": f"([{b[0]},{b[2]}],[{b[1]},{b[3]}])"},
+        {"type": "filters.decimation", "step": step},
+        {"type": "writers.copc", "filename": str(out), "a_srs": CRS_M},
+    ]
+    n = pdal.Pipeline(json.dumps(stages)).execute()
+    print("copc:", n, "points,", round(out.stat().st_size / 1e6, 1), "MB, from", len(files), "tiles")
+
+
 def main(args):
+    if "copc" in args:
+        return copc_subset()
     if not args or "rasters" in args:
         rasters()
     if not args or "stats" in args:

@@ -3,12 +3,11 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { TilesRenderer } from '3d-tiles-renderer'
 import { GLTFExtensionsPlugin } from '3d-tiles-renderer/plugins'
 import { startApp, DATA, getJSON } from '../shared/app.js'
+import { featureOf, setHighlight as hl3, isHighlight } from '../shared/threepick.js'
 import { makeLocal, tileX, tileY, tileLon, tileLat } from '../shared/geo.js'
 
 let renderer, scene, camera, controls, ctx
 const tilesets = new Map()
-let hlMesh = null
-const hlMat = new THREE.MeshBasicMaterial({ color: 0xffe100, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
 
 // Flat OSM raster basemap: one textured quad per z16 tile, placed in local metres
 function basemap(manifest) {
@@ -31,46 +30,6 @@ function basemap(manifest) {
     }
   }
   return group
-}
-
-function featureOf(hit) {
-  // Which building is this triangle? 3D Tiles 1.1: EXT_mesh_features + EXT_structural_metadata;
-  // 3D Tiles 1.0: _BATCHID attribute + the b3dm batch table.
-  const { object, face } = hit
-  const { meshFeatures, structuralMetadata } = object.userData
-  const g = object.geometry
-  if (meshFeatures && structuralMetadata) {
-    const bary = new THREE.Vector3()
-    const tri = new THREE.Triangle().setFromAttributeAndIndices(g.attributes.position, face.a, face.b, face.c)
-    tri.a.applyMatrix4(object.matrixWorld); tri.b.applyMatrix4(object.matrixWorld); tri.c.applyMatrix4(object.matrixWorld)
-    tri.getBarycoord(hit.point, bary)
-    const ids = meshFeatures.getFeatures(hit.faceIndex, bary)
-    const data = structuralMetadata.getPropertyTableData([0], ids)
-    return { fid: data[0]?.fid, local: ids[0], attr: g.attributes._feature_id_0 }
-  }
-  const attr = g.attributes._batchid
-  if (attr) {
-    const id = attr.getX(face.a)
-    let o = object
-    while (o && !o.batchTable) o = o.parent
-    return { fid: o?.batchTable.getDataFromId(id).fid, local: id, attr }
-  }
-  return null
-}
-
-function setHighlight(object, attr, local) {
-  if (hlMesh) { hlMesh.removeFromParent(); hlMesh.geometry.dispose(); hlMesh = null }
-  if (!object) return
-  const g = object.geometry, idx = g.index.array, keep = []
-  for (let i = 0; i < idx.length; i += 3) if (attr.getX(idx[i]) === local) keep.push(idx[i], idx[i + 1], idx[i + 2])
-  const hg = new THREE.BufferGeometry()
-  hg.setAttribute('position', g.attributes.position)
-  hg.setIndex(keep)
-  hlMesh = new THREE.Mesh(hg, hlMat)
-  hlMesh.matrixAutoUpdate = false
-  hlMesh.matrix.copy(object.matrixWorld)
-  hlMesh.frustumCulled = false
-  scene.add(hlMesh)
 }
 
 startApp({
@@ -115,12 +74,12 @@ startApp({
       ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera)
       let best = null
       for (const [key, t] of tilesets) {
-        const hit = ray.intersectObject(t.group, true).find((x) => x.object !== hlMesh)
+        const hit = ray.intersectObject(t.group, true).find((x) => !isHighlight(x.object))
         if (hit && (!best || hit.distance < best.hit.distance)) best = { hit, model: key.split('|')[0] }
       }
       const f = best && featureOf(best.hit)
-      if (!f || f.fid == null) { setHighlight(null); return c.pick(null) }
-      setHighlight(best.hit.object, f.attr, f.local)
+      if (!f || f.fid == null) { hl3(scene, null); return c.pick(null) }
+      hl3(scene, best.hit.object, f.attr, f.local)
       c.pick(best.model, Number(f.fid))
     })
     renderer.setAnimationLoop(() => {
@@ -136,7 +95,7 @@ startApp({
     const key = `${m.id}|${format}`
     if (!on) {
       const t = tilesets.get(key)
-      if (t) { setHighlight(null); scene.remove(t.group); t.dispose(); tilesets.delete(key) }
+      if (t) { hl3(scene, null); scene.remove(t.group); t.dispose(); tilesets.delete(key) }
       return
     }
     const url = `${DATA}/${format}/${m.id}/tileset.json`
@@ -155,5 +114,5 @@ startApp({
     tilesets.set(key, tiles)
     await new Promise((res) => { tiles.addEventListener('tiles-load-end', res, { once: true }); setTimeout(res, 15000) })
   },
-  highlight(model) { if (model == null) setHighlight(null) },
+  highlight(model) { if (model == null) hl3(scene, null) },
 })

@@ -127,9 +127,8 @@ def export_tiles(model, V, N, FID, F, feats):
         ts = {"asset": {"version": "1.1" if fmt == "tiles3d" else "1.0"}, "geometricError": 500,
               "root": dict(root, transform=gltf.enu_to_ecef())}
         (d / "tileset.json").write_text(json.dumps(ts))
-        if fmt == "tiles3d":
-            ts["root"] = dict(root, transform=gltf.enu_to_utm())
-            (d / "tileset_utm.json").write_text(json.dumps(ts))
+        ts["root"] = dict(root, transform=gltf.enu_to_utm())
+        (d / "tileset_utm.json").write_text(json.dumps(ts))
         out[fmt] = {"seconds": round(time.time() - t0, 2), **dir_size(d, exclude="tileset_utm.json")}
     return out
 
