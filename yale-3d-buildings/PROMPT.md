@@ -106,3 +106,9 @@ The lidar methods page is built and pushed to the session branch. Publish it by 
 ## Answer
 
 Yes, push main (Recommended)
+
+## Follow-up 3
+
+Did you consider the existing CT 3D buildings dataset? If you excluded them, explain why. If you haven't considered them, add them.
+
+New Haven should be in block 3, here (but if there's a better / more cloud-friendly source somewhere, use that instead): https://cteco.uconn.edu/download/buildings/2023/CT_3D_Buildings_Block3_2023.zip
