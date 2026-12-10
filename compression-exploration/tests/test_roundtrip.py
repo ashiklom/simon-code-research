@@ -158,3 +158,23 @@ def test_summary_ratio_uses_original_size():
     out = {r["kind"]: r for r in flatten(recs)}
     assert out["novel"]["ratio"] == pytest.approx(40.0)
     assert out["lossless"]["ratio"] == pytest.approx(2.0)
+
+
+@pytest.mark.parametrize("key", ["sz3", "sz3-lr", "sz3-nopred"])
+def test_sz3_unsigned_edges_do_not_wrap(key):
+    """uint16 data touching 0 and 65535: reconstructions within eb must be clipped, not wrapped around."""
+    a = np.tile(np.array([0, 1, 2, 65535, 65534, 3000, 0, 65535], np.uint16), (16, 4))
+    n = NATIVE[key]
+    eb = 40.0
+    d = np.asarray(n.dec(n.enc(a, eb), a.dtype, a.shape, eb)).reshape(a.shape)
+    assert np.max(np.abs(d.astype(np.int64) - a.astype(np.int64))) <= eb
+
+
+@pytest.mark.parametrize("key", ["sz3-pred", "sz3-lorenzo", "lerc-block"])
+def test_novel_unsigned_edges_do_not_wrap(key):
+    a = np.tile(np.array([0, 1, 2, 65535, 65534, 3000, 0, 65535], np.uint16), (16, 4))
+    r = V.build_novel()[key]
+    eb = 40.0
+    q, m = r.enc(a, eb)
+    d = np.asarray(r.dec(q, m)).reshape(a.shape)
+    assert np.max(np.abs(d.astype(np.int64) - a.astype(np.int64))) <= eb

@@ -6,7 +6,7 @@ import { sortableTable, tip, esc, seqStep, seqStyle } from '../lib/table.js'
 
 nav('Results')
 
-const KIND_LABEL = { realistic: 'simulated, realistic', real: 'real data', worst: 'simulated worst cases' }
+const KIND_LABEL = { realistic: 'simulated, realistic', real: 'real data', worst: 'simulated worst cases', large: 'large real data (≥ 256 MB, reduced codec set)' }
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim()
 
 async function main() {

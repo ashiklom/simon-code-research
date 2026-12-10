@@ -92,7 +92,7 @@ def _bench_one(args_tuple):
         bench.DATA = DATA / "large"
     t0 = time.time()
     try:
-        bench.run_dataset(name, quick=quick, only=only, cols=cols)
+        bench.run_dataset(name, quick=quick, only=only, cols=cols, intersect=large)  # large: only listed rows x listed columns
         return name, time.time() - t0, None
     except Exception:
         import traceback

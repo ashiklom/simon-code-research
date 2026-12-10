@@ -8,6 +8,7 @@ const KIND = {
   realistic: ['Simulated, realistic', 'Seeded generators that mimic the statistics of common science arrays (spectra, skewness, fill values, integer sensors).'],
   real: ['Real climate and remote-sensing data', 'Subsets (16–64 MB) cut from public cloud buckets: ERA5 (ARCO, Google Cloud), CMIP6 (Google Cloud), GOES-19, Sentinel-2, Copernicus DEM, MUR SST and GHCN-Daily (AWS Open Data).'],
   worst: ['Simulated worst cases', 'Each is built to defeat a specific class of compressor; the box under each card explains why.'],
+  large: ['Large real datasets (≥ 256 MB)', 'Full-size arrays from the same buckets, run with a reduced set of codecs (the best of each family, default levels) to check that the conclusions hold at scale.'],
 }
 
 function fmtNum(x) {

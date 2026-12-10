@@ -441,16 +441,16 @@ def main(no_novel: bool = False):
 
     # datasets
     dsl = []
-    for p in sorted(DATA.glob("*.json")):
+    for p in sorted(DATA.glob("*.json")) + sorted((DATA / "large").glob("*.json")):
         meta = json.loads(p.read_text())
         name = p.stem
-        npy = DATA / f"{name}.npy"
+        npy = p.with_suffix(".npy")
         if npy.exists():
             thumb = SITE / "thumbs" / f"{name}.webp"
             if not thumb.exists():
                 thumbnail(name, np.load(npy, mmap_mode="r"), meta, thumb)
         dsl.append(meta)
-    order = {"realistic": 0, "real": 1, "worst": 2}
+    order = {"realistic": 0, "real": 1, "worst": 2, "large": 3}
     dsl.sort(key=lambda m: (order.get(m.get("kind"), 3), m["name"]))
     (SITE / "data" / "datasets.json").write_text(json.dumps(dsl, indent=0, ensure_ascii=False))
     (SITE / "data" / "implementations.json").write_text(json.dumps(dict(impl=impl, not_tested=[dict(algorithm=a, kind=k, reason=r) for a, k, r in NOT_TESTED],

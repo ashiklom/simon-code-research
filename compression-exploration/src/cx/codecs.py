@@ -662,7 +662,12 @@ def build_native() -> dict[str, Native]:
         def dec(b, dtype, shape, eb):
             dt = np.dtype(np.int32) if np.dtype(dtype).kind in "iu" and np.dtype(dtype).itemsize < 4 else np.dtype(dtype)
             d, _ = pysz.sz.decompress(np.frombuffer(b, np.uint8), dt, shape)
-            return np.asarray(d).reshape(shape).astype(dtype)
+            d = np.asarray(d).reshape(shape)
+            if np.dtype(dtype).kind in "iu" and d.dtype != np.dtype(dtype):
+                # SZ3 works in int32 here; values within eb of the original can leave e.g. uint16's range: clip, don't wrap
+                info = np.iinfo(dtype)
+                d = np.clip(d, info.min, info.max)
+            return d.astype(dtype)
 
         return enc, dec
 

@@ -61,12 +61,16 @@ def errors(a: np.ndarray, b: np.ndarray, rng: float) -> dict:
         return out
     x = a[m] if m is not None else a.ravel()
     y = b[m] if m is not None else b.ravel()
-    d = y.astype(np.float64) - x.astype(np.float64)
-    if d.size == 0:
+    if x.size == 0:
         out.update(maxabs=math.nan, rmse=math.nan, psnr=math.nan, rel_maxabs=math.nan)
         return out
-    maxabs = float(np.max(np.abs(d)))
-    rmse = float(np.sqrt(np.mean(d * d)))
+    # float64 differences in chunks: keeps peak memory small on the large (>= 256 MB) datasets
+    maxabs, sq, step = 0.0, 0.0, 1 << 24
+    for i in range(0, x.size, step):
+        d = y[i : i + step].astype(np.float64) - x[i : i + step].astype(np.float64)
+        maxabs = max(maxabs, float(np.max(np.abs(d))))
+        sq += float(np.dot(d, d))
+    rmse = math.sqrt(sq / x.size)
     out.update(maxabs=maxabs, rmse=rmse, rel_maxabs=maxabs / rng if rng > 0 else math.inf,
                psnr=20 * math.log10(rng / rmse) if rmse > 0 and rng > 0 else math.inf)
     return out
@@ -164,7 +168,9 @@ def drop_records(name: str, keys: set[str]):
 
 
 def run_dataset(name: str, quick: bool = False, only: set[str] | None = None, skip_slow: bool = False, novel: bool = True,
-                cols: set[str] | None = None):
+                cols: set[str] | None = None, intersect: bool = False):
+    """only: keys to run. By default (redo semantics) a wanted lossy row runs against every column and every row runs
+    against the wanted columns; intersect=True runs only wanted rows x wanted columns (reduced set for large arrays)."""
     meta = json.loads((DATA / f"{name}.json").read_text())
     a = np.load(DATA / f"{name}.npy", mmap_mode=None)
     rng = C.finite_range(a)
@@ -186,7 +192,10 @@ def run_dataset(name: str, quick: bool = False, only: set[str] | None = None, sk
 
     # 2) lossy rows (array -> array) x CHAIN_COLUMNS
     for r in R.values():
-        chain_cols = C.CHAIN_COLUMNS if want(r.key) else [c for c in C.CHAIN_COLUMNS if want(c)]
+        if intersect and not want(r.key):
+            continue
+        chain_cols = ([c for c in C.CHAIN_COLUMNS if want(c)] if intersect
+                      else C.CHAIN_COLUMNS if want(r.key) else [c for c in C.CHAIN_COLUMNS if want(c)])
         if cols:
             chain_cols = [c for c in chain_cols if c in cols]
         if not chain_cols:
@@ -251,7 +260,10 @@ def run_dataset(name: str, quick: bool = False, only: set[str] | None = None, sk
 
         V.warmup()
         for r in V.build_novel().values():
-            chain_cols = C.CHAIN_COLUMNS if want(r.key) else [c for c in C.CHAIN_COLUMNS if want(c)]
+            if intersect and not want(r.key):
+                continue
+            chain_cols = ([c for c in C.CHAIN_COLUMNS if want(c)] if intersect
+                          else C.CHAIN_COLUMNS if want(r.key) else [c for c in C.CHAIN_COLUMNS if want(c)])
             if cols:
                 chain_cols = [c for c in chain_cols if c in cols]
             if not chain_cols:

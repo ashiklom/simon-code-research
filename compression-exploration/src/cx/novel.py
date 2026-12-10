@@ -266,6 +266,16 @@ def predictive_encode(a, eb, method):
     return _narrow(codes).reshape(a.shape), dict(side=side, eb=float(eb), dtype=str(a.dtype), wd=str(wd), shape3=x3.shape, method=method)
 
 
+def _to_dtype(x, dt):
+    """Reconstruction -> original dtype. Integers are rounded and clipped to the dtype's range: a value within eb of
+    the original can fall just outside it (e.g. -0.4 for a uint16 zero), and a plain cast would wrap around."""
+    dt = np.dtype(dt)
+    if dt.kind == "f":
+        return x.astype(dt)
+    info = np.iinfo(dt)
+    return np.clip(np.rint(x), info.min, info.max).astype(dt)
+
+
 def predictive_decode(codes, meta):
     c = _widen(np.asarray(codes)).ravel()
     wd = np.dtype(meta["wd"])
@@ -274,7 +284,7 @@ def predictive_decode(codes, meta):
     rec[c == OUT32] = outl
     f = _sz_interp if meta["method"] == "interp" else _lorenzo
     f(rec, c, rec, tuple(meta["shape3"]), meta["eb"], True)
-    out = rec.astype(meta["dtype"]) if wd.kind == "f" else np.rint(rec).astype(meta["dtype"])
+    out = _to_dtype(rec, meta["dtype"])
     if mask is not None:
         out[mask] = np.nan
     return out.reshape(codes.shape)
@@ -318,7 +328,7 @@ def lerc_block_decode(codes, meta):
     m = np.repeat(np.repeat(mins, bs, 0), bs, 1)[:H, :W]
     out = m + c2 * 2 * meta["eb"]
     dt = np.dtype(meta["dtype"])
-    out = out.astype(dt) if dt.kind == "f" else np.rint(out).astype(dt)
+    out = _to_dtype(out, dt)
     if mask is not None:
         out = out.ravel()
         out[mask] = np.nan
