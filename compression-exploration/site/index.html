@@ -20,7 +20,7 @@
 <h1>How compressors for scientific arrays work</h1>
 <p class="lede">An interactive tour of the algorithms behind DEFLATE, zstd and the other general-purpose byte compressors, and behind the codecs
 built for numbers: pcodec, SZ3, ZFP, LERC, bit rounding and xbitinfo, Blosc and shuffle, szip, GRIB packing, and the image codecs
-(JPEG, JPEG 2000, JPEG-LS, JPEG XL). Every widget runs in your browser on small generated data. The benchmark pages built on this explainer will be added here.</p>
+(JPEG, JPEG 2000, JPEG-LS, JPEG XL). Every widget runs in your browser on small generated data. The <a href="results.html">benchmark results</a> and the <a href="matrix.html">lossy × lossless matrix</a> are on their own pages.</p>
 
 <h2 id="overview">The big picture</h2>
 <p>Every compressor does two jobs: a <b>model</b> that predicts the data, and a <b>coder</b> that spends few bits on what the
@@ -306,13 +306,15 @@ coder. SPERR, GRIB2 template 5.40 and many satellite archives use the same wavel
 <tr><td>JPEG / JPEG 2000 / JPEG XL</td><td><span class="tag lossy">lossy</span>/lossless</td><td>DCT / wavelet / learned predictors</td><td>Huffman / MQ / ANS</td><td>perceptual, integer pixels; no point-wise bound (except JPEG-LS near-lossless)</td></tr>
 </table></div>
 
-<h2 id="matrix">Coming next: the lossy × lossless matrix</h2>
+<h2 id="matrix">The lossy × lossless matrix</h2>
 <p>Because the lossy stage and the lossless stage are largely independent, the benchmark that follows this explainer arranges every pipeline in a matrix:
 rows are the lossy reductions (none, BitRound, GBR, BitGroom, DigitRound, xbitinfo, Quantize, scale–offset, float16, SZ3-style predictive quantization,
 ZFP, LERC, JPEG/JPEG 2000, GRIB packing, …), and columns are the lossless encoders (raw, DEFLATE, zstd, LZ4, Blosc variants, bzip2, LZMA, Brotli, szip/AEC,
 pcodec, LERC, PNG/JPEG-LS/JPEG XL lossless, …). First come the cells that existing software already supports, then new combinations (for example SZ3's quantization codes
 encoded with pcodec instead of Huffman + zstd).
 Every cell is measured on simulated and real climate and remote-sensing data for size, compression and decompression speed, and error.</p>
+<p class="callout">The results are on the <a href="matrix.html">matrix</a>, <a href="results.html">results</a> and <a href="datasets.html">datasets</a> pages;
+<a href="methods.html">methods</a> lists the implementation used for each algorithm.</p>
 
 <h2 id="refs">References</h2>
 <ul class="small">

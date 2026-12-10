@@ -23,12 +23,13 @@ DATA = ROOT / "data"
 # ---------------------------------------------------------------------------------------------- timing
 
 
-def timed(fn, *args, budget=0.5, max_reps=3):
-    """Return (result, median seconds). The first call is a warm-up unless it is slow (> budget/2)."""
+def timed(fn, *args, slow=0.1, budget=0.3, max_reps=3):
+    """Return (result, seconds). Steps slower than `slow` are timed once; faster ones are timed as the median of up to
+    `max_reps` repeats (within `budget` seconds) after the first call, which serves as a warm-up."""
     t0 = time.perf_counter()
     out = fn(*args)
     t = time.perf_counter() - t0
-    if t > budget / 2:
+    if t > slow:
         return out, t
     times, total = [], 0.0
     while len(times) < max_reps and total < budget:
@@ -107,14 +108,18 @@ def _fmt(p):
 # ---------------------------------------------------------------------------------------------- pipelines
 
 
-def run_lossless(a, ds, col: C.Lossless, level, w: Writer, rng, kind="lossless", row="none", row_param=None, extra=None):
-    rid = f"{row}[{_fmt(row_param)}]|{col.key}[{_fmt(level)}]"
+def run_lossless(a, ds, col: C.Lossless, level, w: Writer, rng, kind="lossless", row="none", row_param=None, extra=None, rid_prefix=""):
+    rid = f"{rid_prefix}{row}[{_fmt(row_param)}]|{col.key}[{_fmt(level)}]"
     if w.has(rid):
         return
     rec = dict(id=rid, dataset=ds, kind=kind, row=row, row_param=row_param, col=col.key, col_level=level, impl=col.impl,
                nbytes_in=int(a.nbytes), nvalues=int(a.size))
+    side = 0
     if extra:
+        side = extra.pop("side_bytes", 0)
         rec.update(extra)
+        if side:
+            rec["side_bytes"] = side
     reason = col.accepts(a)
     if reason:
         rec["na"] = reason
@@ -124,7 +129,7 @@ def run_lossless(a, ds, col: C.Lossless, level, w: Writer, rng, kind="lossless",
         b, te = timed(col.enc, a, level)
         d, td = timed(col.dec, b, a.dtype, a.shape, level)
         exact = np.array_equal(np.asarray(d).reshape(a.shape).view(np.uint8), np.ascontiguousarray(a).view(np.uint8))
-        rec.update(bytes=len(b), t_enc=te, t_dec=td, stage_exact=bool(exact))
+        rec.update(bytes=len(b) + side, t_enc=te, t_dec=td, stage_exact=bool(exact))
         if not exact:
             rec["error"] = "lossless stage did not round-trip exactly"
     except Exception as e:
@@ -133,7 +138,26 @@ def run_lossless(a, ds, col: C.Lossless, level, w: Writer, rng, kind="lossless",
     return rec
 
 
-def run_dataset(name: str, quick: bool = False, only: set[str] | None = None, skip_slow: bool = False):
+def drop_records(name: str, keys: set[str]):
+    """Remove records that involve any of `keys` (as lossless column, lossy row or native codec) so they are re-run."""
+    p = RAW / f"{name}.jsonl"
+    if not p.exists():
+        return 0
+    keep, n = [], 0
+    for line in p.read_text().splitlines():
+        try:
+            r = json.loads(line)
+        except Exception:
+            continue
+        if r.get("col") in keys or r.get("row") in keys or r.get("native") in keys:
+            n += 1
+            continue
+        keep.append(line)
+    p.write_text("\n".join(keep) + ("\n" if keep else ""))
+    return n
+
+
+def run_dataset(name: str, quick: bool = False, only: set[str] | None = None, skip_slow: bool = False, novel: bool = True):
     meta = json.loads((DATA / f"{name}.json").read_text())
     a = np.load(DATA / f"{name}.npy", mmap_mode=None)
     rng = C.finite_range(a)
@@ -155,7 +179,8 @@ def run_dataset(name: str, quick: bool = False, only: set[str] | None = None, sk
 
     # 2) lossy rows (array -> array) x CHAIN_COLUMNS
     for r in R.values():
-        if not want(r.key):
+        chain_cols = C.CHAIN_COLUMNS if want(r.key) else [c for c in C.CHAIN_COLUMNS if want(c)]
+        if not chain_cols:
             continue
         reason = r.accepts(a)
         if reason:
@@ -177,7 +202,7 @@ def run_dataset(name: str, quick: bool = False, only: set[str] | None = None, sk
             extra = dict(t_lossy_enc=t_le, t_lossy_dec=t_ld, tol_hits=tol_hits, q_dtype=str(q.dtype), **err)
             if isinstance(m, dict):
                 extra["row_meta"] = m
-            for ck in C.CHAIN_COLUMNS:
+            for ck in chain_cols:
                 col = L[ck]
                 run_lossless(q, name, col, col.default_level, w, rng, kind="chain", row=r.key, row_param=p, extra=extra)
 
@@ -210,6 +235,40 @@ def run_dataset(name: str, quick: bool = False, only: set[str] | None = None, sk
             except Exception as e:
                 rec["error"] = f"{type(e).__name__}: {str(e)[:300]}"
             w.write(rec)
+
+    # 3b) checkpoint 3: lossy stages from integrated codecs, re-implemented, x every chain column
+    if novel:
+        from . import novel as V
+
+        V.warmup()
+        for r in V.build_novel().values():
+            chain_cols = C.CHAIN_COLUMNS if want(r.key) else [c for c in C.CHAIN_COLUMNS if want(c)]
+            if not chain_cols:
+                continue
+            reason = r.accepts(a)
+            if reason:
+                rid = f"novel:{r.key}[]|*"
+                if not w.has(rid):
+                    w.write(dict(id=rid, dataset=name, kind="novel", row=r.key, na=reason))
+                continue
+            if r.abs_bound:
+                params = select_params(a, r, rng)
+            else:
+                params = select_by_full(a, r, rng)
+            for p, tol_hits in params:
+                try:
+                    (q, m), t_le = timed(r.enc, a, p)
+                    back, t_ld = timed(r.dec, q, m)
+                    err = errors(a, back, rng)
+                except Exception as e:
+                    rid = f"novel:{r.key}[{_fmt(p)}]|*"
+                    if not w.has(rid):
+                        w.write(dict(id=rid, dataset=name, kind="novel", row=r.key, row_param=p, error=f"{type(e).__name__}: {e}"[:300]))
+                    continue
+                for ck in chain_cols:
+                    col = L[ck]
+                    extra = dict(t_lossy_enc=t_le, t_lossy_dec=t_ld, tol_hits=tol_hits, q_dtype=str(q.dtype), side_bytes=len(m["side"]), **err)
+                    run_lossless(q, name, col, col.default_level, w, rng, kind="novel", row=r.key, row_param=p, extra=extra, rid_prefix="novel:")
 
     # 4) lossy image codecs on integer grids
     for key, (nm, impl, bits, grid, enc, dec, pdesc) in IMG.items():
@@ -266,6 +325,25 @@ def run_dataset(name: str, quick: bool = False, only: set[str] | None = None, sk
                 rec["error"] = f"{type(e).__name__}: {str(e)[:300]}"
             w.write(rec)
     return w.path
+
+
+def select_by_full(a, r, rng):
+    """For non-bounded lossy stages: evaluate every grid value on the full array; keep, per tolerance, the lossiest one meeting it."""
+    errs = {}
+    for p in r.grid(a):
+        try:
+            q, m = r.enc(a, p)
+            e = errors(a, r.dec(q, m), rng)
+            errs[p] = e["rel_maxabs"] if e["nan_mismatch"] == 0 else math.inf
+        except Exception:
+            errs[p] = math.inf
+    grid = r.grid(a)
+    chosen = {}
+    for t in TOLS:
+        ok = [p for p in grid if errs[p] <= t * (1 + 1e-9)]
+        if ok:
+            chosen.setdefault(ok[0], []).append(t)
+    return sorted(chosen.items(), key=lambda kv: grid.index(kv[0]))
 
 
 def select_params(a, r: C.Lossy, rng: float):

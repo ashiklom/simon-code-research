@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>compression-exploration: the lossy × lossless matrix</title>
+  <meta name="description" content="Every lossy stage (rounding, quantization, prediction, transforms) against every lossless encoder, measured on simulated and real scientific data." />
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="./">compression-exploration</a>
+  <nav></nav>
+</header>
+<main class="page">
+<h1>The lossy × lossless matrix</h1>
+<p class="lede">Rows are the lossy stage (what is thrown away), columns are the lossless stage (how what remains is encoded).
+Integrated codecs such as SZ3, ZFP and SPERR sit in the one cell their two stages define. Pick a dataset and an error tolerance to see the
+best compression ratio (or speed) each cell reaches.</p>
+<p class="note">A <b>tolerance</b> ε means max&nbsp;|error|&nbsp;≤&nbsp;ε&nbsp;×&nbsp;(data range). For each cell the page shows the best pipeline that meets it: for rounding
+rows that is the coarsest setting meeting ε (for example the fewest BitRound keepbits), for error-bounded codecs the bound ε&nbsp;×&nbsp;range,
+and for codecs without a point-wise bound (JPEG, JPEG 2000, TTHRESH …) whichever swept setting happens to meet it.
+xbitinfo and float16/bfloat16 are not tolerance-driven; they appear at whichever tolerance their result satisfies.</p>
+<div class="filters" id="filters"></div>
+<div id="legend" class="legend"></div>
+<div class="table-wrap" id="matrix"></div>
+<div class="detail" id="detail"></div>
+<section id="notes"></section>
+</main>
+<script type="module" src="./src/pages/matrix.js"></script>
+</body>
+</html>

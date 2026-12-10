@@ -82,18 +82,21 @@ def _pin(cpu):
 
 
 def _bench_one(args_tuple):
-    name, cpu, only, quick = args_tuple
-    _pin(cpu)
+    name, only, quick = args_tuple
     from .bench import run_dataset
 
     t0 = time.time()
     try:
         run_dataset(name, quick=quick, only=only)
         return name, time.time() - t0, None
-    except Exception as e:
+    except Exception:
         import traceback
 
         return name, time.time() - t0, traceback.format_exc()
+
+
+def _init_worker(q):
+    _pin(q.get())
 
 
 def cmd_bench(args):
@@ -101,15 +104,26 @@ def cmd_bench(args):
     if args.datasets:
         names = [n for n in names if n in args.datasets]
     only = set(args.only) if args.only else None
-    jobs = [(n, i % args.workers + args.first_cpu, only, args.quick) for i, n in enumerate(names)]
+    if args.redo:
+        from .bench import drop_records
+
+        only = set(args.redo)
+        for n in names:
+            print(f"{n}: dropped {drop_records(n, only)} records involving {sorted(only)}")
+    jobs = [(n, only, args.quick) for n in names]
     if args.workers == 1:
+        _pin(args.first_cpu)
         for j in jobs:
             print(*_bench_one(j)[:2], flush=True)
         return
+    import multiprocessing as mp
     from concurrent.futures import ProcessPoolExecutor
 
-    # each worker gets a fixed CPU; datasets are handed out in order
-    with ProcessPoolExecutor(args.workers, max_tasks_per_child=1) as ex:
+    # persistent workers, each pinned to its own core
+    q = mp.Manager().Queue()
+    for i in range(args.workers):
+        q.put(args.first_cpu + i)
+    with ProcessPoolExecutor(args.workers, initializer=_init_worker, initargs=(q,)) as ex:
         for name, dt, err in ex.map(_bench_one, jobs):
             print(f"{name}: {dt:.0f} s" + (f"\n{err}" if err else ""), flush=True)
 
@@ -133,6 +147,7 @@ def main(argv=None):
     b.add_argument("--workers", type=int, default=1)
     b.add_argument("--first-cpu", type=int, default=0)
     b.add_argument("--quick", action="store_true")
+    b.add_argument("--redo", nargs="*", help="drop existing records involving these keys, then re-run only them")
     b.set_defaults(fn=cmd_bench)
     m = sub.add_parser("summarize")
     m.set_defaults(fn=lambda a: __import__("cx.summarize", fromlist=["main"]).main())

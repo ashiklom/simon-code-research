@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>compression-exploration: benchmark results</title>
+  <meta name="description" content="Compression ratio, speed and error of lossless and lossy compressors on simulated and real climate and remote-sensing arrays." />
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="./">compression-exploration</a>
+  <nav></nav>
+</header>
+<main class="page">
+<h1>Benchmark results</h1>
+<p class="lede">Every algorithm on every dataset: compressed size, compression and decompression speed, and error.
+Ratios are uncompressed bytes ÷ compressed bytes (higher is better). Speeds are single-threaded MB/s of uncompressed data.</p>
+<div id="summary"></div>
+
+<h2 id="lossless">Lossless: ratio by dataset</h2>
+<p>Each codec at its default level (DEFLATE 6, zstd 3, Brotli 6, LZMA 6, pcodec 8 …). The best codec for each dataset is outlined; blank cells are not applicable
+(for example image codecs on 1-D or float64 data). Hover for speeds.</p>
+<div id="hm-lossless" class="table-wrap"></div>
+
+<h2 id="lossy">Lossy: best ratio at a tolerance</h2>
+<p>For each family, the highest ratio among its pipelines whose max |error| ≤ tolerance × data range, with no NaN changed.
+"bit rounding → lossless" includes every rounding row (BitRound, GBR, BitGroom, DigitRound, BitShave, Quantize, xbitinfo, half floats) followed by any lossless column.</p>
+<div class="filters" id="tol-filter"></div>
+<div id="hm-lossy" class="table-wrap"></div>
+
+<h2 id="dataset">One dataset in detail</h2>
+<div class="filters" id="ds-filter"></div>
+<div id="ds-desc" class="note"></div>
+<div class="charts">
+  <div class="chart" id="rd"></div>
+  <div class="chart" id="speed"></div>
+</div>
+<h3 id="leaderboard">All pipelines meeting the tolerance</h3>
+<div id="table"></div>
+</main>
+<script type="module" src="./src/pages/results.js"></script>
+</body>
+</html>

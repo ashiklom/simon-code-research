@@ -1,5 +1,6 @@
 import './style.css'
 import { drawAllPipelines } from './lib/diagram.js'
+import { nav } from './lib/results.js'
 
 const WIDGETS = {
   huffman: () => import('./widgets/huffman.js'),
@@ -60,6 +61,7 @@ export function buildToc() {
   spy()
 }
 
+nav('How they work')
 drawAllPipelines()
 buildToc()
 mountWidgets()

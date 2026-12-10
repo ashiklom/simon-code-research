@@ -208,9 +208,19 @@ def _lerc_lossless():
         return ic.lerc_encode(np.ascontiguousarray(as_2d(a)), level=0.0)
 
     def dec(b, dtype, shape, lvl):
-        return np.asarray(ic.lerc_decode(b)).reshape(shape)
+        return _lerc_dec(b, shape)
 
     return enc, dec
+
+
+def _lerc_dec(b, shape):
+    """LERC stores NaN as an invalid-pixel mask; decoded invalid pixels are 0 unless the mask is applied."""
+    d, m = _ic().lerc_decode(b, masks=True)
+    d = np.asarray(d)
+    if d.dtype.kind == "f" and m is not None and not np.all(m):
+        d = d.copy()
+        d[~np.asarray(m, bool).reshape(d.shape)] = np.nan
+    return d.reshape(shape)
 
 
 def _aec():
@@ -253,9 +263,11 @@ def _delta_zstd():
 
     def enc(a, lvl):
         x = np.ascontiguousarray(a)
-        d = np.diff(x.ravel(), prepend=x.ravel()[:1]) if x.dtype.kind in "iu" else None
-        if d is None:  # floats: delta on the integer bit pattern is not meaningful; use numcodecs-style arithmetic delta
-            raise TypeError("float")
+        if x.dtype.kind not in "iu":
+            raise TypeError("integers only")
+        flat = x.ravel()
+        d = flat.copy()
+        d[1:] = flat[1:] - flat[:-1]  # wrapping integer differences; the first value is kept
         return ic.zstd_encode(d.view(np.uint8), level=3 if lvl is None else lvl)
 
     def dec(b, dtype, shape, lvl):
@@ -307,6 +319,8 @@ def _grib(packing: str):
             return "GRIB packing is applied to scale–offset integers"
         if a.itemsize > 4:
             return "≤32-bit"
+        if a.size and (max(abs(int(a.min())), abs(int(a.max()))) >= 1 << 24 or int(a.max()) - int(a.min()) >= 1 << 24):
+            return "|values| ≥ 2²⁴: GRIB2 stores the reference value as a float32, so it cannot be exact"
         return None
 
     return enc, dec, accepts
@@ -366,7 +380,8 @@ def build_lossless() -> dict[str, Lossless]:
     add("zfp-rev", "ZFP reversible", "float", "zfp (imagecodecs)", e, d,
         accepts=lambda a: None if a.dtype in (np.float32, np.float64, np.int32, np.int64) else "f32/f64/i32/i64 only")
     e, d = _lerc_lossless()
-    add("lerc0", "LERC lossless", "image", "LERC 4 (imagecodecs)", e, d, accepts=lambda a: None if a.ndim >= 2 else "1-D data is not a raster")
+    add("lerc0", "LERC lossless", "image", "LERC 4 (imagecodecs)", e, d,
+        accepts=lambda a: "1-D data is not a raster" if a.ndim < 2 else "float16 not supported by LERC" if a.dtype == np.float16 else None)
     e, d = _alp()
     add("alp", "ALP", "float", "alp-codec (pure Python)", e, d, accepts=lambda a: None if a.dtype.kind == "f" else "floats only",
         note="only implementation available here is pure Python: its speed is not representative of C++/Rust ALP")
@@ -399,6 +414,19 @@ def build_lossless() -> dict[str, Lossless]:
 
     add("webp-lossless", "WebP lossless", "image", "libwebp (imagecodecs)", webp_enc, webp_dec, accepts=_need_int(8, 2),
         note="8-bit grey replicated into RGB (WebP has no single-channel mode)")
+    def hz_enc(a, lvl):
+        from .novel import huffzstd_encode
+
+        return huffzstd_encode(a)
+
+    def hz_dec(b, dtype, shape, lvl):
+        from .novel import huffzstd_decode
+
+        return huffzstd_decode(b, dtype, shape)
+
+    add("huffzstd", "Huffman + zstd (SZ3 back end)", "entropy", "this experiment (numba canonical Huffman) + libzstd", hz_enc, hz_dec,
+        accepts=lambda a: "integers only (symbols = values)" if a.dtype.kind not in "iu" else None,
+        note="SZ3's lossless back end, re-implemented as a standalone codec for any integer array")
     e, d, acc = _grib("grid_simple")
     add("grib-simple", "GRIB2 simple packing", "grib", "ecCodes", e, d, accepts=acc)
     e, d, acc = _grib("grid_complex_spatial_differencing")
@@ -409,7 +437,7 @@ def build_lossless() -> dict[str, Lossless]:
 # Lossless columns used after a lossy stage (a representative subset; the "none" row runs every column at every level)
 CHAIN_COLUMNS = [
     "none", "deflate", "zstd", "lz4", "brotli", "shuffle+zstd", "bitshuffle+zstd", "bitshuffle+lz4",
-    "aec", "pcodec", "fpzip", "zfp-rev", "lerc0", "png", "jpegls", "j2k-rev", "htj2k-rev", "jxl-lossless", "grib-simple", "grib-complex",
+    "aec", "pcodec", "fpzip", "zfp-rev", "lerc0", "png", "jpegls", "j2k-rev", "htj2k-rev", "jxl-lossless", "grib-simple", "grib-complex", "huffzstd",
 ]
 
 
@@ -676,7 +704,7 @@ def build_native() -> dict[str, Native]:
         return ic.lerc_encode(np.ascontiguousarray(as_2d(a)), level=float(eb))
 
     def lerc_dec(b, dtype, shape, eb):
-        return np.asarray(ic.lerc_decode(b)).reshape(shape)
+        return _lerc_dec(b, shape)
 
     add("lerc", "LERC", "lerc-block", "bitstuff", "LERC 4 (imagecodecs)", None, lerc_enc, lerc_dec, lambda a: None if a.ndim >= 2 else "1-D data is not a raster", True,
         "absolute error (maxZError)", alternatives="Esri lerc Python, GDAL LERC (GeoTIFF/MRF)")
