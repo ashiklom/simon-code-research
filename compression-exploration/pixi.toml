@@ -49,3 +49,7 @@ numcodecs-wasm-ebcc = "*"
 
 [tasks]
 test = "pytest -q tests"
+simulate = "cx simulate"
+download = "cx download"
+bench = "cx bench --workers 3"
+summarize = "cx summarize"

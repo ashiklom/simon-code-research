@@ -91,7 +91,7 @@ export function pareto(points) {
 }
 
 export function nav(active) {
-  const items = [['./', 'How they work'], ['matrix.html', 'Matrix'], ['results.html', 'Results'], ['datasets.html', 'Datasets'], ['methods.html', 'Methods']]
+  const items = [['./', 'How they work'], ['matrix.html', 'Matrix'], ['results.html', 'Results'], ['novel.html', 'New combinations'], ['datasets.html', 'Datasets'], ['methods.html', 'Methods']]
   const nav = document.querySelector('.topbar nav')
   if (!nav) return
   nav.innerHTML = ''

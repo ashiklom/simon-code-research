@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>compression-exploration: new lossy + lossless combinations</title>
+  <meta name="description" content="SZ3, LERC, wavelet and DCT lossy stages separated from their built-in encoders and paired with pcodec, zstd, Brotli, AEC, image codecs and Huffman." />
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="./">compression-exploration</a>
+  <nav></nav>
+</header>
+<main class="page">
+<h1>New combinations: integrated lossy stages × any lossless encoder</h1>
+<p class="lede">SZ3, LERC, SPERR, JPEG and ZFP each pair one lossy stage with one encoder. This page separates the lossy stage, re-implemented,
+from its encoder and pairs it with every lossless codec. It also adds SZ3's encoder (Huffman + zstd) as a standalone codec, so that
+it can follow any integer stage.</p>
+<div id="content"></div>
+</main>
+<script type="module" src="./src/pages/novel.js"></script>
+</body>
+</html>

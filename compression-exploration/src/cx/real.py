@@ -171,3 +171,43 @@ REAL = {
     "real_ghcn_tmax_i16": ghcn_tmax,
     "real_cmip6_tos_f32": cmip6_tos,
 }
+
+
+# ------------------------------------------------------------------------------------------ checkpoint 4: larger arrays (≥ 240 MB)
+
+
+def big_era5_t():
+    ds = _era5()
+    v = ds["temperature"].sel(time=slice("2023-07-01T00", "2023-07-01T01"))
+    a = v.values.astype(np.float32)
+    return a, dict(title="ERA5 temperature on 37 levels, 2 hours, global (float32, ~307 MB)", kind="large", units="K", dims=["time", "level", "lat", "lon"],
+                   source="ERA5 via ARCO-ERA5, 2023-07-01 00–01 UTC, 0.25° global, 37 pressure levels",
+                   description="A full 4-D model-level-style cube: smooth in the horizontal, strong vertical structure.")
+
+
+def big_s2():
+    b4 = _cog(f"{S2}/B04.tif")
+    b8 = _cog(f"{S2}/B08.tif")
+    a = np.stack([b4, b8]).astype(np.uint16)
+    return a, dict(title="Sentinel-2 L2A full tile, bands 4 and 8 (uint16, ~482 MB)", kind="large", units="reflectance × 10⁴ (+1000 offset)", dims=["band", "y", "x"],
+                   source="Sentinel-2B L2A tile 13SDV, 2025-07-01 (sentinel-cogs on AWS), 10980×10980 at 10 m",
+                   description="A complete 10 m tile, red and near-infrared.")
+
+
+def big_mur():
+    import xarray as xr
+
+    ds = xr.open_zarr("s3://mur-sst/zarr-v1", storage_options={"anon": True}, consolidated=True)
+    v = ds["analysed_sst"].sel(time="2018-08-01T09:00:00").isel(lat=slice(5000, 13192), lon=slice(14000, 22192))
+    a = v.values.astype(np.float32)
+    return a, dict(title="MUR SST analysis, 8192×8192 window (float32, NaN over land, ~268 MB)", kind="large", units="K", dims=["lat", "lon"],
+                   source="NASA JPL MUR v4.1 (s3://mur-sst/zarr-v1), 2018-08-01, 0.01°",
+                   description="Atlantic, Europe and Africa at 1 km: land NaN, packed 0.001 K values.")
+
+
+LARGE = {
+    "big_era5_t_f32": big_era5_t,
+    "big_s2_u16": big_s2,
+    "big_mur_sst_f32": big_mur,
+}
+

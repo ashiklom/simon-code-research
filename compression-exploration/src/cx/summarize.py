@@ -139,9 +139,14 @@ def _num(x):
     return float(x)
 
 
+TYPE_REFUSALS = ("must be a floating type", "data type not supported")
+
+
 def flatten(recs):
     rows = []
     for r in recs:
+        if r.get("error") and any(t in r["error"] for t in TYPE_REFUSALS):
+            r = {**r, "na": f"{r.get('q_dtype') or 'this type'} not supported ({r['error'][:60]})", "error": None}
         row, col = _cell(r)
         out = dict(dataset=r.get("dataset"), kind=r.get("kind"), row=row, col=col, native=r.get("native"),
                    row_param=r.get("row_param"), col_level=r.get("col_level"), pipeline=_pipeline_label(r),

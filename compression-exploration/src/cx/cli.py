@@ -36,11 +36,12 @@ def describe(a: np.ndarray) -> dict:
     )
 
 
-def save(name: str, a: np.ndarray, meta: dict):
-    DATA.mkdir(exist_ok=True)
-    np.save(DATA / f"{name}.npy", np.ascontiguousarray(a))
+def save(name: str, a: np.ndarray, meta: dict, target: Path | None = None):
+    target = target or DATA
+    target.mkdir(parents=True, exist_ok=True)
+    np.save(target / f"{name}.npy", np.ascontiguousarray(a))
     meta = dict(meta, name=name, stats=describe(a))
-    (DATA / f"{name}.json").write_text(json.dumps(meta, indent=1, default=str))
+    (target / f"{name}.json").write_text(json.dumps(meta, indent=1, default=str))
     print(f"{name}: {a.dtype} {a.shape} {a.nbytes / 2**20:.1f} MiB")
 
 
@@ -57,12 +58,14 @@ def cmd_simulate(args):
 
 
 def cmd_download(args):
-    from .real import REAL
+    from .real import LARGE, REAL
 
-    for name, fn in REAL.items():
+    target = DATA / "large" if args.large else DATA
+    target.mkdir(parents=True, exist_ok=True)
+    for name, fn in (LARGE if args.large else REAL).items():
         if args.only and name not in args.only:
             continue
-        if (DATA / f"{name}.npy").exists() and not args.force:
+        if (target / f"{name}.npy").exists() and not args.force:
             continue
         t0 = time.time()
         try:
@@ -70,7 +73,7 @@ def cmd_download(args):
         except Exception as e:
             print(f"{name}: FAILED {type(e).__name__}: {e}", file=sys.stderr)
             continue
-        save(name, a, meta)
+        save(name, a, meta, target)
         print(f"  ({time.time() - t0:.0f} s)")
 
 
@@ -82,12 +85,14 @@ def _pin(cpu):
 
 
 def _bench_one(args_tuple):
-    name, only, quick = args_tuple
-    from .bench import run_dataset
+    name, only, quick, cols, large = args_tuple
+    from . import bench
 
+    if large:
+        bench.DATA = DATA / "large"
     t0 = time.time()
     try:
-        run_dataset(name, quick=quick, only=only)
+        bench.run_dataset(name, quick=quick, only=only, cols=cols)
         return name, time.time() - t0, None
     except Exception:
         import traceback
@@ -100,7 +105,7 @@ def _init_worker(q):
 
 
 def cmd_bench(args):
-    names = sorted(p.stem for p in DATA.glob("*.npy"))
+    names = sorted(p.stem for p in (DATA / "large" if args.large else DATA).glob("*.npy"))
     if args.datasets:
         names = [n for n in names if n in args.datasets]
     only = set(args.only) if args.only else None
@@ -110,7 +115,8 @@ def cmd_bench(args):
         only = set(args.redo)
         for n in names:
             print(f"{n}: dropped {drop_records(n, only)} records involving {sorted(only)}")
-    jobs = [(n, only, args.quick) for n in names]
+    cols = set(args.cols) if args.cols else None
+    jobs = [(n, only, args.quick, cols, args.large) for n in names]
     if args.workers == 1:
         _pin(args.first_cpu)
         for j in jobs:
@@ -140,6 +146,7 @@ def main(argv=None):
     d = sub.add_parser("download")
     d.add_argument("--only", nargs="*")
     d.add_argument("--force", action="store_true")
+    d.add_argument("--large", action="store_true", help="the checkpoint-4 large arrays, into data/large/")
     d.set_defaults(fn=cmd_download)
     b = sub.add_parser("bench")
     b.add_argument("--datasets", nargs="*")
@@ -148,6 +155,8 @@ def main(argv=None):
     b.add_argument("--first-cpu", type=int, default=0)
     b.add_argument("--quick", action="store_true")
     b.add_argument("--redo", nargs="*", help="drop existing records involving these keys, then re-run only them")
+    b.add_argument("--cols", nargs="*", help="restrict the lossless columns used after lossy stages")
+    b.add_argument("--large", action="store_true", help="run on data/large/ (checkpoint 4)")
     b.set_defaults(fn=cmd_bench)
     m = sub.add_parser("summarize")
     m.set_defaults(fn=lambda a: __import__("cx.summarize", fromlist=["main"]).main())

@@ -4,4 +4,5 @@ build = "mise install && mise run site"
 output = "_site"
 
 models = ["claude-opus-5-5"]
-tools = ["vite", "d3", "javascript"]
+tools = ["python", "pixi", "mise", "numba", "numpy", "imagecodecs", "numcodecs", "pcodec", "pysz (SZ3)", "zfp", "LERC", "SPERR/TTHRESH/EBCC (numcodecs-wasm)",
+         "blosc2", "libaec", "fpzip", "xbitinfo", "ecCodes", "NCO", "pywavelets", "xarray", "zarr", "rasterio", "s3fs", "gcsfs", "vite", "d3", "javascript"]

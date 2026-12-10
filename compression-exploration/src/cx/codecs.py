@@ -238,7 +238,7 @@ def _aec():
     def dec(b, dtype, shape, lvl):
         dt = np.dtype(dtype)
         ut = np.dtype(dt.str.replace("f", "u").replace("i", "u"))
-        u = np.frombuffer(ic.aec_decode(b, bitspersample=ut.itemsize * 8), dtype=ut)
+        u = np.frombuffer(ic.aec_decode(b, bitspersample=ut.itemsize * 8), dtype=ut)[: math.prod(shape)]  # output is block-padded
         if dt.kind == "f":
             return u.view(dt).reshape(shape)
         return from_unsigned(u, dt if dt.kind == "i" else None).reshape(shape)
@@ -673,7 +673,8 @@ def build_native() -> dict[str, Native]:
         return np.asarray(Sperr(mode="pwe", pwe=float(eb)).decode(np.frombuffer(b, np.uint8))).reshape(shape)
 
     add("sperr", "SPERR", "wavelet", "speck", "numcodecs-wasm-sperr (WebAssembly)", None, sperr_enc, sperr_dec,
-        lambda a: None if a.dtype.kind == "f" else "float only", True, "absolute error", alternatives="imagecodecs sperr (not built in this conda build), SPERR C++, H5Z-SPERR",
+        lambda a: ("float only" if a.dtype.kind != "f" else "NaN not supported by SPERR" if not np.isfinite(a).all() else None),
+        True, "absolute error", alternatives="imagecodecs sperr (not built in this conda build), SPERR C++, H5Z-SPERR",
         note="WebAssembly build: slower than native SPERR")
 
     from numcodecs_wasm_tthresh import Tthresh

@@ -8,3 +8,17 @@ run = [
   "npm ci --no-audit --no-fund",
   "npx vite build",
 ]
+
+# The analysis runs in the pixi environment (pixi.toml); these are shortcuts. CI only runs `site`.
+[tasks.analysis]
+description = "Simulate + download data, run the full benchmark and write results/ and site/public/data/ (hours)"
+run = [
+  "pixi run simulate",
+  "pixi run download",
+  "pixi run bench",
+  "pixi run summarize",
+]
+
+[tasks.test]
+description = "Round-trip and NCO-equivalence tests"
+run = "pixi run test"

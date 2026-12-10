@@ -157,7 +157,8 @@ def drop_records(name: str, keys: set[str]):
     return n
 
 
-def run_dataset(name: str, quick: bool = False, only: set[str] | None = None, skip_slow: bool = False, novel: bool = True):
+def run_dataset(name: str, quick: bool = False, only: set[str] | None = None, skip_slow: bool = False, novel: bool = True,
+                cols: set[str] | None = None):
     meta = json.loads((DATA / f"{name}.json").read_text())
     a = np.load(DATA / f"{name}.npy", mmap_mode=None)
     rng = C.finite_range(a)
@@ -180,6 +181,8 @@ def run_dataset(name: str, quick: bool = False, only: set[str] | None = None, sk
     # 2) lossy rows (array -> array) x CHAIN_COLUMNS
     for r in R.values():
         chain_cols = C.CHAIN_COLUMNS if want(r.key) else [c for c in C.CHAIN_COLUMNS if want(c)]
+        if cols:
+            chain_cols = [c for c in chain_cols if c in cols]
         if not chain_cols:
             continue
         reason = r.accepts(a)
@@ -243,6 +246,8 @@ def run_dataset(name: str, quick: bool = False, only: set[str] | None = None, sk
         V.warmup()
         for r in V.build_novel().values():
             chain_cols = C.CHAIN_COLUMNS if want(r.key) else [c for c in C.CHAIN_COLUMNS if want(c)]
+            if cols:
+                chain_cols = [c for c in chain_cols if c in cols]
             if not chain_cols:
                 continue
             reason = r.accepts(a)
