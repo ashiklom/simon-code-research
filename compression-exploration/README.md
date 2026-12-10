@@ -5,23 +5,69 @@ numeric data? The compressors are DEFLATE/zlib, zstd and the LZ family, Blosc an
 bit-rounding family (BitRound, BitGroom, Granular BitRound, DigitRound, xbitinfo), GRIB2 packing, JPEG/JPEG 2000/JPEG-LS/JPEG XL, and
 everything else in numcodecs, Zarr and `ncks`.
 
-**What was done (so far).** An interactive explainer page covering each algorithm family, with pipeline diagrams and 14 in-browser widgets:
-Huffman and entropy, an ANS stepper, an LZ77 parser, shuffle/bitshuffle with real DEFLATE sizes, float32 bit rounding, xbitinfo bitwise
-information, Rice/CCSDS coding, Gorilla vs ALP, pcodec binning, SZ3 prediction + quantization, ZFP's block transform and bit planes, LERC
-block quantization, the JPEG DCT, and wavelet subbands. Every widget computes on small generated data.
+**What was done (so far).**
+- **Explainer.** An interactive explainer page covering each algorithm family, with pipeline diagrams and 14 in-browser widgets.
+- **Benchmark.** 61 algorithms (35 lossless, 9 lossy stages, 17 integrated codecs) and their combinations on 30 arrays of 16–64 MB:
+  - 11 realistic simulated arrays;
+  - 11 real ones (ERA5, CMIP6, MUR SST, Copernicus DEM, GOES-19 ABI, Sentinel-2, GHCN-Daily);
+  - 8 worst cases built to break specific algorithms.
+- **What each run records.** Compressed size, single-threaded compression and decompression speed, and error (max |error| ÷ range, RMSE, PSNR,
+  NaN preservation). Where several libraries implement the same algorithm, only the one expected to be fastest is benchmarked; the alternatives
+  are listed on the Methods page.
+- **The matrix.** Results are organized as a *lossy stage × lossless stage* matrix. This checkpoint fills only the cells that existing software can
+  produce: integrated codecs (SZ3, ZFP, SPERR, EBCC, TTHRESH, LERC, fpzip, the JPEG family) and composable chains (rounding or scale–offset
+  followed by any lossless codec).
 
-**Coming next** (see [PLAN.md](PLAN.md)): a benchmark of every available codec on simulated (realistic and worst-case) and real climate
-and remote-sensing arrays, measuring size, compression and decompression speed, and error. It is organized as a *lossy stage × lossless
-stage* matrix, first with combinations that existing software supports, then with new combinations.
+## Key results (existing software)
+
+- **Lossless, general purpose.** Geometric-mean ratio over the 22 realistic and real arrays, at each codec's default level:
+
+  | Codec | Ratio | Compress | Decompress |
+  |---|---|---|---|
+  | pcodec | 3.87 | 112 MB/s | 876 MB/s |
+  | LZMA | 3.89 | 2 MB/s | 46 MB/s |
+  | byte-shuffle + bytedelta + zstd (Blosc2) | 3.66 | | 990 MB/s |
+  | shuffle + zstd | 3.06 | | |
+  | zstd alone | 2.78 | | |
+  | DEFLATE | 2.64 | 60 MB/s | 162 MB/s |
+
+  pcodec matches LZMA's ratio at about 50× the compression speed and 20× the decompression speed. Shuffling bytes before zstd adds 10–30%.
+- **Lossless, 2-D integer rasters.** On land cover, Sentinel-2, GOES radiances and the DEM, the image codecs win: JPEG XL lossless,
+  JPEG-LS and JPEG 2000 reversible. JPEG XL lossless gives 183× on categorical land cover and 18.8× on the Sentinel-2 scene classification,
+  vs 4–14× for pcodec.
+- **Lossy, max error ≤ 10⁻³ × range.** Integrated SZ3 gives the highest ratio on 12 of 22 realistic and real datasets. The rest go to
+  "quantize to a 16-bit grid + JPEG-LS near-lossless" (7 datasets) and lossless JPEG XL/J2K on integer rasters. Compared with the best
+  rounding chain on the same float data, SZ3 is a median 1.4× better at 10⁻³ and 4.3× better at 10⁻².
+- **Encoder after bit rounding.** After BitRound, GBR or DigitRound, pcodec is the best lossless stage on 11 of 12 float datasets, ahead of
+  shuffle + zstd. It exploits the zeroed low bits directly.
+- **Worst cases behave as designed:**
+  - Full-mantissa noise is incompressible (≤ 1.19×).
+  - Long-period repeats favour LZ: Brotli gives 61× and LZMA 60×, while pcodec gets 1.02×.
+  - A permutation of distinct integers caps every codec near its entropy (1.4×).
+  - Huge dynamic range breaks ALP, SPERR and JPEG XL.
+- **Limits found:**
+  - LERC's "lossless" mode (maxZError = 0) turns −0.0 into +0.0, so it is value-exact but not bit-exact.
+  - The WebAssembly TTHRESH build fails on 2-D input and on tensors of about 2²³ values or more, so it has results only for two datasets.
+  - ecCodes' GRIB2 complex packing loses the last bit once the value range reaches 2²³.
+  - ALP is benchmarked through a pure-Python port, so its speeds are not representative.
+
+**Coming next** (see [PLAN.md](PLAN.md)): the empty matrix cells, filled with new combinations. The lossy stages of SZ3, LERC, SPERR/JPEG 2000
+and JPEG are re-implemented here and paired with every lossless codec. Larger datasets (≥ 256 MB) come after that.
 
 ## Reproduce
 
 ```sh
 cd compression-exploration
-mise install          # node 22
-mise run site         # builds site/ into _site/
+pixi install                 # Python 3.13 + codecs (conda-forge / PyPI)
+pixi run test                # round-trip tests for every codec
+pixi run simulate            # simulated arrays  -> data/ (git-ignored)
+pixi run download            # real arrays from public buckets -> data/
+pixi run bench               # all datasets, one pinned core per worker; resumable (results/raw/, git-ignored)
+pixi run summarize           # results/*.csv(.gz), results/raw_records.jsonl.gz, site/public/data/*.json
+mise run site                # builds site/ into _site/
 ```
 
+`results/raw_records.jsonl.gz` holds every raw measurement, so `pixi run summarize` can regenerate the site data without re-running the benchmark.
 Preview it as part of the whole Pages site with `uv run _helpers/build_site.py --only compression-exploration` from the repo root.
 
 ## Site

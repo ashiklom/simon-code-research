@@ -1,0 +1,62 @@
+stage,key,algorithm,family,implementation,levels,alternatives,note
+lossless,none,none (raw bytes),none,numpy,None,,
+lossless,deflate,DEFLATE,lz,libdeflate (imagecodecs),1 6 9 12,"zlib, zlib-ng, gzip, numcodecs Zlib/GZip, netCDF-4/HDF5 deflate (ncks -L), Zarr gzip, zopfli",libdeflate level 12 is its maximum (zlib's max is 9)
+lossless,zstd,zstd,lz,libzstd (imagecodecs),1 3 9 19,"numcodecs Zstd, zstandard, Zarr zstd codec, netCDF/HDF5 zstd filter (ncks --cmp=zst)",
+lossless,lz4,LZ4,lz,liblz4 (imagecodecs),None,"numcodecs LZ4, python-lz4, HDF5 LZ4 filter",
+lossless,lz4hc,LZ4HC,lz,liblz4 HC (imagecodecs),9,,
+lossless,snappy,Snappy,lz,snappy (imagecodecs),None,"python-snappy, Blosc1 snappy",
+lossless,lzf,LZF,lz,liblzf (imagecodecs),None,h5py LZF filter,
+lossless,brotli,Brotli,lz,brotli (imagecodecs),1 6 11,brotli (Python),
+lossless,bzip2,bzip2 (BWT),entropy,libbzip2 (imagecodecs),9,"numcodecs BZ2, Python bz2, netCDF bzip2 filter (ncks --cmp=bz2)",
+lossless,lzma,LZMA / xz,lz,liblzma (imagecodecs),1 6 9,"numcodecs LZMA, Python lzma",
+lossless,blosclz,BloscLZ,lz,c-blosc2,None,c-blosc1,
+lossless,shuffle+lz4,shuffle + lz4,blosc,c-blosc2 (1 thread),None,"numcodecs Shuffle/Blosc, HDF5 shuffle filter + codec, bitshuffle library, Zarr blosc codec, ncks --cmp='shf|…'",
+lossless,bitshuffle+lz4,bitshuffle + lz4,blosc,c-blosc2 (1 thread),None,"numcodecs Shuffle/Blosc, HDF5 shuffle filter + codec, bitshuffle library, Zarr blosc codec, ncks --cmp='shf|…'",
+lossless,shuffle+zstd,shuffle + zstd,blosc,c-blosc2 (1 thread),None,"numcodecs Shuffle/Blosc, HDF5 shuffle filter + codec, bitshuffle library, Zarr blosc codec, ncks --cmp='shf|…'",
+lossless,bitshuffle+zstd,bitshuffle + zstd,blosc,c-blosc2 (1 thread),None,"numcodecs Shuffle/Blosc, HDF5 shuffle filter + codec, bitshuffle library, Zarr blosc codec, ncks --cmp='shf|…'",
+lossless,shuffle+zlib,shuffle + DEFLATE,blosc,c-blosc2 (1 thread),None,"numcodecs Shuffle/Blosc, HDF5 shuffle filter + codec, bitshuffle library, Zarr blosc codec, ncks --cmp='shf|…'",
+lossless,bitshuffle+zlib,bitshuffle + DEFLATE,blosc,c-blosc2 (1 thread),None,"numcodecs Shuffle/Blosc, HDF5 shuffle filter + codec, bitshuffle library, Zarr blosc codec, ncks --cmp='shf|…'",
+lossless,bytedelta+zstd,shuffle + bytedelta + zstd,blosc,c-blosc2 (1 thread),None,,
+lossless,delta+zstd,delta + zstd,numeric,numpy + libzstd,None,numcodecs Delta + Zstd,
+lossless,aec,CCSDS-121 Rice (szip/AEC),entropy,libaec (imagecodecs),None,"szip, HDF5/netCDF szip filter, GRIB2 CCSDS packing, hdf5plugin",
+lossless,pcodec,pcodec,numeric,pcodec 1.1 (git 7387c94),4 8 12,"numcodecs PCodec, Zarr numcodecs.pcodec, numcodecs-wasm-pco, imagecodecs pcodec",
+lossless,fpzip,fpzip (lossless),float,fpzip (PyPI),None,,
+lossless,zfp-rev,ZFP reversible,float,zfp (imagecodecs),None,,
+lossless,lerc0,LERC lossless,image,LERC 4 (imagecodecs),None,,maxZError = 0 is value-exact but not bit-exact: LERC stores −0.0 as +0.0
+lossless,alp,ALP,float,alp-codec (pure Python),None,,only implementation available here is pure Python: its speed is not representative of C++/Rust ALP
+lossless,png,PNG,image,libpng (imagecodecs),None,"spng, GRIB2 PNG packing",
+lossless,jpegls,JPEG-LS (lossless),image,CharLS (imagecodecs),None,,
+lossless,j2k-rev,JPEG 2000 reversible,image,OpenJPEG (imagecodecs),None,"GRIB2 JPEG2000 packing, Kakadu",
+lossless,htj2k-rev,HTJ2K reversible,image,OpenJPH (imagecodecs),None,,
+lossless,jxl-lossless,JPEG XL lossless,image,libjxl (imagecodecs),None,,
+lossless,ljpeg,Lossless JPEG (1992),image,libjpeg-turbo (imagecodecs),None,,
+lossless,webp-lossless,WebP lossless,image,libwebp (imagecodecs),None,,8-bit grey replicated into RGB (WebP has no single-channel mode)
+lossless,huffzstd,Huffman + zstd (SZ3 back end),entropy,this experiment (numba canonical Huffman) + libzstd,None,,"SZ3's lossless back end, re-implemented as a standalone codec for any integer array"
+lossless,grib-simple,GRIB2 simple packing,grib,ecCodes,None,,
+lossless,grib-complex,GRIB2 complex packing + spatial differencing,grib,ecCodes,None,,
+lossy,bitround,BitRound,rounding,imagecodecs quantize (netCDF-C/NCO code),,"numcodecs BitRound, xbitinfo, netCDF-C nc_def_var_quantize, NCO (ncks --qnt_alg=btr), Blosc2 trunc_prec (truncates)",
+lossy,bitgroom,BitGroom,rounding,imagecodecs quantize (netCDF-C/NCO code),,"netCDF-C, NCO (btg)",parameter: decimal significant digits
+lossy,gbr,Granular BitRound,rounding,imagecodecs quantize (netCDF-C/NCO code),,"netCDF-C, NCO (gbr)",parameter: decimal significant digits
+lossy,digitround,DigitRound,rounding,numba port of NCO's DigitRound,,"NCO (ncks --qnt_alg=dgr), the only other implementation",
+lossy,bitshave,BitShave,rounding,numpy mask,,"NCO (ncks --qnt_alg=bitshave), Blosc2 trunc_prec",
+lossy,quantize,Quantize (absolute 2^−n step),rounding,imagecodecs quantize 'scale' (= numcodecs Quantize),,numcodecs Quantize,parameter: decimal digits after the point
+lossy,xbitinfo,xbitinfo (info-preserving BitRound),rounding,xbitinfo (Python impl.) + imagecodecs BitRound,,,parameter: fraction of real information kept; not tolerance-driven
+lossy,half,cast to float16 / bfloat16,cast,numpy,,"numcodecs AsType, imagecodecs bfloat16",
+lossy,scaleoffset,uniform quantization → ints (scale–offset),quantize,numpy (≈ numcodecs FixedScaleOffset),,"numcodecs FixedScaleOffset, CF scale_factor/add_offset (netCDF), HDF5 scale-offset filter, GRIB2 simple-packing quantizer",parameter: absolute error bound; NaN mapped to the integer type's max as a fill value
+integrated,sz3,"SZ3 (interpolation/Lorenzo, auto)",sz3-pred + huffman+zstd,pysz (official SZ3 3.x bindings),absolute error,"imagecodecs sz3, numcodecs-wasm-sz3, hdf5plugin SZ3, H5Z-SZ3",
+integrated,sz3-lr,SZ3 Lorenzo + regression (SZ2 algorithm),sz3-lorenzo + huffman+zstd,pysz,absolute error,,
+integrated,sz3-nopred,SZ3 no prediction,quantize + huffman+zstd,pysz,absolute error,,"uniform quantization of the values themselves, then SZ3's Huffman + zstd"
+integrated,zfp-acc,ZFP fixed accuracy,zfp + zfp-bitplanes,zfp (imagecodecs),absolute error,"zfpy, numcodecs ZFPY, numcodecs-wasm-zfp, hdf5plugin/H5Z-ZFP",
+integrated,zfp-prec,ZFP fixed precision,zfp + zfp-bitplanes,zfp (imagecodecs),bit planes,,
+integrated,zfp-rate,ZFP fixed rate,zfp + zfp-bitplanes,zfp (imagecodecs),bits/value,,
+integrated,sperr,SPERR,wavelet + speck,numcodecs-wasm-sperr (WebAssembly),absolute error,"imagecodecs sperr (not built in this conda build), SPERR C++, H5Z-SPERR",WebAssembly build: slower than native SPERR
+integrated,tthresh,TTHRESH (Tucker/HOSVD),tensor + bitplanes,numcodecs-wasm-tthresh (WebAssembly),target PSNR (dB),,"WebAssembly build, run in a fresh process per call (its memory is not released between calls); 4-D folded to 3-D; fails on 2-D input and on tensors of about 2^23 values or more (8.39 M fails, 8.31 M works), so it has results only for the two smaller 3-D datasets; controls PSNR, not point-wise error; timings include ~1 s process start"
+integrated,ebcc,EBCC (JPEG 2000 + error-bounded residual),wavelet + j2k+residual,numcodecs-wasm-ebcc (WebAssembly),absolute error,,WebAssembly build
+integrated,lerc,LERC,lerc-block + bitstuff,LERC 4 (imagecodecs),absolute error (maxZError),"Esri lerc Python, GDAL LERC (GeoTIFF/MRF)",
+integrated,fpzip-lossy,fpzip (reduced precision),truncate + fpzip-range,fpzip (PyPI),bits of precision,,
+integrated,jpeg,JPEG baseline (8-bit DCT),image,libjpeg-turbo (imagecodecs),quality,,runs on 8-bit integer images (float data quantized to a 8-bit grid first)
+integrated,jpeg12,JPEG 12-bit DCT,image,libjpeg-turbo (imagecodecs),quality,,runs on 12-bit integer images (float data quantized to a 12-bit grid first)
+integrated,jpegls-near,JPEG-LS near-lossless,image,CharLS (imagecodecs),NEAR (max abs error in integer units),,runs on 16-bit integer images (float data quantized to a 16-bit grid first)
+integrated,j2k-lossy,JPEG 2000 irreversible (9/7),image,OpenJPEG (imagecodecs),target PSNR (dB),,runs on 16-bit integer images (float data quantized to a 16-bit grid first)
+integrated,htj2k-lossy,HTJ2K irreversible,image,OpenJPH (imagecodecs),quantization step,,runs on 16-bit integer images (float data quantized to a 16-bit grid first)
+integrated,jxl-lossy,JPEG XL VarDCT,image,libjxl (imagecodecs),Butteraugli distance,,runs on 16-bit integer images (float data quantized to a 16-bit grid first)

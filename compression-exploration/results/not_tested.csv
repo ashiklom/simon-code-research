@@ -1,0 +1,13 @@
+algorithm,kind,reason
+MGARD,multigrid error-bounded lossy,no conda-forge/PyPI build for Python 3.13; source build needs CUDA-less MGARD-X + adios-style deps
+Gorilla / Chimp / Chimp128,XOR float time-series encoding,no maintained Python binding; explained on the explainer page (XOR widget)
+Elf / BUFF,erasing-based / decomposed float encoding,"Java/Rust research code only, no Python binding"
+OpenZL,"format-aware compression graphs (Meta, 2025)",the imagecodecs build here was compiled without it; no PyPI wheel
+"LZO, LZFSE, LZHAM",LZ variants,the imagecodecs build here was compiled without them; not used by scientific formats
+ALP (C++/Rust),adaptive lossless floating point,"only a pure-Python port (alp-codec) installs here; it is benchmarked for size, its speed is not representative"
+ndzip,block Lorenzo + bit transposition (GPU/CPU),"C++/CUDA, no Python binding on conda-forge/PyPI"
+"SZx, cuSZ, FZ-GPU",SZ variants for speed / GPU,no Python binding; GPU-only for cuSZ/FZ-GPU
+"QOI, AVIF lossless",image codecs,8-bit RGB(A) only (QOI) or AV1 tools not built; PNG/WebP cover the 8-bit image case
+GRIB2 CCSDS / JPEG2000 / PNG packing,GRIB2 packings,"same algorithms as the AEC, J2K and PNG columns plus GRIB2 simple-packing quantization; GRIB2 simple/complex packing are tested"
+HDF5 scale-offset filter,integer bit packing,same algorithm as the scale–offset row followed by minimum-bit packing
+Zopfli,optimal DEFLATE encoder,DEFLATE algorithm; libdeflate level 12 already searches near-optimal parses at a fraction of the time
