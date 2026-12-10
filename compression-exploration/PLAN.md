@@ -172,3 +172,12 @@ No PR. Nothing is uploaded to releases, S3 or the assets repo without asking fir
 - `ncks` filters need HDF5 plugin paths. I'll use conda-forge `nco` + `hdf5plugin`/`ccr` and verify each `--cmp` codec actually applied by checking with `ncdump -hs`.
 - Runtime: slow codecs at max levels (bzip2, lzma, brotli-11, zopfli) are limited to two levels. The benchmark is resumable, caching per-cell results to parquet.
 - If a data host is unreachable or slow, there are substitutes from the same bucket family. I won't probe other hosts without asking.
+
+## Amendment (follow-up 1): one implementation per algorithm
+
+The benchmark compares **algorithms, not implementations**. Where several libraries implement the same algorithm
+(e.g. DEFLATE in zlib/ncks/numcodecs/libdeflate, zstd in numcodecs/imagecodecs/Blosc, ZFP in zfpy/imagecodecs/numcodecs-wasm,
+BitRound in numcodecs/ncks/netCDF-C/xbitinfo), only the implementation expected to be fastest is benchmarked, and the
+others are listed on the site as alternative implementations. ncks, netCDF-C and Zarr become "where you can use it" columns
+in the matrix, not separate benchmark entries. The planned cross-front-end size check is dropped. Each selected
+implementation is recorded in `results/implementations.csv`, with the reason.
