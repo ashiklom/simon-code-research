@@ -24,8 +24,8 @@ everything else in numcodecs, Zarr and `ncks`.
 
   | Codec | Ratio | Compress | Decompress |
   |---|---|---|---|
-  | pcodec | 3.87 | 112 MB/s | 876 MB/s |
   | LZMA | 3.89 | 2 MB/s | 46 MB/s |
+  | pcodec | 3.87 | 112 MB/s | 876 MB/s |
   | byte-shuffle + bytedelta + zstd (Blosc2) | 3.66 | | 990 MB/s |
   | shuffle + zstd | 3.06 | | |
   | zstd alone | 2.78 | | |
@@ -35,9 +35,15 @@ everything else in numcodecs, Zarr and `ncks`.
 - **Lossless, 2-D integer rasters.** On land cover, Sentinel-2, GOES radiances and the DEM, the image codecs win: JPEG XL lossless,
   JPEG-LS and JPEG 2000 reversible. JPEG XL lossless gives 183× on categorical land cover and 18.8× on the Sentinel-2 scene classification,
   vs 4–14× for pcodec.
-- **Lossy, max error ≤ 10⁻³ × range.** Integrated SZ3 gives the highest ratio on 12 of 22 realistic and real datasets. The rest go to
-  "quantize to a 16-bit grid + JPEG-LS near-lossless" (7 datasets) and lossless JPEG XL/J2K on integer rasters. Compared with the best
-  rounding chain on the same float data, SZ3 is a median 1.4× better at 10⁻³ and 4.3× better at 10⁻².
+- **Lossy, max error ≤ 10⁻³ × range.** No single winner across the 22 realistic and real datasets:
+  - SZ3 is best on 7;
+  - scale–offset integer packing (step 2ε) followed by JPEG XL lossless or pcodec is best on 7;
+  - "quantize to a 16-bit grid + JPEG-LS near-lossless" is best on 5;
+  - lossless JPEG XL/J2K on integer rasters is best on 3.
+
+  JPEG XL's lossless predictive mode on the integer grid does much of what SZ3's predictor does. On CMIP6 SST it reaches 23× vs SZ3's 14×.
+  At 10⁻² SZ3 wins 11 of 22. Against the best bit-rounding chain on the same float data, SZ3 is a median 1.4× better at 10⁻³ and 4.3× better
+  at 10⁻²; against the best scale–offset chain it is 1.2× better.
 - **Encoder after bit rounding.** After BitRound, GBR or DigitRound, pcodec is the best lossless stage on 11 of 12 float datasets, ahead of
   shuffle + zstd. It exploits the zeroed low bits directly.
 - **Worst cases behave as designed:**
