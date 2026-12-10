@@ -48,3 +48,9 @@ It may make sense to separate lossy quantization/rounding from the lossless enco
 4. Do everything with 16-64 mb first and publish. At the end, add 2-3 larger datasets and update.
 
 The plan (PLAN.md) was then approved without changes.
+
+## Follow-up 1
+
+(Sent while Claude was setting up the benchmark environment, after the explainer was published.)
+
+Benchmark/evaluate only algorithms, not implementations. If there are multiple implementations of the same algorithm (e.g., ncks and numcodecs both implement deflate), pick the one you expect to be faster and only do that one.
