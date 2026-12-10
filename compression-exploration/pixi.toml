@@ -1,0 +1,51 @@
+[workspace]
+name = "compression-exploration"
+channels = ["conda-forge"]
+platforms = ["linux-64"]
+# conda-mapping.prefix.dev is not reachable from the build sandbox: use a local conda->PyPI name map
+conda-pypi-map = { conda-forge = { location = "conda-pypi-map.json", mapping-mode = "replace" } }
+
+[dependencies]
+python = "3.13.*"
+numpy = ">=2.1"  # xbitinfo-python currently requires <2.4
+scipy = "*"
+pandas = "*"
+pyarrow = "*"
+xarray = "*"
+zarr = ">=3.1"
+numcodecs = ">=0.16,<0.17"  # numcodecs-wasm requires <0.17
+imagecodecs = "*"
+h5py = "*"
+hdf5plugin = "*"
+netcdf4 = "*"
+nco = "*"
+eccodes = "*"
+python-eccodes = "*"
+libaec = "*"
+numba = "*"
+xbitinfo-python = "*"  # pure-Python xbitinfo (the conda `xbitinfo` pulls in Julia)
+pywavelets = "*"
+rasterio = "*"
+gcsfs = "*"
+s3fs = "*"
+fsspec = "*"
+pytest = "*"
+matplotlib = "*"
+rust = ">=1.85"
+maturin = ">=1.8"
+pip = "*"
+psutil = "*"
+python-blosc2 = "*"
+
+[pypi-dependencies]
+cx = { path = ".", editable = true }
+pcodec = { git = "https://github.com/pcodec/pcodec", rev = "7387c94a57d17b2e712ffc7c01a51d1d8c91e05e", subdirectory = "pco_python" }
+fpzip = "*"
+pysz = "*"
+alp-codec = "*"
+numcodecs-wasm-sperr = "*"
+numcodecs-wasm-tthresh = "*"
+numcodecs-wasm-ebcc = "*"
+
+[tasks]
+test = "pytest -q tests"
