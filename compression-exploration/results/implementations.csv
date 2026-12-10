@@ -54,6 +54,11 @@ integrated,tthresh,TTHRESH (Tucker/HOSVD),tensor + bitplanes,numcodecs-wasm-tthr
 integrated,ebcc,EBCC (JPEG 2000 + error-bounded residual),wavelet + j2k+residual,numcodecs-wasm-ebcc (WebAssembly),absolute error,,WebAssembly build
 integrated,lerc,LERC,lerc-block + bitstuff,LERC 4 (imagecodecs),absolute error (maxZError),"Esri lerc Python, GDAL LERC (GeoTIFF/MRF)",
 integrated,fpzip-lossy,fpzip (reduced precision),truncate + fpzip-range,fpzip (PyPI),bits of precision,,
+new (checkpoint 3),sz3-pred,SZ3 interpolation predictor (re-implemented),prediction,numba port of SZ3 3.x interpolation + LinearQuantizer,,,"quantization codes (int16/int32, positional order) handed to any lossless codec; outliers and NaN mask stored as zstd side data"
+new (checkpoint 3),sz3-lorenzo,Lorenzo predictor (re-implemented),prediction,"numba, SZ-style 3-D Lorenzo + LinearQuantizer",,,
+new (checkpoint 3),lerc-block,LERC-style block quantization (re-implemented),quantize,numpy: 8×8 block minimum + uniform quantization,,,block minima stored as zstd side data
+new (checkpoint 3),cdf97,"CDF 9/7 wavelet, uniform coefficient quantization",transform,"PyWavelets bior4.4 (periodization, full depth)",,,parameter: quantization step ÷ data range; not point-wise bounded
+new (checkpoint 3),dct8,"8×8 DCT, uniform coefficient quantization",transform,scipy.fft dctn (orthonormal),,,parameter: quantization step ÷ data range; flat quantization table
 integrated,jpeg,JPEG baseline (8-bit DCT),image,libjpeg-turbo (imagecodecs),quality,,runs on 8-bit integer images (float data quantized to a 8-bit grid first)
 integrated,jpeg12,JPEG 12-bit DCT,image,libjpeg-turbo (imagecodecs),quality,,runs on 12-bit integer images (float data quantized to a 12-bit grid first)
 integrated,jpegls-near,JPEG-LS near-lossless,image,CharLS (imagecodecs),NEAR (max abs error in integer units),,runs on 16-bit integer images (float data quantized to a 16-bit grid first)

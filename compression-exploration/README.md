@@ -17,6 +17,15 @@ everything else in numcodecs, Zarr and `ncks`.
 - **The matrix.** Results are organized as a *lossy stage × lossless stage* matrix. This checkpoint fills only the cells that existing software can
   produce: integrated codecs (SZ3, ZFP, SPERR, EBCC, TTHRESH, LERC, fpzip, the JPEG family) and composable chains (rounding or scale–offset
   followed by any lossless codec).
+- **New combinations.** This experiment re-implements five lossy stages (`src/cx/novel.py`, round-trip tests in `tests/`) and pairs each with every
+  lossless codec, filling cells no existing software offers. The stages are:
+  - SZ3's interpolation predictor + quantizer (ported to numba from SZ3 3.x);
+  - a Lorenzo predictor;
+  - LERC-style 8×8 block quantization;
+  - a CDF 9/7 wavelet;
+  - an 8×8 DCT.
+
+  SZ3's own back end (Huffman + zstd) is also re-implemented as a standalone lossless codec.
 
 ## Key results (existing software)
 
@@ -57,8 +66,23 @@ everything else in numcodecs, Zarr and `ncks`.
   - ecCodes' GRIB2 complex packing loses the last bit once the value range reaches 2²³.
   - ALP is benchmarked through a pure-Python port, so its speeds are not representative.
 
-**Coming next** (see [PLAN.md](PLAN.md)): the empty matrix cells, filled with new combinations. The lossy stages of SZ3, LERC, SPERR/JPEG 2000
-and JPEG are re-implemented here and paired with every lossless codec. Larger datasets (≥ 256 MB) come after that.
+## Key results (new combinations)
+
+- **The SZ3 port is faithful.** With SZ3's own Huffman + zstd back end it reaches a median 0.93× native SZ3's ratio at 10⁻³ (18 datasets), at the
+  same error bound. It doesn't reproduce SZ3's automatic choice of interpolator and direction.
+- **Swapping the encoder behind a lossy stage rarely beats the existing best.** At 10⁻³ the best new combination beats the best existing pipeline
+  on 4 of 22 realistic and real datasets (median 0.88× of the existing best), and by more than 10% on two:
+  - MUR SST: the SZ3 port + Huffman/zstd gives 112× vs native SZ3's 100×;
+  - an exactly linear coordinate grid: every prediction code is zero, and Brotli shrinks the all-zero code array far further than SZ3's
+    encoder (178,000× vs 17,000×).
+- **Best encoder after each lossy stage (10⁻³):**
+  - Huffman + zstd after the SZ3 and Lorenzo predictors (12 and 10 datasets), pcodec next;
+  - JPEG XL lossless after LERC-style block quantization (10);
+  - pcodec, JPEG XL lossless or Huffman + zstd after the wavelet and DCT.
+
+  General-purpose LZ codecs are never best on prediction codes.
+
+**Coming next** (see [PLAN.md](PLAN.md)): two or three larger datasets (≥ 256 MB) with the best codec of each family.
 
 ## Reproduce
 
