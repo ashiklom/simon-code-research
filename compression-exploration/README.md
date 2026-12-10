@@ -5,12 +5,13 @@ numeric data? The compressors are DEFLATE/zlib, zstd and the LZ family, Blosc an
 bit-rounding family (BitRound, BitGroom, Granular BitRound, DigitRound, xbitinfo), GRIB2 packing, JPEG/JPEG 2000/JPEG-LS/JPEG XL, and
 everything else in numcodecs, Zarr and `ncks`.
 
-**What was done (so far).**
+**What was done.**
 - **Explainer.** An interactive explainer page covering each algorithm family, with pipeline diagrams and 14 in-browser widgets.
 - **Benchmark.** 61 algorithms (35 lossless, 9 lossy stages, 17 integrated codecs) and their combinations on 30 arrays of 16–64 MB:
   - 11 realistic simulated arrays;
   - 11 real ones (ERA5, CMIP6, MUR SST, Copernicus DEM, GOES-19 ABI, Sentinel-2, GHCN-Daily);
-  - 8 worst cases built to break specific algorithms.
+  - 8 worst cases built to break specific algorithms;
+  - plus 3 full-size arrays of 256–460 MiB with a reduced codec set.
 - **What each run records.** Compressed size, single-threaded compression and decompression speed, and error (max |error| ÷ range, RMSE, PSNR,
   NaN preservation). Where several libraries implement the same algorithm, only the one expected to be fastest is benchmarked; the alternatives
   are listed on the Methods page.
@@ -51,8 +52,8 @@ everything else in numcodecs, Zarr and `ncks`.
   - lossless JPEG XL/J2K on integer rasters is best on 3.
 
   JPEG XL's lossless predictive mode on the integer grid does much of what SZ3's predictor does. On CMIP6 SST it reaches 23× vs SZ3's 14×.
-  At 10⁻² SZ3 wins 11 of 22. Against the best bit-rounding chain on the same float data, SZ3 is a median 1.4× better at 10⁻³ and 4.3× better
-  at 10⁻²; against the best scale–offset chain it is 1.2× better.
+  At 10⁻² SZ3 wins 15 of 22. Against the best bit-rounding chain on the same float data, SZ3 is a median 1.4× better at 10⁻³ and 3.9× better
+  at 10⁻²; against the best scale–offset chain it is 1.5× better at 10⁻³.
 - **Encoder after bit rounding.** After BitRound, GBR or DigitRound, pcodec is the best lossless stage on 11 of 12 float datasets, ahead of
   shuffle + zstd. It exploits the zeroed low bits directly.
 - **Worst cases behave as designed:**
@@ -65,10 +66,13 @@ everything else in numcodecs, Zarr and `ncks`.
   - The WebAssembly TTHRESH build fails on 2-D input and on tensors of about 2²³ values or more, so it has results only for two datasets.
   - ecCodes' GRIB2 complex packing loses the last bit once the value range reaches 2²³.
   - ALP is benchmarked through a pure-Python port, so its speeds are not representative.
+  - SZ3 on unsigned integers can reconstruct a value just below 0 (or above the maximum). The adapter and the re-implemented stages now clip
+    to the type's range instead of wrapping around. Before this fix the affected SZ3 results failed the tolerance check and were left out,
+    for example Sentinel-2 at 10⁻².
 
 ## Key results (new combinations)
 
-- **The SZ3 port is faithful.** With SZ3's own Huffman + zstd back end it reaches a median 0.93× native SZ3's ratio at 10⁻³ (18 datasets), at the
+- **The SZ3 port is faithful.** With SZ3's own Huffman + zstd back end it reaches a median 0.92× native SZ3's ratio at 10⁻³ (18 datasets), at the
   same error bound. It doesn't reproduce SZ3's automatic choice of interpolator and direction.
 - **Swapping the encoder behind a lossy stage rarely beats the existing best.** At 10⁻³ the best new combination beats the best existing pipeline
   on 4 of 22 realistic and real datasets (median 0.88× of the existing best), and by more than 10% on two:
@@ -76,13 +80,31 @@ everything else in numcodecs, Zarr and `ncks`.
   - an exactly linear coordinate grid: every prediction code is zero, and Brotli shrinks the all-zero code array far further than SZ3's
     encoder (178,000× vs 17,000×).
 - **Best encoder after each lossy stage (10⁻³):**
-  - Huffman + zstd after the SZ3 and Lorenzo predictors (12 and 10 datasets), pcodec next;
-  - JPEG XL lossless after LERC-style block quantization (10);
+  - Huffman + zstd after the SZ3 and Lorenzo predictors (11 and 10 datasets), pcodec next;
+  - JPEG XL lossless after LERC-style block quantization (11);
   - pcodec, JPEG XL lossless or Huffman + zstd after the wavelet and DCT.
 
   General-purpose LZ codecs are never best on prediction codes.
 
-**Coming next** (see [PLAN.md](PLAN.md)): two or three larger datasets (≥ 256 MB) with the best codec of each family.
+## Key results (large datasets, ≥ 256 MB)
+
+Three full-size arrays from the same buckets were run with the best codec of each family at default levels:
+- ERA5 temperature on 37 levels: 293 MiB, float32, 4-D;
+- MUR SST, an 8192 × 8192 window: 256 MiB, with land NaN;
+- a full Sentinel-2 tile, two bands: 460 MiB, uint16.
+
+The conclusions from the 16–64 MB subsets hold at scale:
+
+| Dataset | Lossless best | 10⁻² | 10⁻³ | 10⁻⁴ |
+|---|---|---|---|---|
+| ERA5 T (4-D) | pcodec 3.1× (124 / 859 MB/s) | SPERR 315× (SZ3 169×) | SZ3 port + Huffman/zstd 36× (SZ3 34×) | JPEG-LS near 12× (SZ3 11×) |
+| MUR SST | pcodec 7.8× | SZ3 368× | SZ3 105× | SZ3 29× |
+| Sentinel-2 tile | JPEG XL lossless 2.3× (pcodec 1.9×) | scale–offset → JPEG XL 15× (SZ3 14×) | JPEG-LS near 4.6× (SZ3 3.7×) | JPEG-LS near 2.3× (SZ3 2.0×) |
+
+- **Speed.** SZ3 compresses at about 170–220 MB/s and pcodec at about 125 MB/s on these arrays. SPERR (WebAssembly build) and JPEG XL run at 10–30 MB/s.
+- **Subsets vs full arrays.** Lossless ratios match the subsets of the same sources within a few percent (Sentinel-2: 2.32× vs 2.37× for JPEG XL).
+  Which lossy codec wins can change with the region. On the smaller MUR subset, scale–offset → JPEG XL beat SZ3 at 10⁻²; on the 8192² window SZ3
+  wins at every tolerance.
 
 ## Reproduce
 
@@ -93,6 +115,10 @@ pixi run test                # round-trip tests for every codec
 pixi run simulate            # simulated arrays  -> data/ (git-ignored)
 pixi run download            # real arrays from public buckets -> data/
 pixi run bench               # all datasets, one pinned core per worker; resumable (results/raw/, git-ignored)
+pixi run download --large    # the three >= 256 MB arrays -> data/large/
+pixi run cx bench --large --quick --first-cpu 1 --datasets big_era5_t_f32 --only deflate zstd lz4 lzma shuffle+zstd \
+  bitshuffle+zstd bytedelta+zstd aec pcodec fpzip zfp-rev lerc0 jpegls jxl-lossless huffzstd bitround gbr scaleoffset \
+  sz3 zfp-acc sperr lerc sz3-pred lerc-block jpegls-near   # likewise big_mur_sst_f32, big_s2_u16
 pixi run summarize           # results/*.csv(.gz), results/raw_records.jsonl.gz, site/public/data/*.json
 mise run site                # builds site/ into _site/
 ```
