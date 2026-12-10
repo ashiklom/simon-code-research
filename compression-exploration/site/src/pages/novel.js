@@ -19,7 +19,7 @@ async function main() {
   const c = document.getElementById('content')
   const novel = recs.filter((r) => r.kind === 'novel')
   if (!novel.length) {
-    c.append(h('p', { class: 'callout' }, 'The benchmark of the new combinations is still running; results will appear here.'))
+    c.append(h('p', { class: 'callout' }, 'The new combinations are the next step of this experiment; their results will appear here.'))
   }
   const have = new Set(recs.map((r) => r.ds))
   const datasets = dsl.filter((d) => have.has(d.name))

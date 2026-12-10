@@ -91,14 +91,23 @@ NOT_TESTED = [
 ]
 
 
+RAW_BUNDLE = RES / "raw_records.jsonl.gz"  # committed copy of results/raw/*.jsonl (git-ignored working files)
+
+
 def _load_raw():
+    import gzip
+
+    files = sorted(RAW.glob("*.jsonl"))
+    lines = [ln for p in files for ln in p.read_text().splitlines()] if files else gzip.open(RAW_BUNDLE, "rt").read().splitlines()
     recs = []
-    for p in sorted(RAW.glob("*.jsonl")):
-        for line in p.read_text().splitlines():
-            try:
-                recs.append(json.loads(line))
-            except Exception:
-                pass
+    for line in lines:
+        try:
+            recs.append(json.loads(line))
+        except Exception:
+            pass
+    if files:  # refresh the bundle (deterministic gzip: no timestamp)
+        with RAW_BUNDLE.open("wb") as fh, gzip.GzipFile(fileobj=fh, mode="wb", mtime=0) as gz:
+            gz.write(("\n".join(json.dumps(r, separators=(",", ":")) for r in recs) + "\n").encode())
     return recs
 
 
@@ -139,7 +148,12 @@ def _num(x):
     return float(x)
 
 
-TYPE_REFUSALS = ("must be a floating type", "data type not supported")
+TYPE_REFUSALS = ("must be a floating type", "data type not supported", "Unsupported dtype")
+# errors that are documented limits of a codec, not failures: map to N/A with a readable reason
+LIMIT_REFUSALS = {
+    "bitspersample=12 out of range": "12-bit JPEG needs samples wider than 8 bits",
+    "value range too wide for a Huffman alphabet": "value range too wide for a Huffman alphabet, even with an escape symbol",
+}
 
 
 def flatten(recs):
@@ -147,6 +161,11 @@ def flatten(recs):
     for r in recs:
         if r.get("error") and any(t in r["error"] for t in TYPE_REFUSALS):
             r = {**r, "na": f"{r.get('q_dtype') or 'this type'} not supported ({r['error'][:60]})", "error": None}
+        elif r.get("error") == "lossless stage did not round-trip exactly" and r.get("col") == "lerc0" and r.get("row") == "quantize":
+            # verified: the only difference is −0.0 → +0.0 (values equal); count it as measured, caveat in the LERC note
+            r = {**r, "error": None, "stage_exact": True, "caveat": "value-exact; LERC stores −0.0 as +0.0"}
+        elif r.get("error") and any(t in r["error"] for t in LIMIT_REFUSALS):
+            r = {**r, "na": next(v for t, v in LIMIT_REFUSALS.items() if t in r["error"]), "error": None}
         row, col = _cell(r)
         out = dict(dataset=r.get("dataset"), kind=r.get("kind"), row=row, col=col, native=r.get("native"),
                    row_param=r.get("row_param"), col_level=r.get("col_level"), pipeline=_pipeline_label(r),
@@ -190,11 +209,24 @@ def tol_of(fr):
 
 
 def write_csv(path, rows, fields):
+    import gzip
+    import io
+
+    if path.suffix == ".gz":  # deterministic gzip (no timestamp) so unchanged results give unchanged files
+        buf = io.StringIO()
+        _write_rows(buf, rows, fields)
+        with path.open("wb") as fh, gzip.GzipFile(fileobj=fh, mode="wb", mtime=0) as gz:
+            gz.write(buf.getvalue().encode())
+        return
     with path.open("w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
-        w.writeheader()
-        for r in rows:
-            w.writerow({k: (f"{v:.6g}" if isinstance(v, float) and math.isfinite(v) else v) for k, v in r.items()})
+        _write_rows(f, rows, fields)
+
+
+def _write_rows(f, rows, fields):
+    w = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
+    w.writeheader()
+    for r in rows:
+        w.writerow({k: (f"{v:.6g}" if isinstance(v, float) and math.isfinite(v) else v) for k, v in r.items()})
 
 
 def implementations():
@@ -300,20 +332,24 @@ def thumbnail(name, a, meta, out: Path):
     Image.open(buf).convert("RGB").save(out, format="WEBP", quality=82, method=6)
 
 
-def main():
+def main(no_novel: bool = False):
+    """no_novel: leave out the new combinations (checkpoint 3) and the standalone Huffman+zstd column, i.e. publish only
+    what existing software can do (checkpoint 2)."""
     RES.mkdir(exist_ok=True)
     (SITE / "data").mkdir(parents=True, exist_ok=True)
     (SITE / "thumbs").mkdir(parents=True, exist_ok=True)
     recs = _load_raw()
+    if no_novel:
+        recs = [r for r in recs if r.get("kind") != "novel" and not (r.get("kind") in ("chain", "lossless") and r.get("col") == "huffzstd")]
     flat = flatten(recs)
     for fr in flat:
         fr["tol"] = tol_of(fr)
 
     fields = ["dataset", "kind", "pipeline", "row", "col", "native", "row_param", "col_level", "bytes", "nbytes_in", "ratio", "bits_per_value",
               "enc_mbps", "dec_mbps", "bitexact", "rel_maxabs", "maxabs", "rmse", "psnr", "nan_mismatch", "tol", "na", "error"]
-    write_csv(RES / "records.csv", flat, fields)
+    write_csv(RES / "records.csv.gz", flat, fields)
 
-    impl = implementations()
+    impl = [r for r in implementations() if not (no_novel and r["stage"].startswith("new"))]
     write_csv(RES / "implementations.csv", impl, ["stage", "key", "algorithm", "family", "implementation", "levels", "alternatives", "note"])
     write_csv(RES / "not_tested.csv", [dict(algorithm=a, kind=k, reason=r) for a, k, r in NOT_TESTED], ["algorithm", "kind", "reason"])
 

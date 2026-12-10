@@ -149,7 +149,10 @@ def drop_records(name: str, keys: set[str]):
             r = json.loads(line)
         except Exception:
             continue
-        if r.get("col") in keys or r.get("row") in keys or r.get("native") in keys:
+        # native/image records carry matrix-cell labels in row/col (e.g. native SZ3 sits in row "sz3-pred");
+        # match those only on their own codec key, or a redo of a lossy stage would delete them
+        hit = r.get("native") in keys if r.get("kind") in ("native", "image") else (r.get("col") in keys or r.get("row") in keys)
+        if hit:
             n += 1
             continue
         keep.append(line)

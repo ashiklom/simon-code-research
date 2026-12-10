@@ -159,7 +159,8 @@ def main(argv=None):
     b.add_argument("--large", action="store_true", help="run on data/large/ (checkpoint 4)")
     b.set_defaults(fn=cmd_bench)
     m = sub.add_parser("summarize")
-    m.set_defaults(fn=lambda a: __import__("cx.summarize", fromlist=["main"]).main())
+    m.add_argument("--no-novel", action="store_true", help="leave out the new combinations (existing software only)")
+    m.set_defaults(fn=lambda a: __import__("cx.summarize", fromlist=["main"]).main(no_novel=a.no_novel))
     args = ap.parse_args(argv)
     args.fn(args)
 

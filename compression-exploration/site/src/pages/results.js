@@ -60,7 +60,7 @@ async function main() {
   function lossyHm() {
     const box = document.getElementById('hm-lossy')
     box.innerHTML = ''
-    const fams = [['lossless', 'best lossless'], ...FAMILIES]
+    const fams = [['lossless', 'best lossless'], ...FAMILIES.filter(([k]) => k !== 'novel' || recs.some((r) => r.kind === 'novel'))]
     const table = h('table', { class: 'hm' })
     table.append(h('thead', {}, h('tr', {}, h('th', {}), fams.map(([, n]) => h('th', {}, h('div', {}, n))))))
     const tb = h('tbody')

@@ -6,3 +6,4 @@ site/node_modules/
 __pycache__/
 *.pyc
 native/**/target/
+results/raw/

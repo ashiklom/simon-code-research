@@ -319,11 +319,44 @@ def _grib(packing: str):
             return "GRIB packing is applied to scale–offset integers"
         if a.itemsize > 4:
             return "≤32-bit"
-        if a.size and (max(abs(int(a.min())), abs(int(a.max()))) >= 1 << 24 or int(a.max()) - int(a.min()) >= 1 << 24):
+        if a.size and max(abs(int(a.min())), abs(int(a.max()))) >= 1 << 24:
             return "|values| ≥ 2²⁴: GRIB2 stores the reference value as a float32, so it cannot be exact"
+        if packing == "grid_complex_spatial_differencing" and a.size and int(a.max()) - int(a.min()) >= 1 << 23:
+            return "range ≥ 2²³: ecCodes complex packing caps at 23 bits/value and falls back to a binary scale factor (lossy)"
+        if a.size and int(a.max()) - int(a.min()) >= 1 << 24:
+            return "range ≥ 2²⁴: exceeds GRIB2 simple packing's exact range"
         return None
 
     return enc, dec, accepts
+
+
+def _tth_enc_child(x, p):
+    from numcodecs_wasm_tthresh import Tthresh
+
+    return bytes(Tthresh(eb_mode="psnr", eb_psnr=p).encode(x))
+
+
+def _tth_dec_child(b, p):
+    from numcodecs_wasm_tthresh import Tthresh
+
+    return np.asarray(Tthresh(eb_mode="psnr", eb_psnr=p).decode(np.frombuffer(b, np.uint8)))
+
+
+def _in_fresh_process(fn, *args):
+    """Run module-level fn in a new Python process (inherits CPU pinning) so WebAssembly memory starts empty each call."""
+    import pickle
+    import subprocess
+    import sys
+
+    # the codec prints diagnostics to stdout: keep a private copy of fd 1 for the result, send fd 1 to stderr
+    code = ("import os,pickle,sys; out = os.fdopen(os.dup(1), 'wb'); os.dup2(2, 1); "
+            "from cx import codecs as C; fn, args = pickle.load(sys.stdin.buffer); "
+            "out.write(pickle.dumps(getattr(C, fn)(*args), protocol=5)); out.flush()")
+    r = subprocess.run([sys.executable, "-c", code], input=pickle.dumps((fn.__name__, args), protocol=5),
+                       capture_output=True, check=False)
+    if r.returncode != 0:
+        raise RuntimeError(r.stderr.decode(errors="replace").strip().splitlines()[-1][:200])
+    return pickle.loads(r.stdout)
 
 
 def build_lossless() -> dict[str, Lossless]:
@@ -381,7 +414,8 @@ def build_lossless() -> dict[str, Lossless]:
         accepts=lambda a: None if a.dtype in (np.float32, np.float64, np.int32, np.int64) else "f32/f64/i32/i64 only")
     e, d = _lerc_lossless()
     add("lerc0", "LERC lossless", "image", "LERC 4 (imagecodecs)", e, d,
-        accepts=lambda a: "1-D data is not a raster" if a.ndim < 2 else "float16 not supported by LERC" if a.dtype == np.float16 else None)
+        accepts=lambda a: "1-D data is not a raster" if a.ndim < 2 else "float16 not supported by LERC" if a.dtype == np.float16 else None,
+        note="maxZError = 0 is value-exact but not bit-exact: LERC stores −0.0 as +0.0")
     e, d = _alp()
     add("alp", "ALP", "float", "alp-codec (pure Python)", e, d, accepts=lambda a: None if a.dtype.kind == "f" else "floats only",
         note="only implementation available here is pure Python: its speed is not representative of C++/Rust ALP")
@@ -487,7 +521,8 @@ def _xbitinfo_keepbits(a: np.ndarray, level: float) -> int:
     ds = xr.Dataset({"v": (dims, x[sl])})
     info = xb.get_bitinformation(ds, dim=dims[-1], implementation="python")
     kb = xb.get_keepbits(info, inflevel=level)
-    return int(np.asarray(kb["v"]).max())
+    # xbitinfo can return negative keepbits when no mantissa bit carries information (e.g. zero-inflated data); keep ≥ 1
+    return max(1, int(np.asarray(kb["v"]).max()))
 
 
 def build_lossy() -> dict[str, Lossy]:
@@ -677,16 +712,19 @@ def build_native() -> dict[str, Native]:
         True, "absolute error", alternatives="imagecodecs sperr (not built in this conda build), SPERR C++, H5Z-SPERR",
         note="WebAssembly build: slower than native SPERR")
 
-    from numcodecs_wasm_tthresh import Tthresh
-
     def tth_enc(a, p):
-        return bytes(Tthresh(eb_mode="psnr", eb_psnr=float(p)).encode(np.ascontiguousarray(a)))
+        x = a if a.ndim == 3 else a.reshape(-1, *a.shape[-2:])
+        return _in_fresh_process(_tth_enc_child, np.ascontiguousarray(x), float(p))
 
     def tth_dec(b, dtype, shape, p):
-        return np.asarray(Tthresh(eb_mode="psnr", eb_psnr=float(p)).decode(np.frombuffer(b, np.uint8))).reshape(shape)
+        return np.asarray(_in_fresh_process(_tth_dec_child, b, float(p))).reshape(shape)
 
     add("tthresh", "TTHRESH (Tucker/HOSVD)", "tensor", "bitplanes", "numcodecs-wasm-tthresh (WebAssembly)", lambda a: [40, 60, 80, 100], tth_enc, tth_dec,
-        lambda a: None if a.dtype.kind == "f" and a.ndim >= 2 else "float, ≥2-D", False, "target PSNR (dB)", note="WebAssembly build; controls PSNR, not point-wise error")
+        lambda a: ("float only" if a.dtype.kind != "f" else "this TTHRESH build fails on 2-D input (needs 3-D)" if a.ndim < 3 else None),
+        False, "target PSNR (dB)",
+        note="WebAssembly build, run in a fresh process per call (its memory is not released between calls); 4-D folded to 3-D; "
+             "fails on 2-D input and on tensors of about 2^23 values or more (8.39 M fails, 8.31 M works), so it has results only "
+             "for the two smaller 3-D datasets; controls PSNR, not point-wise error; timings include ~1 s process start")
 
     from numcodecs_wasm_ebcc import Ebcc
 
@@ -699,7 +737,9 @@ def build_native() -> dict[str, Native]:
         return np.asarray(Ebcc(residual="absolute", base_cr=10.0, error=float(eb)).decode(np.frombuffer(b, np.uint8))).reshape(shape).astype(dtype)
 
     add("ebcc", "EBCC (JPEG 2000 + error-bounded residual)", "wavelet", "j2k+residual", "numcodecs-wasm-ebcc (WebAssembly)", None, ebcc_enc, ebcc_dec,
-        lambda a: None if a.dtype == np.float32 and a.ndim >= 2 else "float32, ≥2-D", True, "absolute error", note="WebAssembly build")
+        lambda a: ("float32, ≥2-D" if not (a.dtype == np.float32 and a.ndim >= 2)
+                   else "NaN not supported by EBCC" if not np.isfinite(a).all() else None),
+        True, "absolute error", note="WebAssembly build")
 
     def lerc_enc(a, eb):
         return ic.lerc_encode(np.ascontiguousarray(as_2d(a)), level=float(eb))

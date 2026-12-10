@@ -380,7 +380,10 @@ def dct_encode(a, rel_step, bs=8):
     blk = xp.reshape(Hp // bs, bs, Wp // bs, bs).transpose(0, 2, 1, 3)
     c = dctn(blk, type=2, axes=(2, 3), norm="ortho")
     step = rel_step * finite_range(a)
-    q = _q_ints(c, step)  # block-major layout: (by, bx, 8, 8)
+    # coefficient-major 2-D layout: tile (u, v) holds coefficient (u, v) of every block, i.e. 64 small
+    # sub-images (DC image top-left).  Keeps like-coefficients adjacent for entropy coders and is a valid 2-D raster.
+    by, bx = blk.shape[:2]
+    q = _q_ints(c.transpose(2, 0, 3, 1).reshape(bs * by, bs * bx), step)
     side = _side_pack(mask, None)
     return q, dict(side=side, step=step, hw=(H, W), dtype=str(a.dtype), shape=a.shape, bs=bs)
 
@@ -390,9 +393,10 @@ def dct_decode(q, meta):
 
     bs = meta["bs"]
     H, W = meta["hw"]
-    c = np.asarray(q).astype(np.float64) * meta["step"]
+    q = np.asarray(q)
+    by, bx = q.shape[0] // bs, q.shape[1] // bs
+    c = q.reshape(bs, by, bs, bx).transpose(1, 3, 0, 2).astype(np.float64) * meta["step"]
     blk = idctn(c, type=2, axes=(2, 3), norm="ortho")
-    by, bx = blk.shape[:2]
     x = blk.transpose(0, 2, 1, 3).reshape(by * bs, bx * bs)[:H, :W]
     dt = np.dtype(meta["dtype"])
     out = x.astype(dt) if dt.kind == "f" else np.clip(np.rint(x), np.iinfo(dt).min, np.iinfo(dt).max).astype(dt)

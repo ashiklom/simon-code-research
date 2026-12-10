@@ -71,6 +71,20 @@ def test_native_error_bound(key, arr):
     assert err <= eb * slack, f"{key}: max err {err} > eb {eb}"
 
 
+@pytest.mark.parametrize("key", [k for k, n in NATIVE.items() if not n.abs_bound])
+@pytest.mark.parametrize("arr", ["f32_2d", "f32_3d"])
+def test_native_unbounded_roundtrip(key, arr):
+    """Codecs without a point-wise bound (PSNR/precision/rate targets): decode must give the right shape and stay near the data."""
+    a = ARRAYS[arr]
+    n = NATIVE[key]
+    if n.accepts(a):
+        pytest.skip(n.accepts(a))
+    p = n.grid(a)[len(n.grid(a)) // 2]
+    d = np.asarray(n.dec(n.enc(a, p), a.dtype, a.shape, p)).reshape(a.shape)
+    assert np.all(np.isfinite(d))
+    assert np.max(np.abs(d.astype(np.float64) - a)) < 0.5 * C.finite_range(a)
+
+
 @pytest.mark.parametrize("key", list(LOSSY))
 @pytest.mark.parametrize("arr", ["f32_2d", "f64_2d", "f32_nan", "u16_2d"])
 def test_lossy_stage(key, arr):
