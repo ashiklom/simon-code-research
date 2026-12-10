@@ -1,0 +1,7 @@
+# Site build + release-asset manifest (see /CLAUDE.md "Publishing").
+# The build only renders committed outputs; it never re-runs the benchmarks.
+build = "mise install && mise run site"
+output = "_site"
+
+models = ["claude-opus-5-5"]
+tools = ["vite", "d3", "javascript"]

@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>compression-exploration: how numeric compressors work</title>
+  <meta name="description" content="Interactive explanations of DEFLATE, zstd, pcodec, SZ3, ZFP, LERC, bit rounding, xbitinfo, Blosc, JPEG/JPEG2000 and other compressors for scientific arrays." />
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="./">compression-exploration</a>
+  <nav>
+    <a href="./" class="active">How they work</a>
+  </nav>
+</header>
+<div class="layout">
+<aside class="toc"></aside>
+<main class="article">
+
+<h1>How compressors for scientific arrays work</h1>
+<p class="lede">An interactive tour of the algorithms behind DEFLATE, zstd and the other general-purpose byte compressors, and behind the codecs
+built for numbers: pcodec, SZ3, ZFP, LERC, bit rounding and xbitinfo, Blosc and shuffle, szip, GRIB packing, and the image codecs
+(JPEG, JPEG 2000, JPEG-LS, JPEG XL). Every widget runs in your browser on small generated data. The benchmark pages built on this explainer will be added here.</p>
+
+<h2 id="overview">The big picture</h2>
+<p>Every compressor does two jobs: a <b>model</b> that predicts the data, and a <b>coder</b> that spends few bits on what the
+model predicted well and many bits on surprises. General-purpose compressors (DEFLATE, zstd, LZMA, …) model a <em>stream of bytes</em>:
+their main prediction is "this run of bytes appeared before". Compressors for scientific data model <em>numbers</em>, so they can
+predict that a value is close to its neighbours or comes from a smooth distribution, and that its last few mantissa bits are noise.</p>
+
+<p>It helps to break any numeric pipeline into up to three stages:</p>
+<div class="pipeline" id="pl-overview" data-box="150" data-steps='[["array of numbers","float32, int16, …","data"],["lossy reduction","round / quantize (optional)","lossy"],["decorrelate","predict · transform · shuffle","transform"],["encode","entropy coder and/or LZ","entropy"],["bytes","","data"]]'></div>
+<ul>
+  <li><span class="tag lossy">lossy</span><b>Reduce information</b> (optional): drop mantissa bits (BitRound, BitGroom, xbitinfo), quantize to a
+    tolerance (SZ3, LERC, GRIB2, CF <code>scale_factor</code>), or truncate transform coefficients (ZFP, JPEG, JPEG 2000). This is the only stage
+    that changes the data.</li>
+  <li><span class="tag transform">transform</span><b>Decorrelate</b>: turn smooth data into small, concentrated numbers. Examples: delta encoding, Lorenzo and
+    interpolation predictors, wavelet, DCT and block transforms, and byte shuffles that regroup similar bytes.</li>
+  <li><span class="tag lossless">lossless</span><b>Encode</b>: an entropy coder (Huffman, arithmetic/range, ANS, Rice) that matches code lengths to symbol
+    probabilities, and/or an LZ dictionary coder that replaces repeated byte strings with back-references.</li>
+</ul>
+<p>Some libraries do all three stages internally (SZ3: <em>predict → quantize → Huffman → zstd</em>). Others are one stage that you chain
+with others (numcodecs <code>BitRound</code> → <code>Zstd</code>). The benchmark that follows this explainer treats the lossy and lossless stages as the two axes of a
+<a href="#matrix">matrix</a>.</p>
+
+<h2 id="entropy">Information, entropy and Huffman codes</h2>
+<p>Shannon's entropy <i>H</i> = −Σ <i>p</i>ᵢ log₂ <i>p</i>ᵢ is the minimum average number of bits per symbol for any lossless code, <em>given a
+model</em> that assigns probabilities <i>p</i>ᵢ. The model is everything. A byte-histogram model of float32 data sees four bytes that look
+almost random. A model that knows the value is close to its neighbour sees a residual with a few bits of entropy.</p>
+<p><b>Huffman coding</b> (1952) builds a binary tree by repeatedly merging the two least-frequent symbols. Frequent symbols get short codes.
+It is optimal among codes that use a whole number of bits per symbol, but that is its limitation: a symbol with
+<i>p</i> = 0.95 ideally costs 0.07 bits, and Huffman must spend at least 1. DEFLATE, JPEG, bzip2, zstd (for literals) and SZ3
+all use Huffman somewhere.</p>
+<div data-widget="huffman"></div>
+
+<h3 id="ans">Arithmetic coding and ANS</h3>
+<p><b>Arithmetic/range coding</b> removes the whole-bit restriction by coding the entire message as one number in [0, 1), narrowing the
+interval by each symbol's probability. It reaches the entropy to within a few bits per message, and it pairs well with adaptive, context-dependent
+probabilities. LZMA/xz, the JPEG 2000 MQ coder, fpzip and CCSDS image coders use variants of it.</p>
+<p><b>Asymmetric numeral systems</b> (ANS, Duda 2009–2014) get the same compression with table lookups and shifts instead of
+multiplications and divisions. The encoder keeps one integer <i>state</i>. Each symbol <i>s</i> with weight <i>fₛ</i> out of <i>M</i> grows the state
+by a factor of about <i>M</i>/<i>fₛ</i>, which is log₂(<i>M</i>/<i>fₛ</i>) bits ≈ −log₂ <i>p</i>, and low bits are flushed to the output to keep the state
+in range. <b>tANS</b>, the table form, is zstd's FSE coder and also pcodec's entropy coder (4-way interleaved, tables up to 2<sup>14</sup>).
+JPEG XL uses ANS too. ANS is last-in-first-out: the encoder runs backwards, so the decoder can read forwards.</p>
+<div data-widget="ans"></div>
+
+<h2 id="lz">Dictionary (LZ) compressors: DEFLATE and its descendants</h2>
+<p><b>LZ77</b> (Lempel and Ziv, 1977) walks through the input and, whenever the upcoming bytes already occurred within a sliding window, emits a
+<i>(distance, length)</i> back-reference instead of the bytes. Otherwise it emits a literal byte. It is a model of <em>exact repetition</em>.
+Matches may overlap their own output, so a run of 30 identical bytes costs one literal plus one match.</p>
+<div data-widget="lz77"></div>
+
+<h3 id="deflate">DEFLATE (zlib, gzip, PNG, netCDF-4/HDF5 default)</h3>
+<div class="pipeline" id="pl-deflate" data-steps='[["bytes","","data"],["LZ77","32 KiB window, len 3–258","lz"],["Huffman","literal/length + distance trees","entropy"],["blocks","stored · fixed · dynamic","meta"]]'></div>
+<p>DEFLATE (Katz 1993; RFC 1951) is LZ77 with a 32 KiB window and match lengths of 3–258 bytes. Literals and match lengths share one
+Huffman alphabet of 286 symbols, and distances use a second alphabet of 30 symbols with extra raw bits. Each block is stored raw, coded with fixed Huffman
+tables, or coded with dynamic tables sent in the block header. zlib and gzip are thin wrappers that add a header and checksum. <code>libdeflate</code> is a faster
+implementation, and <code>zopfli</code> spends ~100× more time searching for better DEFLATE streams. Levels 1–9 trade match-search effort
+against ratio.</p>
+<p><b>Why DEFLATE struggles with floats:</b> two neighbouring temperatures, 287.3519 and 287.3524, share their first two bytes but differ in the last two, which
+look random. LZ needs an exact repeat of at least 3 bytes, so it finds few matches, and the byte-level Huffman stage cannot see that
+the values are numerically close. Shuffling helps (<a href="#shuffle">below</a>), but the real fix is a numeric model.</p>
+
+<h3 id="zstd">zstd and the rest of the LZ family</h3>
+<div class="pipeline" id="pl-zstd" data-steps='[["bytes","","data"],["LZ77","window 1 MiB–2 GiB, repcodes","lz"],["literals","Huffman (huff0)","entropy"],["sequences","FSE (tANS)","entropy"]]'></div>
+<p><b>Zstandard</b> (Collet, 2016) keeps the LZ77 + entropy-coding design but modernizes every part. It has much larger windows (MiBs by default,
+up to 2 GiB with <code>--long</code>) and remembers the three most recent match offsets as cheap "repeat codes". Literals are coded with
+Huffman, and the (literal-length, match-length, offset) <em>sequences</em> are coded with FSE, a tANS coder that spends fractional bits.
+Its levels range from −7 (faster than LZ4-class speed) to 22 (close to LZMA ratios), and decompression stays fast at every level.</p>
+<div class="table-wrap"><table class="cmp-table">
+<tr><th>codec</th><th>model</th><th>coder</th><th>notes</th></tr>
+<tr><td>DEFLATE / zlib / gzip</td><td>LZ77, 32 KiB window</td><td>Huffman</td><td>the baseline everywhere (HDF5, netCDF-4, PNG, Zarr <code>gzip</code>)</td></tr>
+<tr><td>zstd</td><td>LZ77, large window, repcodes</td><td>Huffman + FSE (tANS)</td><td>levels −7…22; dictionaries; HDF5 / netCDF / Zarr / Blosc codec</td></tr>
+<tr><td>LZ4, LZ4HC</td><td>LZ77, 64 KiB window</td><td><em>none</em> (byte-aligned tokens)</td><td>decompresses at GB/s; HC = slower, better match search</td></tr>
+<tr><td>Snappy, LZF, BloscLZ</td><td>LZ77, small windows</td><td>none</td><td>speed over ratio</td></tr>
+<tr><td>Brotli</td><td>LZ77 (≤16 MiB window) + 120 KiB static dictionary</td><td>Huffman with context modelling</td><td>web text; slow at level 11</td></tr>
+<tr><td>LZMA / xz</td><td>LZ77, huge window, rep matches</td><td>adaptive binary range coder</td><td>high ratio, slow compression</td></tr>
+<tr><td>bzip2</td><td><em>not LZ</em>: Burrows–Wheeler transform + move-to-front + RLE</td><td>Huffman</td><td>block-sorting; 100–900 KB blocks</td></tr>
+</table></div>
+
+<h2 id="shuffle">Shuffle, bitshuffle and Blosc</h2>
+<p>A <b>byte shuffle</b> (the HDF5 <code>shuffle</code> filter, numcodecs <code>Shuffle</code>, Blosc's default filter) transposes an array of <i>k</i>-byte
+elements so that all first bytes come first, then all second bytes, and so on. For smooth data the high bytes (sign, exponent, leading mantissa) are
+nearly constant and compress extremely well, and only the low-byte plane stays noisy. <b>Bitshuffle</b> (Masui et al. 2015) does the same at the
+bit level, producing 8·<i>k</i> bit planes, and is often paired with LZ4 or zstd. Shuffles do not compress anything themselves. They rearrange the data so the
+LZ/Huffman back end can see the structure.</p>
+<div data-widget="shuffle"></div>
+<p>Try the widget: with no noise, shuffle + DEFLATE beats DEFLATE alone by a wide margin. Adding noise fills the low byte planes with random bits.
+Dropping mantissa bits (the "kept" slider) zeroes them again, which is why <a href="#floats">bit rounding</a> and shuffle work so well together.</p>
+<p><b>Blosc</b> (Alted) is a <em>meta-compressor</em>. It splits a buffer into cache-sized blocks, applies a filter (shuffle, bitshuffle, delta), and
+compresses each block with BloscLZ, LZ4, LZ4HC, zlib or zstd, in parallel threads. <b>Blosc2</b> adds a filter pipeline with up to six filters
+(including <code>bytedelta</code> and <code>trunc_prec</code>, a mantissa-truncation filter), N-dimensional blocking and plugins.</p>
+
+<h2 id="integers">Integer tricks: delta, scale–offset, packing and Rice coding</h2>
+<p>Many "lossless" tools for science data are really ways to turn numbers into small non-negative integers:</p>
+<ul>
+  <li><b>Delta</b> (numcodecs <code>Delta</code>, Blosc <code>delta</code>, pcodec's consecutive delta): store <i>xᵢ − xᵢ₋₁</i>. Smooth series become small residuals.
+    Higher orders (delta of delta) handle linear trends.</li>
+  <li><b>Scale–offset packing</b>: the CF conventions' <code>scale_factor</code>/<code>add_offset</code>, numcodecs <code>FixedScaleOffset</code>, the HDF5
+    scale-offset filter and GRIB2 <em>simple packing</em> store <i>X</i> = round((<i>Y</i> − <i>R</i>)·10<sup>D</sup>/2<sup>E</sup>) in the fewest bits that cover the range.
+    This is lossy for floats. The error is bounded by half the step, an <em>absolute</em> tolerance.</li>
+  <li><b>PackBits</b> (booleans), <b>Categorize</b> (few distinct strings or values) and <b>AsType</b> (e.g. float64 → float32 or float16, lossy) are numcodecs filters too.</li>
+  <li><b>GRIB2 complex packing</b> splits the field into groups, each with its own reference value and bit width, optionally after first- or
+    second-order <em>spatial differencing</em>. GRIB2 can also hand the packed integers to JPEG 2000 (template 5.40), PNG (5.41) or CCSDS/AEC (5.42).</li>
+</ul>
+<p><b>Rice / Golomb coding</b> is the entropy coder for small residuals. Write <i>v</i> &gt;&gt; <i>k</i> in unary, then the low <i>k</i> bits raw.
+The CCSDS 121.0 standard, implemented as <b>szip</b> and its open replacement <b>libaec</b> (an HDF5/netCDF filter and a GRIB2 packing), predicts each sample from its
+predecessor, maps the signed residual to non-negative, and picks the best <i>k</i> for every block of 8–64 samples. It also has special
+"zero block" and "second extension" options. It is fast and simple, and it adapts better than one global Huffman table.</p>
+<div data-widget="rice"></div>
+
+<h2 id="floats">Floating-point rounding: the lossy front ends</h2>
+<p>A float32 has a sign bit, 8 exponent bits and 23 mantissa bits (about 7 decimal digits). Most measured or simulated quantities are
+not that precise: the last 10–20 mantissa bits are noise. Noise is incompressible, so <em>removing</em> it, by setting those bits to a constant
+pattern, makes the data much more compressible for <em>any</em> lossless back end. Every method below keeps the float format, so readers need no decoder.</p>
+<ul>
+  <li><b>BitShave</b> zeroes the trailing bits (biased toward zero). <b>BitSet</b> sets them to one (biased away from zero). <b>BitGroom</b> (Zender 2016) alternates
+    shave and set between neighbouring values so the biases cancel in means.</li>
+  <li><b>BitRound</b> rounds to the nearest representable value with <i>k</i> mantissa bits, ties to even (IEEE rounding). The relative error is ≤ 2<sup>−(k+1)</sup>.
+    It is in numcodecs, netCDF-C 4.9 (<code>nc_def_var_quantize</code>), NCO and Blosc2 (<code>trunc_prec</code> truncates instead).</li>
+  <li><b>Granular BitRound</b> (GBR) and <b>DigitRound</b> choose the bits per value so that a fixed number of <em>decimal</em> significant digits is preserved, giving
+    coarser quanta for larger values. GBR is in netCDF-C and NCO. DigitRound (Delaunay et al. 2019) is in NCO.</li>
+  <li><b>Quantize</b> (numcodecs) and scale–offset packing use an <em>absolute</em> step instead of a relative one.</li>
+</ul>
+<div data-widget="floatbits"></div>
+<p class="small muted">NCO (<code>ncks --qnt_alg=…</code> / <code>--ppc</code>) offers BitGroom (btg), BitShave, BitSet, DigitRound (dgr), Granular BitRound (gbr),
+BitGroomRound (bgr), HalfShave (sh2) and BitRound (btr). netCDF-C offers BitGroom, GBR and BitRound natively. The widget's BitGroom row
+shows an odd-indexed (set) element.</p>
+
+<h3 id="xbitinfo">How many bits to keep? Bitwise information (xbitinfo)</h3>
+<p>Klöwer et al. (2021, <i>Nature Computational Science</i>) measure, for every bit position, the <em>mutual information</em> between that bit in one value and the same bit in
+its neighbour. Bits that carry real information are predictable from neighbours. Noise bits are independent coin flips, and their
+mutual information falls below a significance threshold. Summing from the most significant bit until 99% (or 99.9%) of the total
+information is reached gives the number of mantissa bits to keep, and BitRound does the rest. <b>xbitinfo</b> is the Python/xarray implementation
+(BitInformation.jl is the Julia original). The answer is data-driven: smooth fields keep more bits, noisy fields fewer.</p>
+<div data-widget="bitinfo"></div>
+
+<h2 id="floatlossless">Lossless codecs specialised for floats</h2>
+<ul>
+  <li><b>Gorilla</b> (Facebook 2015) and <b>Chimp</b> (2022) XOR each double with the previous one. Similar values share sign, exponent and leading
+    mantissa bits, so the XOR has long runs of leading (and often trailing) zeros, and only the "meaningful" middle bits are stored. These are
+    common in time-series databases.</li>
+  <li><b>ALP</b> (Adaptive Lossless floating-Point; Afroozeh, Kuffó &amp; Boncz, SIGMOD 2024; used in DuckDB) notices that many doubles were originally
+    decimals: 21.3 × 10 = 213 exactly. It finds an exponent that turns a vector of values into integers, then stores them with a frame of reference and
+    bit-packing. Values that don't round-trip are stored as exceptions. The ALP_rd variant handles high-precision data.</li>
+  <li><b>fpzip</b> (Lindstrom &amp; Isenburg 2006) maps floats to monotonic integers, predicts each from its 2-D/3-D neighbours with the
+    Lorenzo predictor, and range-codes the residuals. It is lossless, or lossy by truncating the low bits first.</li>
+</ul>
+<div data-widget="xorfloat"></div>
+
+<h2 id="pcodec">pcodec (Pco): lossless, distribution-aware</h2>
+<div class="pipeline" id="pl-pcodec" data-box="140" data-steps='[["numbers","int / float columns","data"],["mode","classic · int/float mult · float quant · dict","transform"],["delta","consecutive · lookback · conv1","transform"],["binning","bin + offset per latent","entropy"],["tANS","bins entropy-coded, offsets raw","entropy"]]'></div>
+<p><a href="https://github.com/pcodec/pcodec">pcodec</a> (Loncaric) is a lossless compressor for numerical sequences, with no LZ stage at all. Its three steps:</p>
+<ol>
+  <li><b>Modes</b> split each number into one or two unsigned <i>latent</i> variables. In <em>Classic</em> mode the number's bits are re-mapped so that
+    sorting the latents sorts the numbers. <em>IntMult</em> and <em>FloatMult</em> detect values that are mostly multiples of a base (prices in
+    cents, timestamps in whole seconds) and store <i>x</i> = base·<i>l</i>₀ + <i>l</i>₁. <em>FloatQuant</em> detects floats whose low mantissa bits are
+    mostly zero (e.g. after BitRound). <em>Dict</em> indexes a small set of distinct values.</li>
+  <li><b>Delta encoding</b> optionally replaces latents with differences of order 1–7 (<em>consecutive</em>), with differences from a matching
+    earlier value within a window (<em>lookback</em>, for repeats and periodic data), or with residuals of a fitted linear predictor (<em>conv1</em>, up to order 32).</li>
+  <li><b>Binning</b> is the core idea. Each latent is written as a <em>bin</em> (a numeric range [lower, lower + 2<sup>k</sup>)) plus an
+    <em>offset</em> of <i>k</i> raw bits inside it. The bins are entropy coded with tANS, and the offsets are written verbatim. pcodec optimizes the bin boundaries to
+    minimize total size, with up to 2<sup>8</sup> bins at the default level. A smooth distribution needs few bins to come within a fraction of a bit of its entropy,
+    and the raw offsets cost almost no CPU time.</li>
+</ol>
+<div data-widget="pcodec"></div>
+<p><b>How it differs from DEFLATE:</b> DEFLATE models <em>exact byte repeats</em>, and pcodec models the <em>distribution of numbers</em> (after deltas).
+For smooth or noisy numeric columns the numeric model wins clearly. For data whose redundancy is long exact repeats of arbitrary values,
+LZ can still win, although pcodec's lookback delta (window up to 2<sup>24</sup>) catches many of those. pcodec is in numcodecs and Zarr
+(<code>numcodecs.pcodec</code>) and has Rust, Python, C and Java bindings. Data are organized into chunks (with their own bins) and pages.</p>
+
+<h2 id="sz3">SZ3: prediction + error-bounded quantization</h2>
+<div class="pipeline" id="pl-sz3" data-box="140" data-steps='[["N-D field","float / int","data"],["predict","interpolation · Lorenzo · regression","transform"],["quantize","code = round(residual / 2eb)","lossy"],["Huffman","quantization codes","entropy"],["zstd","final lossless pass","lz"]]'></div>
+<p><a href="https://github.com/szcompressor/SZ3">SZ3</a> (Argonne; Liang, Di, Cappello et al.) is a modular, <em>error-bounded</em> lossy compressor for
+floating-point and integer arrays. The user sets a bound (absolute, relative to the value range, PSNR, L2 norm, or combinations), and every
+reconstructed value is guaranteed to be within it.</p>
+<ol>
+  <li><b>Predict</b> each value from neighbours the decompressor will already have reconstructed. <em>Multilevel interpolation</em> (the default) is linear or
+    cubic, from a coarse grid to fine, with tighter bounds on coarse levels. Other options are the <em>Lorenzo</em> predictor (an N-D finite-difference stencil, e.g. <i>a</i>+<i>b</i>−<i>c</i>
+    in 2-D) and blockwise <em>linear regression</em> (the SZ2 algorithm). The default <code>ALGO_INTERP_LORENZO</code> tries both on a sample and keeps the better one.</li>
+  <li><b>Quantize</b> the prediction error: code = round(error / 2·eb). This is the only lossy step. Because prediction uses <em>reconstructed</em>
+    values, errors cannot accumulate. Values whose code falls outside ±32768 are stored exactly as "unpredictable".</li>
+  <li><b>Encode</b>: the codes cluster around zero. They are Huffman coded, and zstd then squeezes out runs that Huffman's ≥1 bit/symbol leaves behind.</li>
+</ol>
+<div data-widget="sz3"></div>
+<p>Things to try: switch the predictor to "none" and watch the code histogram spread out. Add a discontinuity: interpolation copes, but the
+codes near the jump grow. Raise the noise: when the noise is larger than eb, no predictor helps, and SZ3's ratio falls toward log₂(noise/eb) bits per value.</p>
+
+<h2 id="zfp">ZFP: block transform + embedded bit planes</h2>
+<div class="pipeline" id="pl-zfp" data-box="130" data-steps='[["4ᵈ block","d = 1…4","data"],["block float","common exponent → ints","transform"],["lifting transform","decorrelate","transform"],["negabinary","sequency order","transform"],["bit planes","embedded, truncated","lossy"]]'></div>
+<p><a href="https://github.com/LLNL/zfp">ZFP</a> (Lindstrom 2014, LLNL) cuts a d-dimensional array into 4<sup>d</sup> blocks and compresses each
+independently, which allows random access and (in fixed-rate mode) a known size. For each block it:</p>
+<ol>
+  <li>converts to <b>block floating point</b>: one common exponent, values as 30- or 62-bit integers;</li>
+  <li>applies a separable, nearly orthogonal <b>lifting transform</b> (like a tiny DCT) along each dimension, which concentrates energy in a few coefficients;</li>
+  <li>reorders coefficients by <b>sequency</b> (low frequency first) and converts them to <b>negabinary</b>, so magnitude is ordered by bit plane without sign bits;</li>
+  <li>codes <b>bit planes</b> from most to least significant with an embedded group-testing coder, stopping when the budget is reached. The modes are <em>fixed rate</em> (bits per value),
+    <em>fixed precision</em> (bit planes), <em>fixed accuracy</em> (absolute error tolerance), and <em>reversible</em> (lossless, with an integer transform).</li>
+</ol>
+<div data-widget="zfp"></div>
+<p>The widget implements ZFP's actual 4-point lifting transform and counts the bits of its embedded coder for one 2-D block. Smooth blocks need
+few bit planes. Noise spreads energy into every coefficient. Edges cause ringing inside the block.</p>
+
+<h3 id="sperr">SPERR, MGARD and TTHRESH</h3>
+<ul>
+  <li><b>SPERR</b> (Li, Lindstrom &amp; Clyne 2023) applies a multilevel CDF 9/7 <b>wavelet</b> transform, codes the coefficients with <b>SPECK</b> set partitioning, then
+    explicitly corrects the few points that exceed the error bound ("outlier coding"), so it guarantees a point-wise maximum error.</li>
+  <li><b>MGARD</b> (Ainsworth et al.) builds a <b>multigrid</b> hierarchy of piecewise-linear approximations and quantizes the multilevel coefficients with
+    error control in L∞ or L2 norms and in derived quantities.</li>
+  <li><b>TTHRESH</b> (Ballester-Ripoll et al. 2019) computes a <b>Tucker / HOSVD</b> tensor decomposition and bit-plane codes the core tensor. It excels at high
+    ratios on smooth 3-D+ data, controlling an L2/PSNR target rather than point-wise error.</li>
+</ul>
+
+<h2 id="lerc">LERC: Limited Error Raster Compression</h2>
+<div class="pipeline" id="pl-lerc" data-steps='[["raster + mask","int / float","data"],["blocks","per block min / max","transform"],["quantize","(x − min) / 2·maxZError","lossy"],["bit stuffing","minimal bits per block","entropy"]]'></div>
+<p><a href="https://github.com/Esri/lerc">LERC</a> (Esri) is designed for rasters such as elevation and imagery. It tiles the raster into blocks and,
+for each block, stores the minimum and quantizes values as integers <i>n</i> = round((<i>x</i> − min) / (2·maxZError)), packed with exactly
+⌈log₂(<i>n</i><sub>max</sub>+1)⌉ bits ("bit stuffing"). The error is ≤ maxZError everywhere. Constant blocks cost almost nothing, and a
+valid-pixel mask handles nodata. With maxZError = 0 (or 0.5 for integers) it is lossless. 8-bit data can be Huffman coded, and recent versions
+(LERC 4) add a lossless path for floating-point data. It is used in GDAL/GeoTIFF, Esri formats, Cloud Optimized GeoTIFF and the imagecodecs package.</p>
+<div data-widget="lerc"></div>
+<p>LERC and SZ3 share the "uniform quantization with an absolute bound" idea. LERC uses block minima instead of predictions and bit-packing instead of an
+entropy coder, so it is simpler and faster but leaves smooth-field redundancy on the table.</p>
+
+<h2 id="image">Image codecs: JPEG, JPEG 2000, JPEG-LS, JPEG XL, PNG</h2>
+<p>Image codecs are tuned for 8–16-bit integer pixels and human vision, but their machinery (transforms, quantization, context modelling) applies
+to gridded science data too, after scaling to integers.</p>
+<h3 id="jpeg">JPEG (baseline DCT)</h3>
+<div class="pipeline" id="pl-jpeg" data-steps='[["8×8 block","8 or 12-bit","data"],["DCT","frequency coefficients","transform"],["quantize","quality-scaled table","lossy"],["zig-zag + RLE","","transform"],["Huffman","","entropy"]]'></div>
+<p>JPEG splits the image into 8×8 blocks, applies a 2-D discrete cosine transform, and divides each coefficient by an entry of a quantization table,
+with coarser steps for high frequencies that the eye notices less. It reads the coefficients in zig-zag order and run-length plus Huffman codes them. The error is not bounded per
+pixel, and block edges and ringing are typical artifacts. Sharp edges spread energy into high frequencies, which then get quantized away.</p>
+<div data-widget="dct"></div>
+<h3 id="j2k">JPEG 2000 and other wavelet coders</h3>
+<p>JPEG 2000 replaces the DCT with a multilevel <b>wavelet</b> transform: the integer LeGall 5/3 for lossless, or CDF 9/7 for lossy. The coefficients are then
+coded bit plane by bit plane with <b>EBCOT</b> and the MQ arithmetic coder, which gives a quality- and resolution-scalable stream. HTJ2K (Part 15) swaps in a much faster block
+coder. SPERR, GRIB2 template 5.40 and many satellite archives use the same wavelet ideas.</p>
+<div data-widget="wavelet"></div>
+<h3 id="jpegls">JPEG-LS, JPEG XL, PNG, WebP and QOI</h3>
+<ul>
+  <li><b>JPEG-LS</b> (LOCO-I, HP Labs) predicts each pixel with the median edge detector (from left, upper and upper-left neighbours), adapts the residual statistics
+    in 365 contexts, and Golomb-Rice codes the result. It has a <b>near-lossless</b> mode with a guaranteed maximum absolute error, which makes it effectively an
+    error-bounded integer codec. It handles 2–16-bit samples.</li>
+  <li><b>JPEG XL</b>: its <em>modular</em> mode (lossless) learns a decision tree over many predictors and contexts and codes with ANS. Its <em>VarDCT</em> mode is lossy. It
+    supports high bit depths, including float samples.</li>
+  <li><b>PNG</b> chooses a per-row filter (None/Sub/Up/Average/Paeth, i.e. simple predictors) and then applies DEFLATE. <b>WebP lossless</b> combines prediction, colour transforms, LZ77
+    and Huffman. <b>QOI</b> is a tiny byte-oriented format with run, index and difference opcodes. These are limited to 8- or 16-bit integer channels.</li>
+</ul>
+
+<h2 id="containers">Where these plug in: HDF5/netCDF, ncks, numcodecs, Zarr</h2>
+<p>Most scientific formats store a chunked array and run each chunk through a <b>filter pipeline</b>:</p>
+<ul>
+  <li><b>HDF5 / netCDF-4</b>: shuffle, Fletcher32, DEFLATE, szip and scale-offset are built in. Others (zstd, Blosc, bzip2, LZ4, ZFP, SZ/SZ3, LERC, bitshuffle, …)
+    are registered filter plugins (see <code>hdf5plugin</code>). netCDF-C 4.9 adds <code>nc_def_var_quantize</code> (BitGroom, GBR, BitRound) and helpers for
+    zstd, bzip2, Blosc and szip.</li>
+  <li><b>NCO's <code>ncks</code></b> exposes all of this from the command line. <code>-L</code> sets the DEFLATE level, <code>--ppc</code>/<code>--qnt</code> sets lossy precision and
+    <code>--qnt_alg</code> the algorithm. <code>--cmp='…'</code> takes a chain such as <code>'gbr,3|shf|zst,5'</code> (quantize, shuffle, then zstd).</li>
+  <li><b>numcodecs</b> (Python) has filters (Delta, FixedScaleOffset, Quantize, BitRound, PackBits, Categorize, AsType, Shuffle), compressors (Blosc, Zstd,
+    LZ4, Zlib, GZip, BZ2, LZMA, PCodec, ZFPY) and checksums. <b>imagecodecs</b> adds numcodecs-compatible wrappers for dozens more (LERC, JPEG 2000, JPEG-LS,
+    JPEG XL, AEC, Brotli, Snappy, SZ3, SPERR, …).</li>
+  <li><b>Zarr v3</b> defines a codec chain of <em>array → array</em> (e.g. transpose, or numcodecs filters such as BitRound and Delta), exactly one
+    <em>array → bytes</em> (bytes, PCodec, ZFPY, or sharding) and <em>bytes → bytes</em> codecs (gzip, zstd, Blosc, crc32c, and numcodecs compressors).
+    That is the "lossy × lossless" composition this project benchmarks.</li>
+  <li><b>GRIB2</b> (operational weather data) packs each field with simple, complex (+ spatial differencing), JPEG 2000, PNG or CCSDS packing, which are all quantize-then-encode
+    schemes with a decimal/binary scale.</li>
+</ul>
+
+<h2 id="cheatsheet">Cheat sheet: how each differs from DEFLATE</h2>
+<div class="table-wrap"><table class="cmp-table">
+<tr><th>algorithm</th><th>loss</th><th>model of the data</th><th>coder</th><th>vs DEFLATE</th></tr>
+<tr><td>DEFLATE</td><td><span class="tag lossless">lossless</span></td><td>exact byte repeats within 32 KiB</td><td>Huffman</td><td>—</td></tr>
+<tr><td>zstd</td><td><span class="tag lossless">lossless</span></td><td>byte repeats, big window, repeat offsets</td><td>Huffman + tANS</td><td>same idea, better coder and window; much faster decode</td></tr>
+<tr><td>LZMA / xz</td><td><span class="tag lossless">lossless</span></td><td>byte repeats + bit-level contexts</td><td>range coder</td><td>higher ratio, much slower</td></tr>
+<tr><td>bzip2</td><td><span class="tag lossless">lossless</span></td><td>BWT block sorting</td><td>MTF + Huffman</td><td>different model (contexts by sorting), slow</td></tr>
+<tr><td>Shuffle / bitshuffle + LZ</td><td><span class="tag lossless">lossless</span></td><td>byte or bit significance planes</td><td>LZ back end</td><td>exposes numeric structure to an LZ coder</td></tr>
+<tr><td>szip / libaec</td><td><span class="tag lossless">lossless</span></td><td>previous-sample prediction</td><td>adaptive Rice per block</td><td>numeric residuals, no dictionary; very fast</td></tr>
+<tr><td>Gorilla / Chimp / ALP</td><td><span class="tag lossless">lossless</span></td><td>XOR with previous / decimal origin</td><td>bit packing</td><td>exploit float bit layout or decimal origin</td></tr>
+<tr><td>fpzip</td><td><span class="tag lossless">lossless</span>/lossy</td><td>Lorenzo prediction in integer space</td><td>range coder</td><td>numeric N-D prediction</td></tr>
+<tr><td>pcodec</td><td><span class="tag lossless">lossless</span></td><td>numeric distribution + deltas + modes</td><td>tANS bins + raw offsets</td><td>models numbers, not bytes; no LZ</td></tr>
+<tr><td>BitRound, GBR, BitGroom, xbitinfo</td><td><span class="tag lossy">lossy</span></td><td>mantissa noise is disposable</td><td>(any back end)</td><td>front end that makes any lossless coder work better</td></tr>
+<tr><td>Scale–offset / GRIB2 / Quantize</td><td><span class="tag lossy">lossy</span></td><td>absolute tolerance → integers</td><td>bit packing, Rice, J2K, PNG</td><td>converts floats to small ints</td></tr>
+<tr><td>SZ3</td><td><span class="tag lossy">lossy</span></td><td>smooth N-D field, predictable from neighbours</td><td>Huffman + zstd</td><td>error-bounded; prediction + quantization; uses LZ last</td></tr>
+<tr><td>ZFP</td><td><span class="tag lossy">lossy</span>/lossless</td><td>smooth 4ᵈ blocks</td><td>embedded bit planes</td><td>transform coder; fixed rate and random access</td></tr>
+<tr><td>SPERR / MGARD / TTHRESH</td><td><span class="tag lossy">lossy</span></td><td>wavelet / multigrid / tensor low rank</td><td>SPECK / bit planes</td><td>multiscale transforms for high ratios</td></tr>
+<tr><td>LERC</td><td><span class="tag lossy">lossy</span>/lossless</td><td>block min + uniform quantization</td><td>bit stuffing</td><td>simple, fast, error-bounded rasters</td></tr>
+<tr><td>JPEG / JPEG 2000 / JPEG XL</td><td><span class="tag lossy">lossy</span>/lossless</td><td>DCT / wavelet / learned predictors</td><td>Huffman / MQ / ANS</td><td>perceptual, integer pixels; no point-wise bound (except JPEG-LS near-lossless)</td></tr>
+</table></div>
+
+<h2 id="matrix">Coming next: the lossy × lossless matrix</h2>
+<p>Because the lossy stage and the lossless stage are largely independent, the benchmark that follows this explainer arranges every pipeline in a matrix:
+rows are the lossy reductions (none, BitRound, GBR, BitGroom, DigitRound, xbitinfo, Quantize, scale–offset, float16, SZ3-style predictive quantization,
+ZFP, LERC, JPEG/JPEG 2000, GRIB packing, …), and columns are the lossless encoders (raw, DEFLATE, zstd, LZ4, Blosc variants, bzip2, LZMA, Brotli, szip/AEC,
+pcodec, LERC, PNG/JPEG-LS/JPEG XL lossless, …). First come the cells that existing software already supports, then new combinations (for example SZ3's quantization codes
+encoded with pcodec instead of Huffman + zstd).
+Every cell is measured on simulated and real climate and remote-sensing data for size, compression and decompression speed, and error.</p>
+
+<h2 id="refs">References</h2>
+<ul class="small">
+  <li>Deutsch, P. (1996). RFC 1951: DEFLATE Compressed Data Format Specification 1.3.</li>
+  <li>Collet, Y., Kucherawy, M. (2021). RFC 8878: Zstandard Compression and the application/zstd Media Type.</li>
+  <li>Duda, J. (2014). Asymmetric numeral systems. arXiv:1311.2540.</li>
+  <li>Loncaric, M. pcodec. <a href="https://github.com/pcodec/pcodec">github.com/pcodec/pcodec</a> (format spec in <code>docs/format.md</code>).</li>
+  <li>Liang, X. et al. (2023). SZ3: A modular framework for composing prediction-based error-bounded lossy compressors. IEEE Trans. Big Data 9(2).</li>
+  <li>Lindstrom, P. (2014). Fixed-rate compressed floating-point arrays. IEEE TVCG 20(12).</li>
+  <li>Lindstrom, P., Isenburg, M. (2006). Fast and efficient compression of floating-point data. IEEE TVCG 12(5).</li>
+  <li>Li, S., Lindstrom, P., Clyne, J. (2023). Lossy scientific data compression with SPERR. IPDPS.</li>
+  <li>Klöwer, M., Razinger, M., Dominguez, J. J., Düben, P. D., Palmer, T. N. (2021). Compressing atmospheric data into its real information content. Nat. Comput. Sci. 1.</li>
+  <li>Zender, C. S. (2016). Bit Grooming: statistically accurate precision-preserving quantization with compression. GMD 9.</li>
+  <li>Kouznetsov, R. (2021). A note on precision-preserving compression of scientific data. GMD 14.</li>
+  <li>Delaunay, X., Courtois, A., Gouillon, F. (2019). Evaluation of lossless and lossy algorithms for the compression of scientific datasets in netCDF-4 or HDF5 files. GMD 12.</li>
+  <li>Masui, K. et al. (2015). A compression scheme for radio data in high performance computing. Astronomy and Computing 12 (bitshuffle).</li>
+  <li>Pelkonen, T. et al. (2015). Gorilla: a fast, scalable, in-memory time series database. VLDB. · Liakos, P. et al. (2022). Chimp. VLDB.</li>
+  <li>Afroozeh, A., Kuffó, L., Boncz, P. (2024). ALP: Adaptive Lossless floating-Point compression. SIGMOD.</li>
+  <li>Esri LERC: <a href="https://github.com/Esri/lerc">github.com/Esri/lerc</a>. · CCSDS 121.0-B-3 Lossless Data Compression. · WMO GRIB2 Manual on Codes.</li>
+  <li>Weinberger, M., Seroussi, G., Sapiro, G. (2000). The LOCO-I lossless image compression algorithm (JPEG-LS). IEEE TIP 9(8).</li>
+</ul>
+
+</main>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

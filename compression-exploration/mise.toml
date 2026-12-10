@@ -1,0 +1,10 @@
+[tools]
+node = "22"
+
+[tasks.site]
+description = "Build the static site into _site (no analysis is re-run)"
+dir = "site"
+run = [
+  "npm ci --no-audit --no-fund",
+  "npx vite build",
+]
