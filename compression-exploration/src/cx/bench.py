@@ -108,12 +108,15 @@ def _fmt(p):
 # ---------------------------------------------------------------------------------------------- pipelines
 
 
-def run_lossless(a, ds, col: C.Lossless, level, w: Writer, rng, kind="lossless", row="none", row_param=None, extra=None, rid_prefix=""):
+def run_lossless(a, ds, col: C.Lossless, level, w: Writer, rng, kind="lossless", row="none", row_param=None, extra=None, rid_prefix="",
+                 nbytes_orig=None):
+    """Lossless stage on `a` (the original array, or a lossy stage's output). Ratios are always relative to the
+    original array: pass its size as nbytes_orig when `a` is a lossy stage's output of another dtype."""
     rid = f"{rid_prefix}{row}[{_fmt(row_param)}]|{col.key}[{_fmt(level)}]"
     if w.has(rid):
         return
     rec = dict(id=rid, dataset=ds, kind=kind, row=row, row_param=row_param, col=col.key, col_level=level, impl=col.impl,
-               nbytes_in=int(a.nbytes), nvalues=int(a.size))
+               nbytes_in=int(nbytes_orig or a.nbytes), stage_nbytes=int(a.nbytes), nvalues=int(a.size))
     side = 0
     if extra:
         side = extra.pop("side_bytes", 0)
@@ -210,7 +213,7 @@ def run_dataset(name: str, quick: bool = False, only: set[str] | None = None, sk
                 extra["row_meta"] = m
             for ck in chain_cols:
                 col = L[ck]
-                run_lossless(q, name, col, col.default_level, w, rng, kind="chain", row=r.key, row_param=p, extra=extra)
+                run_lossless(q, name, col, col.default_level, w, rng, kind="chain", row=r.key, row_param=p, extra=extra, nbytes_orig=a.nbytes)
 
     # 3) native integrated codecs
     for n in N.values():
@@ -276,7 +279,8 @@ def run_dataset(name: str, quick: bool = False, only: set[str] | None = None, sk
                 for ck in chain_cols:
                     col = L[ck]
                     extra = dict(t_lossy_enc=t_le, t_lossy_dec=t_ld, tol_hits=tol_hits, q_dtype=str(q.dtype), side_bytes=len(m["side"]), **err)
-                    run_lossless(q, name, col, col.default_level, w, rng, kind="novel", row=r.key, row_param=p, extra=extra, rid_prefix="novel:")
+                    run_lossless(q, name, col, col.default_level, w, rng, kind="novel", row=r.key, row_param=p, extra=extra, rid_prefix="novel:",
+                                 nbytes_orig=a.nbytes)
 
     # 4) lossy image codecs on integer grids
     for key, (nm, impl, bits, grid, enc, dec, pdesc) in IMG.items():

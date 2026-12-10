@@ -157,8 +157,14 @@ LIMIT_REFUSALS = {
 
 
 def flatten(recs):
+    # ratios and speeds are relative to the original array.  Records written before bench.run_lossless took
+    # nbytes_orig stored the size of the lossy stage's output (e.g. int16 codes from float32 data); use the
+    # dataset's original size, which every lossless-row record carries.
+    orig = {r["dataset"]: r["nbytes_in"] for r in recs if r.get("kind") == "lossless" and r.get("nbytes_in")}
     rows = []
     for r in recs:
+        if r.get("kind") in ("chain", "novel") and r.get("dataset") in orig and r.get("nbytes_in") != orig[r["dataset"]]:
+            r = {**r, "nbytes_in": orig[r["dataset"]]}
         if r.get("error") and any(t in r["error"] for t in TYPE_REFUSALS):
             r = {**r, "na": f"{r.get('q_dtype') or 'this type'} not supported ({r['error'][:60]})", "error": None}
         elif r.get("error") == "lossless stage did not round-trip exactly" and r.get("col") == "lerc0" and r.get("row") == "quantize":

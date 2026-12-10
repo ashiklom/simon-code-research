@@ -145,3 +145,16 @@ def test_huffzstd(dtype):
     x[::97] = np.iinfo(dtype).min
     b = V.huffzstd_encode(x)
     assert np.array_equal(V.huffzstd_decode(b, x.dtype, x.shape), x)
+
+
+def test_summary_ratio_uses_original_size():
+    """Chain/novel ratios must be relative to the original array, not to the (smaller-dtype) lossy-stage output."""
+    from cx.summarize import flatten
+
+    base = dict(dataset="d", nvalues=1000, t_enc=1.0, t_dec=1.0)
+    recs = [dict(base, id="none[]|zstd[]", kind="lossless", row="none", col="zstd", nbytes_in=4000, bytes=2000),
+            dict(base, id="novel:sz3-pred[1]|zstd[]", kind="novel", row="sz3-pred", row_param=1.0, col="zstd",
+                 nbytes_in=2000, bytes=100, t_lossy_enc=0.0, t_lossy_dec=0.0, stage_exact=True)]
+    out = {r["kind"]: r for r in flatten(recs)}
+    assert out["novel"]["ratio"] == pytest.approx(40.0)
+    assert out["lossless"]["ratio"] == pytest.approx(2.0)
