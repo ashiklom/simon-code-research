@@ -16,6 +16,8 @@ const PRODUCTS = [
   'geoscf_v1', 'merra2', 'merra2_cnn', 'cams_eac4', 'acag', 'ghap', 'hrrr_smoke', 'naqfc',
   'geoscf_v2', 'geosfp_aer', 'cams_fcst', 'ghap_m', 'naqfc_bc', 'haqes', 'merra2_gmi',
 ]
+const PHONE = window.matchMedia('(max-width: 800px)')  // matches the stacked layout in style.css
+const TOUCH = window.matchMedia('(pointer: coarse)').matches
 const css = (v) => getComputedStyle(document.querySelector('.viz-root')).getPropertyValue(v).trim()
 function productStyle(p) {
   let i = PRODUCTS.indexOf(p)
@@ -82,7 +84,8 @@ function toColumns(rows, timeKey) {
 let map, markers = []
 const tierOn = new Set([1, 2, 3, 4])
 function initMap() {
-  map = L.map('map', { preferCanvas: true, worldCopyJump: true }).setView([25, -30], 2)
+  // On touch screens a larger hit tolerance makes the 4-6 px markers tappable.
+  map = L.map('map', { preferCanvas: true, renderer: L.canvas({ tolerance: TOUCH ? 10 : 0 }), worldCopyJump: true }).setView([25, -30], 2)
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 12, attribution: '&copy; OpenStreetMap contributors',
   }).addTo(map)
@@ -130,6 +133,7 @@ async function selectSite(s) {
   state.hourlyRows = of(1)
   state.metrics = site.metrics
   renderPanel()
+  if (PHONE.matches) panel.scrollIntoView({ behavior: 'smooth', block: 'start' })  // the panel sits below the map
 }
 async function loadAgg() {
   const s = state.site
@@ -212,7 +216,7 @@ function tooltipPlugin(units) {
         }).join('')
         tt.innerHTML = `<div class="secondary">${d.toISOString().slice(0, u._hourly ? 16 : 10).replace('T', ' ')}${u._hourly ? ' UTC' : ''}</div>${rows}`
         tt.style.display = rows ? 'block' : 'none'
-        const left = Math.min(u.cursor.left + 12, u.over.clientWidth - tt.offsetWidth - 4)
+        const left = Math.max(0, Math.min(u.cursor.left + 12, u.over.clientWidth - tt.offsetWidth - 4))
         tt.style.left = left + 'px'; tt.style.top = Math.max(0, u.cursor.top - tt.offsetHeight - 8) + 'px'
       },
     },
@@ -224,7 +228,7 @@ function makePlot(el, t, series, srcs, units, hourly, initialDays = null) {
   srcs = order.map((i) => srcs[i]); series = order.map((i) => series[i])
   const width = Math.max(320, el.clientWidth || 600)
   const opts = {
-    width, height: 300,
+    width, height: PHONE.matches ? 240 : 300,
     scales: { x: { time: true } },
     axes: [
       { stroke: css('--text-secondary'), grid: { stroke: css('--grid'), width: 1 }, ticks: { stroke: css('--grid') } },
@@ -330,9 +334,9 @@ function renderSummary() {
 function renderAbout() {
   const el = document.getElementById('view-about')
   el.innerHTML = `<div class="about"><h2>Products and access paths</h2>
-    <table><tr><th>Product</th><th>Step</th><th>Source</th><th>Surface observations used</th></tr>
+    <div class="tscroll"><table><tr><th>Product</th><th>Step</th><th>Source</th><th>Surface observations used</th></tr>
     ${PRODUCTS.filter((p) => PRODMETA[p]).map((p) => `<tr><td>${PRODMETA[p].title}</td><td>${PRODMETA[p].freq}</td><td style="text-align:left;white-space:normal">${PRODMETA[p].source}<br><span class="muted">${PRODMETA[p].notes}</span></td><td style="text-align:left;white-space:normal">${PRODMETA[p].dependence}</td></tr>`).join('')}
-    </table>
+    </table></div>
     <h2>Sites</h2><ul class="note">
       <li><b>Tier 1</b>: US EPA AQS continuous monitors (PM2.5, PM10, O3, NO2; ≥ 75 % complete in ≥ 4 of 2018–2023; one per 0.25° cell), 24-h FRM PM2.5 filters, and IMPROVE/CSN speciation filters.</li>
       <li><b>Tier 2</b>: US State Department embassy/consulate PM2.5 monitors (AirNow), SPARTAN (nephelometer-based hourly PM2.5), and 400 government reference monitors outside the US from OpenAQ (≥ 50 km apart, ≤ 30 per country, records from 2021 or earlier).</li>
