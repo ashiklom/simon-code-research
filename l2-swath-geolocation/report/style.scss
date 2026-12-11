@@ -7,3 +7,18 @@ $font-family-sans-serif: system-ui, -apple-system, "Segoe UI", sans-serif;
 .callout { border-left-width: 3px; }
 table { font-variant-numeric: tabular-nums; font-size: 0.9em; }
 .widget { background: #fff; border: 1px solid rgba(11,11,11,0.10); border-radius: 6px; padding: 12px 14px; margin: 1em 0; }
+
+// Phones: wide tables, long links, inline code and display math scroll or wrap inside the page
+// instead of widening it; slightly smaller table and code text.
+@media (max-width: 767.98px) {
+  main table.table { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; font-size: 0.82em; }
+  main p a, main li a, main td a { overflow-wrap: anywhere; }
+  main p code, main li code, main td code { white-space: pre-wrap; overflow-wrap: anywhere; }
+  main p, main li { overflow-wrap: break-word; }
+  div.sourceCode, div.sourceCode pre { font-size: 0.85em; }
+  .katex-display { overflow-x: auto; overflow-y: hidden; }
+  .cell-output-display svg { max-width: 100%; height: auto; }
+  // Observable Inputs: stay inside the page; 16 px text stops iOS zooming in on focus
+  form[class^="oi-"] { max-width: 100%; }
+  form[class^="oi-"] select, form[class^="oi-"] input[type="number"], form[class^="oi-"] input[type="text"] { font-size: 16px; }
+}

@@ -60,7 +60,7 @@ fpTarget = ({type: "FeatureCollection", features: polysAll.features.filter(f => 
 ::: {.widget}
 ```{ojs}
 //| echo: false
-Plot.plot({width: 640, height: 520, projection: {type: "azimuthal-equal-area", rotate: d3.geoCentroid(fpTarget).map(v => -v),
+Plot.plot({width: Math.min(640, width), height: Math.round(Math.min(640, width) * 0.8125), projection: {type: "azimuthal-equal-area", rotate: d3.geoCentroid(fpTarget).map(v => -v),
                                                 domain: fpData.features.length ? fpData : fpTarget, inset: 10},
   color: {type: "linear", scheme: "blues", legend: true, label: fpColor},
   marks: [Plot.geo(fpData, {fill: d => d.properties[fpColor], stroke: "#52514e", strokeWidth: 0.3, fillOpacity: 0.85,

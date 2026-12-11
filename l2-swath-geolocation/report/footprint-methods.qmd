@@ -65,7 +65,7 @@ Plot.plot({height: 260, marginLeft: 50, x: {label: "scan angle (°)"}, y: {label
 ```
 ```{ojs}
 //| echo: false
-Plot.plot({width: 300, height: 300, x: {label: "along-scan (km)", domain: [-3, 3]}, y: {label: "along-track (km)", domain: [-3, 3]},
+Plot.plot({width: Math.min(300, width), height: Math.min(300, width), x: {label: "along-scan (km)", domain: [-3, 3]}, y: {label: "along-track (km)", domain: [-3, 3]},
   marks: [Plot.rect([{x1: -0.5, x2: 0.5, y1: -0.5, y2: 0.5}], {x1: "x1", x2: "x2", y1: "y1", y2: "y2", stroke: "#898781", fill: "none"}),
           Plot.rect([{x1: -fpAt[0].km / 2, x2: fpAt[0].km / 2, y1: -fpAt[1].km / 2, y2: fpAt[1].km / 2}],
                     {x1: "x1", x2: "x2", y1: "y1", y2: "y2", fill: "#2a78d6", fillOpacity: 0.25, stroke: "#2a78d6"}),
