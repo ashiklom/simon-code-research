@@ -36,6 +36,7 @@ export async function startApp(adapter) {
   const page = location.pathname.split('/').pop().replace('.html', '') || 'index'
   document.body.insertAdjacentHTML('afterbegin', `
     <div id="side">
+      <button class="side-close" type="button" title="close" aria-label="close panel">×</button>
       <h1>Yale 3D buildings</h1>
       <div class="sub">${esc(adapter.name)} · <a href="./index.html">overview</a></div>
       <div class="nav">${PAGES.map(([p, t]) => `<a href="./${p}.html" class="${p === page ? 'on' : ''}">${t}</a>`).join('')}</div>
@@ -53,6 +54,8 @@ export async function startApp(adapter) {
       <div class="note" style="margin-top:8px">Click a building for its name and attributes. More:
         <a href="./sources.html">sources</a> · <a href="./frameworks.html">frameworks</a> · <a href="./formats.html">formats</a></div>
     </div>
+    <div id="sideback"></div>
+    <button id="sidebtn" type="button" aria-controls="side" aria-expanded="false">☰ Models</button>
     <div id="view"></div>
     <div id="hud">loading…</div>
     <div id="info"><button class="close" title="close">×</button><div id="infobody"></div></div>`)
@@ -129,6 +132,15 @@ export async function startApp(adapter) {
   })
   $('format').addEventListener('change', (e) => { state.format = e.target.value; drawModels(); apply() })
   $('info').querySelector('.close').addEventListener('click', () => { $('info').style.display = 'none'; adapter.highlight?.(null) })
+  // Phones: #side is a drawer (CSS), opened by #sidebtn and closed by its × button, the backdrop or Esc
+  const setSide = (open) => {
+    document.body.classList.toggle('side-open', open)
+    $('sidebtn').setAttribute('aria-expanded', String(open))
+  }
+  $('sidebtn').addEventListener('click', () => setSide(true))
+  $('sideback').addEventListener('click', () => setSide(false))
+  $('side').querySelector('.side-close').addEventListener('click', () => setSide(false))
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setSide(false) })
 
   async function pick(modelId, fid) {
     if (modelId == null || fid == null || fid < 0) { $('info').style.display = 'none'; adapter.highlight?.(null); return }
