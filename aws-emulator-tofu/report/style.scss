@@ -13,3 +13,23 @@ td code, li code { font-size: 0.85em; }
 .big-warning { border: 2px solid #cf222e; background: #fff5f5; padding: 0.8em 1.1em; border-radius: 6px; margin: 1em 0 1.4em; }
 .big-warning strong { color: #cf222e; }
 .versionbox { font-size: 0.85em; color: #444; border: 1px solid rgba(0,0,0,0.12); border-radius: 6px; padding: 0.5em 0.8em; background: #fff; }
+
+// Phones: wide tables, long links, inline code and display math scroll or wrap inside the page
+// instead of widening it; slightly smaller table and code text.
+@media (max-width: 767.98px) {
+  main table.table { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; font-size: 0.82em; }
+  main p a, main li a, main td a { overflow-wrap: anywhere; }
+  main p code, main li code, main td code { white-space: pre-wrap; overflow-wrap: anywhere; }
+  main p, main li { overflow-wrap: break-word; }
+  div.sourceCode, div.sourceCode pre { font-size: 0.85em; }
+  .katex-display { overflow-x: auto; overflow-y: hidden; }
+  // Mermaid diagrams: scroll sideways at about their desktop size (shrunk to a phone's width their
+  // labels are unreadable)
+  .cell-output-display:has(svg[id^="mermaid-"]) { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .cell-output-display svg[id^="mermaid-"] { min-width: 760px; }
+  .cell-output-display svg { max-width: 100%; height: auto; }
+}
+@media (max-width: 767.98px) {
+  .big-warning { padding: 0.65em 0.8em; margin: 0.75em 0 1.1em; }
+  .versionbox { padding: 0.45em 0.6em; overflow-wrap: anywhere; }
+}
