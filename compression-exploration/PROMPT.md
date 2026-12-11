@@ -62,3 +62,11 @@ Benchmark/evaluate only algorithms, not implementations. If there are multiple i
 Push the upstream commits to GitHub, straight to main.
 
 Then, revise the descriptions of the compression algorithms to be clearer and use less jargon if you can (keep formal/technical terms for precision, but define/explain them in plain language on first use). They are currently a bit terse and hard to understand. I already know how Huffman works and the visual was very clear, and the visual for LZ77 is also very helpful, so those need less attention, but I did not follow the ANS definition at all, which is an important one since it's in many other algorithms. (I  only read through DEFLATE so far but I suspect I'll have similar feedback on later algorithms).
+
+## Follow-up 3
+
+Compression site data was never committed, so matrix and results pages don't work.
+
+## Follow-up 4
+
+Add a note about this possible failure mode and how to avoid it to the repo's agent instructions (maybe suggest the rebuild from a clean clone of the commit as you did here as a final test pre-publication)
