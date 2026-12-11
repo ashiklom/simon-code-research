@@ -100,8 +100,7 @@ async function main() {
     const meta = datasets.find((d) => d.name === ds)
     document.getElementById('ds-desc').textContent = `${meta.title}. ${meta.description || ''}`
     const rs = (byDs.get(ds) || []).filter((r) => r.ratio != null && !r.err)
-    rdChart(document.getElementById('rd'), rs)
-    speedChart(document.getElementById('speed'), rs)
+    charts(rs)
     const t = document.getElementById('table')
     t.innerHTML = ''
     const ok = rs.filter((r) => meets(r, tol))
@@ -122,6 +121,18 @@ async function main() {
     }
   }
 
+  // The charts are drawn at their container's width; redraw them (only them) when that width changes.
+  let chartRecs = [], chartW = 0
+  function charts(rs = chartRecs) {
+    chartRecs = rs
+    chartW = document.getElementById('rd').clientWidth
+    rdChart(document.getElementById('rd'), rs)
+    speedChart(document.getElementById('speed'), rs)
+  }
+  // An SVG that is W×H in user units and shrinks with its container if that gets narrower before a redraw.
+  const chartSvg = (el, W, H) => d3.select(el).append('svg').attr('width', W).attr('height', H).attr('viewBox', `0 0 ${W} ${H}`)
+    .style('max-width', '100%').style('height', 'auto')
+
   function rdChart(el, rs) {
     el.innerHTML = ''
     el.append(h('h4', {}, 'Compression ratio vs max error (best per family)'))
@@ -133,7 +144,7 @@ async function main() {
     const x = d3.scaleLog().domain([Math.max(1e-9, d3.min(xs) ?? 1e-6), Math.max(1, d3.max(xs) ?? 1)]).range([m.l, W - m.r]).clamp(true)
     const ys = [...lossy.map((r) => r.ratio), bestExact?.ratio ?? 1]
     const y = d3.scaleLog().domain([Math.min(1, d3.min(ys)), d3.max(ys) * 1.1]).range([H - m.b, m.t]).nice()
-    const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', 'rate distortion chart')
+    const svg = chartSvg(el, W, H).attr('role', 'img').attr('aria-label', 'rate distortion chart')
     svg.append('g').attr('class', 'axis grid').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(6, '.0e').tickSize(-(H - m.t - m.b)))
     svg.append('g').attr('class', 'axis grid').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(6, '~g').tickSize(-(W - m.l - m.r)))
     svg.append('text').attr('x', (m.l + W - m.r) / 2).attr('y', H - 6).attr('text-anchor', 'middle').attr('font-size', 11).attr('fill', 'currentColor').text('max |error| / data range (log)')
@@ -173,7 +184,7 @@ async function main() {
     const lossy = pts.filter((r) => !r.exact)
     const x = d3.scaleLog().domain(d3.extent(pts, (r) => r.ratio).map((v, i) => (i ? v * 1.15 : v / 1.15))).range([m.l, W - m.r]).nice()
     const y = d3.scaleLog().domain(d3.extent(pts, (r) => r[speedKey]).map((v, i) => (i ? v * 1.5 : v / 1.5))).range([H - m.b, m.t]).nice()
-    const svg = d3.select(el).append('svg').attr('width', W).attr('height', H)
+    const svg = chartSvg(el, W, H)
     svg.append('g').attr('class', 'axis grid').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(6, '~g').tickSize(-(H - m.t - m.b)))
     svg.append('g').attr('class', 'axis grid').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(6, '~g').tickSize(-(W - m.l - m.r)))
     svg.append('text').attr('x', (m.l + W - m.r) / 2).attr('y', H - 6).attr('text-anchor', 'middle').attr('font-size', 11).text('compression ratio (log)')
@@ -190,12 +201,16 @@ async function main() {
     svg.append('path').attr('d', d3.line().x((d) => x(d.ratio)).y((d) => y(d[speedKey]))(front.sort((a, b) => a.ratio - b.ratio))).attr('fill', 'none').attr('stroke', css('--muted')).attr('stroke-dasharray', '3 3')
     const lab = front.filter((_, i, a) => a.length <= 7 || i % Math.ceil(a.length / 7) === 0 || i === a.length - 1)
     svg.append('g').selectAll('text').data(lab).join('text').attr('x', (d) => x(d.ratio) + 6).attr('y', (d) => y(d[speedKey]) - 6).attr('font-size', 10).text((d) => d.pipe.length > 34 ? d.pipe.slice(0, 33) + '…' : d.pipe)
+      // a label that would run past the right edge (narrow screens) goes to the left of its point instead
+      .each(function (d) { if (x(d.ratio) + 6 + this.getComputedTextLength() > W) d3.select(this).attr('x', x(d.ratio) - 6).attr('text-anchor', 'end') })
     el.append(h('div', { class: 'legend' }, series.map(([, c, n]) => h('span', {}, h('i', { style: { background: c } }), n))),
       h('p', { class: 'note' }, 'Dashed: the speed–ratio Pareto front (labelled). Up and to the right is better.'))
   }
 
   dsView()
-  addEventListener('resize', () => dsView())
+  // Mobile browsers fire resize when the address bar shows/hides; only a width change needs a redraw,
+  // and redrawing the leaderboard would reset its sort order.
+  new ResizeObserver(() => { if (document.getElementById('rd').clientWidth !== chartW) charts() }).observe(document.querySelector('.charts'))
 }
 
 main().catch((e) => {
