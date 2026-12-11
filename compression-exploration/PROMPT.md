@@ -54,3 +54,11 @@ The plan (PLAN.md) was then approved without changes.
 (Sent while Claude was setting up the benchmark environment, after the explainer was published.)
 
 Benchmark/evaluate only algorithms, not implementations. If there are multiple implementations of the same algorithm (e.g., ncks and numcodecs both implement deflate), pick the one you expect to be faster and only do that one.
+
+## Follow-up 2
+
+(Sent after checkpoint 4 was published. The first sentence answers Claude's question about pushing the 6 upstream commits to the user's pcodec fork, a side task from the first prompt.)
+
+Push the upstream commits to GitHub, straight to main.
+
+Then, revise the descriptions of the compression algorithms to be clearer and use less jargon if you can (keep formal/technical terms for precision, but define/explain them in plain language on first use). They are currently a bit terse and hard to understand. I already know how Huffman works and the visual was very clear, and the visual for LZ77 is also very helpful, so those need less attention, but I did not follow the ANS definition at all, which is an important one since it's in many other algorithms. (I  only read through DEFLATE so far but I suspect I'll have similar feedback on later algorithms).
