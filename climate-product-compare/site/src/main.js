@@ -115,7 +115,9 @@ function drawMarkers() {
 }
 
 // ---- site panel -------------------------------------------------------------------------
+let selectToken = 0
 async function selectSite(s) {
+  const token = ++selectToken  // a later click wins, even if this site's file arrives last
   state.site = s
   state.hourly = null
   state.hourlyYear = null
@@ -125,7 +127,17 @@ async function selectSite(s) {
     ${s.independence ? `<p class="note">${s.independence}</p>` : ''}
     ${s.d_station_km != null ? `<p class="note">Station-remote point (${s.stratum}); nearest station ${s.d_station_km} km. No observations: products are compared with each other.</p>` : ''}
     <p class="muted">Loading…</p>`
-  const { rows, metrics } = await readSite(`${DATA}/site/${s.id}.parquet`)
+  let site
+  try {
+    site = await readSite(`${DATA}/site/${s.id}.parquet`)
+  } catch (e) {
+    if (token !== selectToken) return
+    panel.querySelector('p.muted:last-child').textContent = `Could not load this site's data (${e.message.replace(/ https?:\S+/, '')}).`
+    if (PHONE.matches) panel.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    return
+  }
+  if (token !== selectToken) return
+  const { rows, metrics } = site
   state.daily = toColumns(rows.filter((r) => Number(r.scale) === 0), 't')
   state.hourlyRows = rows.filter((r) => Number(r.scale) === 1)
   state.metrics = metrics
