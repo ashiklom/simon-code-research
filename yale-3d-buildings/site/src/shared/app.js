@@ -168,6 +168,7 @@ export async function startApp(adapter) {
         <h4>USA Structures</h4>${table(a.usa_structures)}`
       : '<h4>Canonical building</h4><div class="empty">No CT 2023 footprint overlaps this feature.</div>'}`
     $('info').style.display = 'block'
+    $('info').scrollTop = 0
     adapter.highlight?.(modelId, fid)
   }
 
