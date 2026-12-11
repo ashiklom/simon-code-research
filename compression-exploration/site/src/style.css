@@ -222,3 +222,62 @@ svg .axis path, svg .axis line { stroke: var(--border); }
 @media (max-width: 640px) { .glossary { grid-template-columns: 1fr; } .glossary dd { margin-bottom: .4rem; } }
 .ans-table td, .ans-table th { white-space: nowrap; }
 .ans-table th { white-space: normal; }
+
+/* ---- phones and tablets ----
+   Everything below only applies to narrow screens or touch input, so desktop rendering is unchanged
+   (scroll-padding only moves in-page anchor jumps below the sticky topbar).
+   --topbar-h is set from a ResizeObserver in nav() (lib/results.js). */
+html { scroll-padding-top: calc(var(--topbar-h, 0px) + .5rem); }
+@media (max-width: 900px) {
+  /* the topbar can wrap: keep sticky filters directly under it instead of at a fixed one-line offset */
+  .filters { top: calc(var(--topbar-h, 2.9rem) - 1px); }
+  .toc { top: calc(var(--topbar-h, 2.9rem) + .3rem); }
+  /* sticky row labels for the wide matrix / heatmap tables (they scroll horizontally) */
+  .mx tbody th:first-child, .mx thead th:first-child, .hm tbody th:first-child, .hm thead th:first-child {
+    position: sticky; left: 0; z-index: 1; background: var(--bg); box-shadow: 2px 0 0 var(--bg);
+  }
+  .mx tbody th.group, .hm tbody th[colspan] { position: static; box-shadow: none; }
+  /* group headings span the whole row: keep their text in view while the table scrolls sideways */
+  .mx tbody th.group > span, .hm tbody th[colspan] > span { position: sticky; left: 0; }
+}
+@media (max-width: 640px) {
+  .page { padding: .8rem .9rem 3rem; }
+  .layout { padding: 0 .9rem; }
+  .topbar { padding: .35rem .9rem 0; row-gap: 0; }
+  /* nav: one horizontally scrollable row instead of wrapping onto 2–3 lines */
+  .topbar nav { flex: 1 1 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -.9rem; padding: .15rem .9rem .35rem; }
+  .topbar nav::-webkit-scrollbar { display: none; }
+  .topbar nav a { white-space: nowrap; padding: .3rem .6rem; }
+  h2 { margin-top: 2.2rem; }
+  .widget { padding: .75rem; }
+  .widget figure { max-width: 100%; min-width: 0; }
+  .widget canvas { max-width: 100%; height: auto; }
+  /* controls rows: labels never wider than the widget; sliders take a full row */
+  .controls, .filters { gap: .5rem 1rem; }
+  .controls label, .filters label { max-width: 100%; min-width: 0; }
+  .controls label:has(input[type=range]) { flex: 1 1 100%; }
+  .controls input[type=range] { flex: 1 1 auto; width: auto; min-width: 8rem; }
+  .controls input[type=text], .controls textarea { max-width: 100%; min-width: 0; flex: 1 1 auto; }
+  .controls select, .filters select { max-width: 100%; min-width: 0; flex: 0 1 auto; }
+  /* charts that would become unreadable when scaled to the phone width scroll horizontally instead */
+  .hscroll { overflow-x: auto; }
+  .hscroll > svg { min-width: calc(var(--w) * .85); }
+  .pipeline svg { min-width: calc(var(--pw) * .85); }
+  .tip { max-width: calc(100vw - 8px); }
+  /* narrower (wrapping) sticky row labels leave room for more matrix / heatmap columns */
+  .mx tbody th:not(.group), .hm tbody th:not([colspan]) { white-space: normal; min-width: 7.5rem; max-width: 8.5rem; line-height: 1.15; }
+  .card { padding: .7rem; }
+}
+@media (max-width: 640px), (pointer: coarse) {
+  /* 16 px form controls: iOS zooms the page when focusing anything smaller */
+  .controls input[type=text], .controls textarea, .controls select, .filters select { font-size: 16px; }
+}
+@media (pointer: coarse) {
+  .controls select, .controls button, button.btn, .filters select { min-height: 2.25rem; }
+  .controls input[type=range] { height: 1.75rem; }
+  .controls input[type=checkbox] { width: 1.2rem; height: 1.2rem; }
+}
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  /* phones in landscape: sticky filter bars would cover most of the screen */
+  .filters { position: static; }
+}

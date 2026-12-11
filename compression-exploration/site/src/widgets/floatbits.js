@@ -17,7 +17,7 @@ function bitsEl(x, keep, orig) {
 
 export default function init(root) {
   const { controls, body } = frame(root, 'float32 bits and the rounding family')
-  const head = h('div', { class: 'out' })
+  const head = h('div', { class: 'out hscroll' })
   const tbl = h('div', { class: 'table-wrap' })
   body.append(head, tbl, h('div', { class: 'legend' },
     h('span', {}, h('i', { style: { background: 'color-mix(in srgb, var(--c4) 30%, transparent)' } }), 'sign'),

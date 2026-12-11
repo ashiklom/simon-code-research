@@ -49,7 +49,7 @@ export function szCompress(x, eb, predictor) {
 export default function init(root) {
   const { controls, body } = frame(root, 'SZ3: predict from reconstructed neighbours, quantize the residual with a hard error bound')
   const st = stats(body)
-  const plot = h('div'), hist = h('div')
+  const plot = h('div', { class: 'hscroll' }), hist = h('div', { class: 'hscroll', style: { minWidth: '0', maxWidth: '100%' } })
   body.append(plot, h('div', { style: { display: 'flex', gap: '1rem', flexWrap: 'wrap' } }, hist))
   let ebLog = -2, pred = 'interp', noise = 0.01, jump = false
   const render = () => {
@@ -73,7 +73,7 @@ export default function init(root) {
     const W = 680, Hh = 200, m = { l: 36, r: 8, t: 8, b: 20 }
     const xs = d3.scaleLinear().domain([0, x.length - 1]).range([m.l, W - m.r])
     const ys = d3.scaleLinear().domain(d3.extent(x)).nice().range([Hh - m.b, m.t])
-    const svg = d3.create('svg').attr('viewBox', `0 0 ${W} ${Hh}`).attr('width', '100%').style('max-width', W + 'px')
+    const svg = d3.create('svg').attr('viewBox', `0 0 ${W} ${Hh}`).attr('width', '100%').style('max-width', W + 'px').style('--w', W + 'px')
     const line = d3.line().x((_, i) => xs(i)).y((v) => ys(v))
     svg.append('path').attr('d', d3.area().x((_, i) => xs(i)).y0((v) => ys(v - eb)).y1((v) => ys(v + eb))(Array.from(x))).attr('fill', 'var(--c3)').attr('opacity', 0.2)
     svg.append('path').attr('d', line(Array.from(x))).attr('fill', 'none').attr('stroke', 'var(--muted)').attr('stroke-width', 1)

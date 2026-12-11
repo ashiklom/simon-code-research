@@ -20,6 +20,7 @@ export function drawPipeline(el) {
   svg.setAttribute('viewBox', `0 0 ${W} ${boxH + 4}`)
   svg.setAttribute('width', '100%')
   svg.style.maxWidth = W + 'px'
+  svg.style.setProperty('--pw', W + 'px') // phones: min width so labels stay readable (style.css)
   svg.setAttribute('role', 'img')
   svg.setAttribute('aria-label', steps.map((s) => s[0]).join(' → '))
   const defs = document.createElementNS(ns, 'defs')

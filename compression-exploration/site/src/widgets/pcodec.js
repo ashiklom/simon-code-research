@@ -63,6 +63,7 @@ export default function init(root) {
   const st = stats(body)
   const st2 = stats(body)
   const chart = document.createElement('div')
+  chart.className = 'hscroll'
   body.append(chart)
   let kind = 'lognormal', binsLog = 6, delta = 0
   const render = () => {
@@ -96,7 +97,7 @@ export default function init(root) {
     const x = d3.scaleLinear().domain([sorted[0], hiShow]).range([m.l, W - m.r])
     const hb = d3.bin().domain(x.domain()).thresholds(120)(data.filter((v) => v < hiShow))
     const y = d3.scaleLinear().domain([0, d3.max(hb, (d) => d.length)]).range([Hh - m.b, m.t])
-    const svg = d3.create('svg').attr('viewBox', `0 0 ${W} ${Hh}`).attr('width', '100%').style('max-width', W + 'px')
+    const svg = d3.create('svg').attr('viewBox', `0 0 ${W} ${Hh}`).attr('width', '100%').style('max-width', W + 'px').style('--w', W + 'px')
     svg.append('g').selectAll('rect').data(bins).join('rect')
       .attr('x', (b) => x(Math.min(b.lo, hiShow))).attr('width', (b) => Math.max(1, x(Math.min(b.hi + 1, hiShow)) - x(Math.min(b.lo, hiShow)))).attr('y', m.t).attr('height', Hh - m.t - m.b)
       .attr('fill', (_, i) => (i % 2 ? 'var(--c5)' : 'var(--c2)')).attr('opacity', 0.13)

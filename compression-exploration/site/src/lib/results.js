@@ -92,6 +92,13 @@ export function pareto(points) {
 
 export function nav(active) {
   const items = [['./', 'How they work'], ['matrix.html', 'Matrix'], ['results.html', 'Results'], ['novel.html', 'New combinations'], ['datasets.html', 'Datasets'], ['methods.html', 'Methods']]
+  const bar = document.querySelector('.topbar')
+  if (bar) {
+    // Expose the topbar's real height (it wraps on narrow screens) for sticky elements below it.
+    const setH = () => document.documentElement.style.setProperty('--topbar-h', bar.offsetHeight + 'px')
+    new ResizeObserver(setH).observe(bar)
+    setH()
+  }
   const nav = document.querySelector('.topbar nav')
   if (!nav) return
   nav.innerHTML = ''
@@ -101,5 +108,11 @@ export function nav(active) {
     a.textContent = t
     if (t === active) a.className = 'active'
     nav.append(a)
+  }
+  // On phones the nav is one horizontally scrolling row: bring the current page's link into view.
+  const cur = nav.querySelector('a.active')
+  if (cur && nav.scrollWidth > nav.clientWidth) {
+    const n = nav.getBoundingClientRect(), c = cur.getBoundingClientRect()
+    if (c.right > n.right - 8) nav.scrollLeft += c.right - n.right + 24
   }
 }

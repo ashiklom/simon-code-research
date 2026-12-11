@@ -117,7 +117,7 @@ async function main() {
     for (const row of M.rows) {
       if (row.group !== group) {
         group = row.group
-        if (group !== 'none') tbody.append(h('tr', {}, h('th', { class: 'group', colspan: cols.length + 1 }, group)))
+        if (group !== 'none') tbody.append(h('tr', {}, h('th', { class: 'group', colspan: cols.length + 1 }, h('span', {}, group))))
       }
       const tr = h('tr', {}, h('th', { title: row.desc || '' }, row.name))
       for (const c of cols) {

@@ -35,7 +35,7 @@ async function main() {
     table.append(h('thead', {}, h('tr', {}, h('th', {}), cols.map((c) => h('th', {}, h('div', {}, colName[c] || c))))))
     const tb = h('tbody')
     for (const [kind, dss] of rowsByKind) {
-      tb.append(h('tr', {}, h('th', { colspan: cols.length + 1, style: { textAlign: 'left', paddingTop: '.5rem', color: 'var(--muted)' } }, KIND_LABEL[kind] || kind)))
+      tb.append(h('tr', {}, h('th', { colspan: cols.length + 1, style: { textAlign: 'left', paddingTop: '.5rem', color: 'var(--muted)' } }, h('span', {}, KIND_LABEL[kind] || kind))))
       for (const d of dss) {
         const cells = cols.map((c) => cell(d.name, c))
         const best = Math.max(...cells.map((x) => x?.ratio ?? 0))

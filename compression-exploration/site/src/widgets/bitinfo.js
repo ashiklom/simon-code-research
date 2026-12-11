@@ -33,6 +33,7 @@ export default function init(root) {
   const st = stats(body)
   const chart = document.createElement('div')
   const sig = document.createElement('div')
+  chart.className = sig.className = 'hscroll'
   body.append(chart, sig)
   let noise = 0.01, level = 0.99, scale = 'kelvin'
   const render = () => {
@@ -52,7 +53,7 @@ export default function init(root) {
     const W = 640, H = 170, m = { l: 36, r: 8, t: 8, b: 30 }
     const x = d3.scaleBand().domain(d3.range(32)).range([m.l, W - m.r]).padding(0.12)
     const y = d3.scaleLinear().domain([0, 1]).range([H - m.b, m.t])
-    const svg = d3.create('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('width', '100%').style('max-width', W + 'px')
+    const svg = d3.create('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('width', '100%').style('max-width', W + 'px').style('--w', W + 'px')
     svg.append('g').selectAll('rect').data(d3.range(32)).join('rect')
       .attr('x', (k) => x(k)).attr('width', x.bandwidth()).attr('y', m.t).attr('height', H - m.b - m.t)
       .attr('fill', (k) => (k === 0 ? 'var(--c4)' : k < 9 ? 'var(--c6)' : 'var(--c1)')).attr('opacity', (k) => (k > lastBit ? 0.06 : 0.12))
@@ -70,7 +71,7 @@ export default function init(root) {
     const W2 = 640, H2 = 125
     const xs = d3.scaleLinear().domain([0, 400]).range([0, W2])
     const ys = d3.scaleLinear().domain(d3.extent(arr.slice(0, 400))).nice().range([H2 - 4, 20])
-    const s2 = d3.create('svg').attr('viewBox', `0 0 ${W2} ${H2}`).attr('width', '100%').style('max-width', W2 + 'px')
+    const s2 = d3.create('svg').attr('viewBox', `0 0 ${W2} ${H2}`).attr('width', '100%').style('max-width', W2 + 'px').style('--w', W2 + 'px')
     const line = d3.line().x((_, i) => xs(i)).y((v) => ys(v))
     s2.append('path').attr('d', line(Array.from(arr.slice(0, 400)))).attr('fill', 'none').attr('stroke', 'var(--muted)').attr('stroke-width', 1)
     s2.append('path').attr('d', line(Array.from(rounded.slice(0, 400)))).attr('fill', 'none').attr('stroke', 'var(--c4)').attr('stroke-width', 1.2).attr('opacity', 0.8)
