@@ -121,13 +121,16 @@ function header(s) {
     ${s.lat.toFixed(3)}, ${s.lon.toFixed(3)}</p>${s.note ? `<p class="note">${s.note}</p>` : ''}
     ${s.tier === 4 ? '<p class="note">Station-remote point: no observations, so products are compared with each other.</p>' : ''}`
 }
+let selectToken = 0
 async function selectSite(s) {
+  const token = ++selectToken  // a later click wins, even if this site's file arrives last
   state.site = s; state.hourly = null; state.hourlyYear = null; state.data = {}
   const panel = document.getElementById('panel')
   panel.innerHTML = header(s) + '<p class="muted">Loading…</p>'
   if (!s.daily) state.agg = 'monthly'
   let site = { rows: [], metrics: [] }
   try { site = await readSite(`${DATA}/site/${s.id}.parquet`) } catch { /* no data for this site */ }
+  if (token !== selectToken) return
   const of = (k) => site.rows.filter((r) => Number(r.scale) === k)
   state.data = { daily: toColumns(of(0), 't'), monthly: toColumns(of(2), 't') }
   state.hourlyRows = of(1)
