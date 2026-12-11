@@ -36,7 +36,7 @@ async function main() {
   c.append(h('h2', { id: 'vs-native' }, 'Best new combination vs the integrated codec'), fl)
   select(fl, { label: 'tolerance', value: String(tol), options: tols.map((t) => [String(t), `max err ≤ ${t} × range`]), onchange: (v) => { tol = +v; render() } })
   const box1 = h('div', { class: 'table-wrap' })
-  const box2 = h('div')
+  const box2 = h('div', { class: 'table-wrap' })
   c.append(h('p', {}, 'Each cell compares the best re-implemented lossy stage + lossless codec with the best integrated codec it was taken from, on the same dataset at the same tolerance. ',
     'Values above 1 mean that pairing the lossy stage with another encoder compresses more than the original codec does. Hover for the pipelines. Blank: neither meets the tolerance, or the stage does not apply.'), box1)
   c.append(h('h2', { id: 'backends' }, 'Which lossless encoder works best after each lossy stage?'),
