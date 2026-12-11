@@ -8,6 +8,15 @@ document.querySelector('.doc').insertAdjacentHTML('afterbegin', `<div class="nav
   ${DOCS.map(([p, t]) => `<a href="./${p}.html" class="${p === here ? 'on' : ''}">${t}</a>`).join('')}
   <span style="flex:1"></span>
   ${PAGES.map(([p, t]) => `<a href="./${p}.html">${t} ▸</a>`).join('')}</div>`)
+// Hand-written tables get the same horizontally scrolling wrapper as the ones built by table(),
+// so wide tables scroll on phones instead of widening the page
+for (const t of document.querySelectorAll('.doc table')) {
+  if (t.closest('.tablewrap')) continue
+  const w = document.createElement('div')
+  w.className = 'tablewrap auto'
+  t.before(w)
+  w.append(t)
+}
 
 export { DATA } from './shared/pages.js'
 export const load = (name) => fetch(`./results/${name}.json`).then((r) => r.json())
