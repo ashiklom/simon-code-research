@@ -47,9 +47,18 @@ export function sortableTable(parent, columns, rows, opts = {}) {
 }
 
 let tipEl = null
+const hideTip = () => { if (tipEl) tipEl.style.display = 'none' }
 export function tip(html, ev) {
-  if (!tipEl) { tipEl = h('div', { class: 'tip' }); document.body.append(tipEl) }
-  if (html == null) { tipEl.style.display = 'none'; return }
+  if (!tipEl) {
+    tipEl = h('div', { class: 'tip' })
+    document.body.append(tipEl)
+    // On touch screens a tap fires mousemove but no mouseleave follows (and a tap that re-renders the
+    // table removes the cell), so the tip would stay forever. Hide it when a new touch starts (the
+    // tapped element's own mousemove then shows its tip again) and on any scroll.
+    addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') hideTip() }, true)
+    addEventListener('scroll', hideTip, { capture: true, passive: true })
+  }
+  if (html == null) { hideTip(); return }
   tipEl.innerHTML = html
   tipEl.style.display = 'block'
   const pad = 14
@@ -57,6 +66,9 @@ export function tip(html, ev) {
   let x = ev.clientX + pad, y = ev.clientY + pad
   if (x + r.width > innerWidth - 4) x = ev.clientX - r.width - pad
   if (y + r.height > innerHeight - 4) y = ev.clientY - r.height - pad
+  // keep it on screen (narrow viewports: neither side of the pointer may have room)
+  x = Math.max(4, Math.min(x, innerWidth - r.width - 4))
+  y = Math.max(4, y)
   tipEl.style.left = x + 'px'
   tipEl.style.top = y + 'px'
 }
