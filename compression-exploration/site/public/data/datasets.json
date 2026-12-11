@@ -1,0 +1,999 @@
+[
+{
+"title": "3-D atmospheric temperature (level × lat × lon, float32)",
+"kind": "realistic",
+"units": "K",
+"dims": [
+"level",
+"lat",
+"lon"
+],
+"description": "32 vertical levels with a lapse-rate profile, horizontally and vertically correlated anomalies, and small noise.",
+"name": "sim_atm3d_f32",
+"stats": {
+"shape": [
+32,
+512,
+512
+],
+"dtype": "float32",
+"nbytes": 33554432,
+"nvalues": 8388608,
+"nan_fraction": 0.0,
+"min": 215.22825622558594,
+"max": 303.15765380859375,
+"mean": 255.00022792788513,
+"std": 20.992844998448554,
+"distinct_in_sample": 900678,
+"sample_entropy_bits": 19.70537244627655,
+"lag1_autocorr": 0.998578884899112,
+"zero_fraction": 0.0
+}
+},
+{
+"title": "2-D swath latitude (float64)",
+"kind": "realistic",
+"units": "degrees",
+"dims": [
+"along",
+"across"
+],
+"description": "Smooth, full-precision geolocation of a curved swath. Every value has all 52 mantissa bits significant, but it is a low-order polynomial.",
+"name": "sim_coords2d_f64",
+"stats": {
+"shape": [
+2048,
+2048
+],
+"dtype": "float64",
+"nbytes": 33554432,
+"nvalues": 4194304,
+"nan_fraction": 0.0,
+"min": 36.048,
+"max": 60.610529,
+"mean": 47.628528,
+"std": 6.036784467841137,
+"distinct_in_sample": 715209,
+"sample_entropy_bits": 19.200533851096726,
+"lag1_autocorr": 0.9995551831654832,
+"zero_fraction": 0.0
+}
+},
+{
+"title": "1-D station readings with one decimal (float64)",
+"kind": "realistic",
+"units": "°C",
+"dims": [
+"time"
+],
+"description": "Values like 21.3, 21.4 parsed from text into float64: decimal origin (ALP's target), repeated values, smooth.",
+"name": "sim_decimal1d_f64",
+"stats": {
+"shape": [
+4000000
+],
+"dtype": "float64",
+"nbytes": 32000000,
+"nvalues": 4000000,
+"nan_fraction": 0.0,
+"min": -4.4,
+"max": 57.9,
+"mean": 30.3515626,
+"std": 11.826053921671473,
+"distinct_in_sample": 624,
+"sample_entropy_bits": 8.885473631474166,
+"lag1_autocorr": 0.9999534983793708,
+"zero_fraction": 0.0002245
+}
+},
+{
+"title": "2-D categorical land cover (uint8)",
+"kind": "realistic",
+"units": "class",
+"dims": [
+"y",
+"x"
+],
+"description": "12–20 classes in large contiguous patches: long runs and exact repeats, few distinct values.",
+"name": "sim_landcover2d_u8",
+"stats": {
+"shape": [
+4096,
+8192
+],
+"dtype": "uint8",
+"nbytes": 33554432,
+"nvalues": 33554432,
+"nan_fraction": 0.0,
+"min": 0.0,
+"max": 16.0,
+"mean": 3.961270691118518,
+"std": 3.5782901147358728,
+"distinct_in_sample": 13,
+"sample_entropy_bits": 3.2358018251576013,
+"lag1_autocorr": 0.9197747413355395,
+"zero_fraction": 0.1730521321296692
+}
+},
+{
+"title": "2-D photon counts (uint16)",
+"kind": "realistic",
+"units": "counts",
+"dims": [
+"y",
+"x"
+],
+"description": "Poisson counts from a smooth log-normal intensity (mean ≈ 40): irreducible shot noise of ~log₂(√λ)+2 bits per pixel.",
+"name": "sim_photon2d_u16",
+"stats": {
+"shape": [
+4096,
+4096
+],
+"dtype": "uint16",
+"nbytes": 33554432,
+"nvalues": 16777216,
+"nan_fraction": 0.0,
+"min": 0.0,
+"max": 912.0,
+"mean": 76.39425468444824,
+"std": 89.41541352256415,
+"distinct_in_sample": 766,
+"sample_entropy_bits": 7.596834831878971,
+"lag1_autocorr": 0.968238508392957,
+"zero_fraction": 0.0008376836776733398
+}
+},
+{
+"title": "3-D hourly precipitation (time × lat × lon, float32)",
+"kind": "realistic",
+"units": "m",
+"dims": [
+"time",
+"lat",
+"lon"
+],
+"description": "Zero-inflated field: ~80% exact zeros, log-normal rain rates inside correlated rain areas (in metres, so values are small).",
+"name": "sim_precip3d_f32",
+"stats": {
+"shape": [
+64,
+256,
+512
+],
+"dtype": "float32",
+"nbytes": 33554432,
+"nvalues": 8388608,
+"nan_fraction": 0.0,
+"min": 0.0,
+"max": 0.040547966957092285,
+"mean": 9.472992795473949e-05,
+"std": 0.0003630516200253329,
+"distinct_in_sample": 225301,
+"sample_entropy_bits": 4.579340988799495,
+"lag1_autocorr": 0.1697323723748239,
+"zero_fraction": 0.7840975522994995
+}
+},
+{
+"title": "2-D surface reflectance (uint16, scale 1e-4)",
+"kind": "realistic",
+"units": "reflectance × 10⁴",
+"dims": [
+"y",
+"x"
+],
+"description": "Sentinel-2/Landsat-like digital numbers: textured land surface, bright clouds with sharp edges, sensor noise and nodata (0) regions.",
+"name": "sim_reflectance2d_u16",
+"stats": {
+"shape": [
+4096,
+4096
+],
+"dtype": "uint16",
+"nbytes": 33554432,
+"nvalues": 16777216,
+"nan_fraction": 0.0,
+"min": 0.0,
+"max": 6952.0,
+"mean": 1712.1705055236816,
+"std": 2023.4690112277508,
+"distinct_in_sample": 4751,
+"sample_entropy_bits": 10.07287705398216,
+"lag1_autocorr": 0.9343906690571234,
+"zero_fraction": 0.19644296169281006
+}
+},
+{
+"title": "1-D sensor time series (int16 counts)",
+"kind": "realistic",
+"units": "counts",
+"dims": [
+"time"
+],
+"description": "16 M samples at 1 Hz: diurnal cycle, random-walk drift, white noise, and 2% of hours missing (fill −9999).",
+"name": "sim_sensor1d_i16",
+"stats": {
+"shape": [
+16000000
+],
+"dtype": "int16",
+"nbytes": 32000000,
+"nvalues": 16000000,
+"nan_fraction": 0.0,
+"min": -9999.0,
+"max": 1974.0,
+"mean": 1236.924276,
+"std": 1657.8498853599128,
+"distinct_in_sample": 1001,
+"sample_entropy_bits": 9.731048198221895,
+"lag1_autocorr": 0.9956004144696572,
+"zero_fraction": 0.0
+}
+},
+{
+"title": "2-D surface temperature (float32)",
+"kind": "realistic",
+"units": "K",
+"dims": [
+"lat",
+"lon"
+],
+"description": "Smooth Gaussian random field (power spectrum k⁻³·²) on a 2048×4096 global grid plus a pole-to-equator gradient and 0.02 K white measurement noise. Stands in for a 2 m temperature or SST analysis.",
+"name": "sim_temp2d_f32",
+"stats": {
+"shape": [
+2048,
+4096
+],
+"dtype": "float32",
+"nbytes": 33554432,
+"nvalues": 8388608,
+"nan_fraction": 0.0,
+"min": 234.4342498779297,
+"max": 302.725341796875,
+"mean": 267.99072027792863,
+"std": 15.730909100528331,
+"distinct_in_sample": 832245,
+"sample_entropy_bits": 19.558372686467035,
+"lag1_autocorr": 0.9990285602999206,
+"zero_fraction": 0.0
+}
+},
+{
+"title": "1-D timestamps (int64 ms)",
+"kind": "realistic",
+"units": "ms since epoch",
+"dims": [
+"record"
+],
+"description": "Logger timestamps at 1 Hz with ±2 ms jitter and occasional gaps; huge values but tiny second differences.",
+"name": "sim_timestamps1d_i64",
+"stats": {
+"shape": [
+4000000
+],
+"dtype": "int64",
+"nbytes": 32000000,
+"nvalues": 4000000,
+"nan_fraction": 0.0,
+"min": 1700000001000.0,
+"max": 1711383633479.0,
+"mean": 1705676204446.8264,
+"std": 3292131410.039946,
+"distinct_in_sample": 1000000,
+"sample_entropy_bits": 19.931568569324167,
+"lag1_autocorr": 0.999999999179111,
+"zero_fraction": 0.0
+}
+},
+{
+"title": "4-D wind speed (time × level × lat × lon, float32)",
+"kind": "realistic",
+"units": "m s⁻¹",
+"dims": [
+"time",
+"level",
+"lat",
+"lon"
+],
+"description": "Eight time steps of an advected 3-D field: correlated in time, height and space.",
+"name": "sim_wind4d_f32",
+"stats": {
+"shape": [
+8,
+16,
+256,
+256
+],
+"dtype": "float32",
+"nbytes": 33554432,
+"nvalues": 8388608,
+"nan_fraction": 0.0,
+"min": -15.720592498779297,
+"max": 40.76651382446289,
+"mean": 10.00068427849543,
+"std": 7.816395728403477,
+"distinct_in_sample": 1032748,
+"sample_entropy_bits": 19.969665819847187,
+"lag1_autocorr": 0.8016348293362525,
+"zero_fraction": 0.0
+}
+},
+{
+"title": "CMIP6 GFDL-ESM4 monthly SST, 20 months (float32, NaN over land)",
+"kind": "real",
+"units": "°C",
+"dims": [
+"time",
+"y",
+"x"
+],
+"source": "CMIP6 GFDL-ESM4 historical r1i1p1f1 Omon tos (gs://cmip6), last 20 months of 2014, native 0.5° ocean grid",
+"description": "Model output on a tripolar ocean grid: smooth, full-precision float32, land as NaN.",
+"name": "real_cmip6_tos_f32",
+"stats": {
+"shape": [
+20,
+576,
+720
+],
+"dtype": "float32",
+"nbytes": 33177600,
+"nvalues": 8294400,
+"nan_fraction": 0.3501736111111111,
+"min": -2.1909196376800537,
+"max": 35.656917572021484,
+"mean": 12.499116626694175,
+"std": 11.753715978365245,
+"distinct_in_sample": 1051722,
+"sample_entropy_bits": 19.99064175355345,
+"lag1_autocorr": 0.996467559719148,
+"zero_fraction": 0.0
+}
+},
+{
+"title": "Copernicus DEM GLO-30, Swiss Alps tile (float32)",
+"kind": "real",
+"units": "m",
+"dims": [
+"lat",
+"lon"
+],
+"source": "Copernicus DSM COG 10 N46 E007 (copernicus-dem-30m on AWS), 3600×3600",
+"description": "Steep terrain (≈ 400–4600 m): rough at pixel scale, float32 values stored at full precision.",
+"name": "real_dem_f32",
+"stats": {
+"shape": [
+3600,
+3600
+],
+"dtype": "float32",
+"nbytes": 51840000,
+"nvalues": 12960000,
+"nan_fraction": 0.0,
+"min": 398.0,
+"max": 4472.04345703125,
+"mean": 1525.7214560623734,
+"std": 790.0459077315096,
+"distinct_in_sample": 1037367,
+"sample_entropy_bits": 19.81981963796882,
+"lag1_autocorr": 0.9891271429328097,
+"zero_fraction": 0.0
+}
+},
+{
+"title": "ERA5 specific humidity on 37 levels, 2 hours (time × level × lat × lon, float32)",
+"kind": "real",
+"units": "kg kg⁻¹",
+"dims": [
+"time",
+"level",
+"lat",
+"lon"
+],
+"source": "ERA5 via ARCO-ERA5, 2023-07-01 00–01 UTC, 0–60°N 130°W–10°W, 37 pressure levels",
+"description": "4-D field spanning four orders of magnitude from the boundary layer to the stratosphere.",
+"name": "real_era5_q4d_f32",
+"stats": {
+"shape": [
+2,
+37,
+241,
+481
+],
+"dtype": "float32",
+"nbytes": 34312616,
+"nvalues": 8578154,
+"nan_fraction": 0.0,
+"min": -7.514169283240335e-06,
+"max": 0.025354938581585884,
+"mean": 0.00327509513079866,
+"std": 0.004803947916982964,
+"distinct_in_sample": 575613,
+"sample_entropy_bits": 18.802941843612302,
+"lag1_autocorr": 0.9787859598768057,
+"zero_fraction": 0.0
+}
+},
+{
+"title": "ERA5 2 m temperature, 8 hours (time × lat × lon, float32)",
+"kind": "real",
+"units": "K",
+"dims": [
+"time",
+"lat",
+"lon"
+],
+"source": "ERA5 via ARCO-ERA5 (gs://gcp-public-data-arco-era5), 2023-07-01 00–07 UTC, 0.25° global",
+"description": "Smooth global field with strong land/sea and diurnal structure.",
+"name": "real_era5_t2m_f32",
+"stats": {
+"shape": [
+8,
+721,
+1440
+],
+"dtype": "float32",
+"nbytes": 33223680,
+"nvalues": 8305920,
+"nan_fraction": 0.0,
+"min": 198.79739379882812,
+"max": 320.5033874511719,
+"mean": 280.88196551779566,
+"std": 22.675737543362686,
+"distinct_in_sample": 54797,
+"sample_entropy_bits": 14.713720207144277,
+"lag1_autocorr": 0.9956172249456811,
+"zero_fraction": 0.0
+}
+},
+{
+"title": "ERA5 hourly total precipitation, 8 hours (float32)",
+"kind": "real",
+"units": "m",
+"dims": [
+"time",
+"lat",
+"lon"
+],
+"source": "ERA5 via ARCO-ERA5, 2023-07-01 00–07 UTC, 0.25° global",
+"description": "Zero-inflated, highly skewed field (most grid cells dry; rain rates in metres).",
+"name": "real_era5_tp_f32",
+"stats": {
+"shape": [
+8,
+721,
+1440
+],
+"dtype": "float32",
+"nbytes": 33223680,
+"nvalues": 8305920,
+"nan_fraction": 0.0,
+"min": 0.0,
+"max": 0.03239806368947029,
+"mean": 0.00010886530563723119,
+"std": 0.0004171985094642903,
+"distinct_in_sample": 7719,
+"sample_entropy_bits": 6.481213028775048,
+"lag1_autocorr": 0.38804937957687835,
+"zero_fraction": 0.33482142857142855
+}
+},
+{
+"title": "GHCN-Daily 2023 TMAX, all stations concatenated (int16, 0.1 °C)",
+"kind": "real",
+"units": "0.1 °C",
+"dims": [
+"station·day"
+],
+"source": "NOAA GHCN-Daily by_year/2023 (noaa-ghcn-pds on AWS), TMAX sorted by station then date",
+"description": "Many short daily series end to end: seasonal cycles, station-to-station jumps, integer tenths of a degree.",
+"name": "real_ghcn_tmax_i16",
+"stats": {
+"shape": [
+4439925
+],
+"dtype": "int16",
+"nbytes": 8879850,
+"nvalues": 4439925,
+"nan_fraction": 0.0,
+"min": -790.0,
+"max": 4822.0,
+"mean": 169.4273555787391,
+"std": 125.65220440761121,
+"distinct_in_sample": 1062,
+"sample_entropy_bits": 8.297709649559419,
+"lag1_autocorr": 0.8822765310256075,
+"zero_fraction": 0.005262701509597572
+}
+},
+{
+"title": "GOES-19 ABI cloud-top height, 64 scans (uint16 packed, fill 65535)",
+"kind": "real",
+"units": "packed m",
+"dims": [
+"time",
+"y",
+"x"
+],
+"source": "NOAA GOES-19 ABI L2 ACHA CONUS, 64 consecutive 5-min scans from 2026-05-30 16 UTC (~5.3 h)",
+"description": "Retrieval only exists where there are clouds: large fill-value areas, sharp cloud edges, packed 16-bit integers.",
+"name": "real_goes_acha_u16",
+"stats": {
+"shape": [
+64,
+300,
+500
+],
+"dtype": "uint16",
+"nbytes": 19200000,
+"nvalues": 9600000,
+"nan_fraction": 0.0,
+"min": 0.0,
+"max": 65535.0,
+"mean": 34874.683891973786,
+"std": 23565.118375733535,
+"distinct_in_sample": 51756,
+"sample_entropy_bits": 11.589255442709202,
+"lag1_autocorr": 0.37458726880516535,
+"zero_fraction": 2.21875e-05
+}
+},
+{
+"title": "GOES-19 ABI band 2 radiance counts (int16, 12-bit)",
+"kind": "real",
+"units": "scaled radiance (raw counts)",
+"dims": [
+"y",
+"x"
+],
+"source": "NOAA GOES-19 ABI L1b CONUS, band 2 (0.64 µm, 0.5 km), OR_ABI-L1b-RadC-M6C02_G19_s20261501801175_e20261501803548_c20261501803575.nc; 4096×4096 subset",
+"description": "Visible-band raw counts as stored in the file (12 significant bits): clouds, land texture and sensor noise.",
+"name": "real_goes_rad_i16",
+"stats": {
+"shape": [
+4096,
+4096
+],
+"dtype": "int16",
+"nbytes": 33554432,
+"nvalues": 16777216,
+"nan_fraction": 0.0,
+"min": 129.0,
+"max": 4094.0,
+"mean": 1029.6555624008179,
+"std": 685.388397985296,
+"distinct_in_sample": 3219,
+"sample_entropy_bits": 11.00935975372838,
+"lag1_autocorr": 0.8303471898529463,
+"zero_fraction": 0.0
+}
+},
+{
+"title": "MUR SST analysis, Mediterranean/N. Atlantic (float32, NaN over land)",
+"kind": "real",
+"units": "K",
+"dims": [
+"lat",
+"lon"
+],
+"source": "NASA JPL MUR v4.1 (s3://mur-sst/zarr-v1), 2018-08-01, 0.01° 2048×4096 window",
+"description": "Smooth SST stored as packed int16 (0.001 K steps) and decoded to float32, with land as NaN.",
+"name": "real_mur_sst_f32",
+"stats": {
+"shape": [
+2048,
+4096
+],
+"dtype": "float32",
+"nbytes": 33554432,
+"nvalues": 8388608,
+"nan_fraction": 0.708419919013977,
+"min": 290.572998046875,
+"max": 303.7149963378906,
+"mean": 298.55440890118405,
+"std": 3.0925611501031067,
+"distinct_in_sample": 12790,
+"sample_entropy_bits": 12.640686499553446,
+"lag1_autocorr": 0.9962137323487535,
+"zero_fraction": 0.0
+}
+},
+{
+"title": "Sentinel-2 L2A band 4 (red) reflectance (uint16)",
+"kind": "real",
+"units": "reflectance × 10⁴ (+1000 offset)",
+"dims": [
+"y",
+"x"
+],
+"source": "Sentinel-2B L2A tile 13SDV, 2025-07-01 (sentinel-cogs on AWS), 4096×4096 subset at 10 m",
+"description": "New Mexico/Colorado landscape: textured reflectance, sharp field edges, 16-bit integers.",
+"name": "real_s2_b04_u16",
+"stats": {
+"shape": [
+4096,
+4096
+],
+"dtype": "uint16",
+"nbytes": 33554432,
+"nvalues": 16777216,
+"nan_fraction": 0.0,
+"min": 66.0,
+"max": 16392.0,
+"mean": 4020.9013319015503,
+"std": 3923.4192524733885,
+"distinct_in_sample": 3770,
+"sample_entropy_bits": 11.453420795492352,
+"lag1_autocorr": 0.9441466796631703,
+"zero_fraction": 0.0
+}
+},
+{
+"title": "Sentinel-2 scene classification (uint8 categories)",
+"kind": "real",
+"units": "class",
+"dims": [
+"y",
+"x"
+],
+"source": "Sentinel-2B L2A tile 13SDV, 2025-07-01, full 20 m SCL layer (5490×5490)",
+"description": "12 categorical classes (vegetation, soil, cloud, shadow, water, nodata …) in patches.",
+"name": "real_s2_scl_u8",
+"stats": {
+"shape": [
+5490,
+5490
+],
+"dtype": "uint8",
+"nbytes": 30140100,
+"nvalues": 30140100,
+"nan_fraction": 0.0,
+"min": 2.0,
+"max": 9.0,
+"mean": 6.082736619984671,
+"std": 2.167734075541335,
+"distinct_in_sample": 8,
+"sample_entropy_bits": 2.2372759697950806,
+"lag1_autocorr": 0.535490078230299,
+"zero_fraction": 0.0
+}
+},
+{
+"title": "Worst case: Nyquist checkerboard + spikes on a smooth field (float32)",
+"kind": "worst",
+"units": "",
+"dims": [
+"y",
+"x"
+],
+"description": "A smooth field plus a ±2 checkerboard (the highest representable frequency) and 0.2% large spikes.",
+"worst_for": "SZ3 (Lorenzo/interpolation), ZFP, JPEG/wavelets",
+"why": "Predictors assume smoothness: for a checkerboard the 2-D Lorenzo prediction a+b−c has an error of 4× the amplitude and linear interpolation an error of 2×, so prediction residuals are larger than the signal. Block transforms (ZFP, DCT) put the energy into the highest-frequency coefficient, which carries the most bit planes, and the spikes spread across whole blocks.",
+"name": "wc_checker_f32",
+"stats": {
+"shape": [
+2048,
+4096
+],
+"dtype": "float32",
+"nbytes": 33554432,
+"nvalues": 8388608,
+"nan_fraction": 0.0,
+"min": -199.1504364013672,
+"max": 222.37464904785156,
+"mean": 0.002134122671636929,
+"std": 10.43908031242815,
+"distinct_in_sample": 1040355,
+"sample_entropy_bits": 19.984275052046648,
+"lag1_autocorr": 0.9352696816116649,
+"zero_fraction": 0.0
+}
+},
+{
+"title": "Worst case: 64 distinct random float32 values in random order",
+"kind": "worst",
+"units": "",
+"dims": [
+"i"
+],
+"description": "Every element is one of 64 arbitrary floats (a 'categorical' float field), drawn independently.",
+"worst_for": "predictors, transforms and float rounding",
+"why": "Exactly 6 bits of entropy per value, but no numeric structure: neighbours are independent and the 64 values are scattered over a wide range, so prediction residuals are as large as the values. Only dictionary/entropy approaches (pcodec Dict mode, LZ+Huffman on whole 4-byte symbols) reach 32/6 ≈ 5.3×. Byte shuffling splits each 4-byte symbol across four streams, losing the joint structure.",
+"name": "wc_dict64_f32",
+"stats": {
+"shape": [
+8000000
+],
+"dtype": "float32",
+"nbytes": 32000000,
+"nvalues": 8000000,
+"nan_fraction": 0.0,
+"min": -195.103515625,
+"max": 214.16476440429688,
+"mean": 4.224872247524977,
+"std": 78.9193158790104,
+"distinct_in_sample": 64,
+"sample_entropy_bits": 5.99995060839631,
+"lag1_autocorr": 0.0003837935214839943,
+"zero_fraction": 0.0
+}
+},
+{
+"title": "Worst case: huge dynamic range (±1e−30 … ±1e30, float32)",
+"kind": "worst",
+"units": "",
+"dims": [
+"y",
+"x"
+],
+"description": "A field that is smooth in log-space and spans 60 orders of magnitude, with sign changes.",
+"worst_for": "absolute-error compressors (SZ3, ZFP accuracy, LERC, scale–offset, JPEG family)",
+"why": "An absolute bound relative to the range (≈1e30) wipes out everything below ~1e27, i.e. almost all values become 0. A bound small enough to preserve the small values leaves nothing to compress for the large ones. ZFP's block-floating-point shares one exponent per 4×4 block, so small values next to large ones lose all precision. Relative methods (BitRound/GBR) handle it gracefully.",
+"name": "wc_dynrange_f32",
+"stats": {
+"shape": [
+2048,
+4096
+],
+"dtype": "float32",
+"nbytes": 33554432,
+"nvalues": 8388608,
+"nan_fraction": 0.0,
+"min": -2.8405230844906603e+29,
+"max": 5.505116105713946e+29,
+"mean": 5.019036276352031e+26,
+"std": 9.908067916968414e+27,
+"distinct_in_sample": 1048365,
+"sample_entropy_bits": 19.999597549438477,
+"lag1_autocorr": 0.9205883138170715,
+"zero_fraction": 0.0
+}
+},
+{
+"title": "Worst case: sharp fronts between plateaus (float32)",
+"kind": "worst",
+"units": "",
+"dims": [
+"y",
+"x"
+],
+"description": "Three plateaus separated by sharp, curvy fronts (jumps of 100) with mild smooth variation inside.",
+"worst_for": "transform coders (JPEG, JPEG 2000, ZFP, SPERR) and smoothness-based interpolation",
+"why": "A step contains every frequency: DCT/wavelet/ZFP blocks crossing a front need many significant coefficients, and truncating them causes ringing (Gibbs) near the edge. Interpolation predictors overshoot at jumps. Predictive coders with point-wise bounds still meet the bound, but spend extra bits along fronts.",
+"name": "wc_fronts_f32",
+"stats": {
+"shape": [
+2048,
+4096
+],
+"dtype": "float32",
+"nbytes": 33554432,
+"nvalues": 8388608,
+"nan_fraction": 0.0,
+"min": -1.1513878107070923,
+"max": 200.62400817871094,
+"mean": 87.50266251386982,
+"std": 34.25904626902269,
+"distinct_in_sample": 402323,
+"sample_entropy_bits": 18.141799251638904,
+"lag1_autocorr": 0.9665896121692534,
+"zero_fraction": 0.0
+}
+},
+{
+"title": "Worst case: 50% scattered NaN (float32)",
+"kind": "worst",
+"units": "K",
+"dims": [
+"y",
+"x"
+],
+"description": "A smooth field with half of the pixels set to NaN at random (cloud-masked retrievals, swath gaps).",
+"worst_for": "codecs without NaN/mask support (SZ3, ZFP, SPERR, TTHRESH, JPEG family, scale–offset without a fill value)",
+"why": "NaN breaks arithmetic predictors and transforms (NaN propagates through a block or a prediction chain) and absolute error checks. Scattered NaN also breaks spatial smoothness for every value next to a gap. Codecs either error out, lose the NaNs, or need an explicit mask (LERC) or fill value.",
+"name": "wc_nan50_f32",
+"stats": {
+"shape": [
+2048,
+4096
+],
+"dtype": "float32",
+"nbytes": 33554432,
+"nvalues": 8388608,
+"nan_fraction": 0.5001492500305176,
+"min": 266.7258605957031,
+"max": 295.41925048828125,
+"mean": 280.000749268359,
+"std": 4.999892716257186,
+"distinct_in_sample": 506786,
+"sample_entropy_bits": 18.71102199753928,
+"lag1_autocorr": 0.9936956936538851,
+"zero_fraction": 0.0
+}
+},
+{
+"title": "Worst case: i.i.d. uniform float64 noise",
+"kind": "worst",
+"units": "",
+"dims": [
+"i"
+],
+"description": "Independent uniform random doubles.",
+"worst_for": "every lossless codec",
+"why": "All 52 mantissa bits are random and neighbours are independent: there are no repeats for LZ, no skew for entropy coders, no correlation for predictors. Only the exponent/sign bits (≈ 1–2 bits of 64) are predictable, so the best possible lossless ratio is ≈ 1.03.",
+"name": "wc_noise_f64",
+"stats": {
+"shape": [
+4000000
+],
+"dtype": "float64",
+"nbytes": 32000000,
+"nvalues": 4000000,
+"nan_fraction": 0.0,
+"min": 2.1305578867814035e-07,
+"max": 0.9999998032783756,
+"mean": 0.4994932243998189,
+"std": 0.288682697990385,
+"distinct_in_sample": 1000000,
+"sample_entropy_bits": 19.931568569324167,
+"lag1_autocorr": -0.0017240805793983518,
+"zero_fraction": 0.0
+}
+},
+{
+"title": "Worst case: long-period exact repeats of random uint64",
+"kind": "worst",
+"units": "",
+"dims": [
+"i"
+],
+"description": "A block of 65 536 random 64-bit integers (512 KiB) repeated end to end.",
+"worst_for": "pcodec, entropy coders, predictors (but ideal for LZ)",
+"why": "Each value is uniform over 2⁶⁴, so any distribution- or prediction-based coder (pcodec, Rice, fpzip, SZ3-lossless) sees incompressible data: the repetition period is longer than pcodec's lookback window (we measured no gain at periods ≥ 2¹⁶). LZ coders whose window covers 512 KiB (zstd, LZMA, Brotli) replace each repeat by a single match; DEFLATE's 32 KiB and LZ4's 64 KiB windows are too short.",
+"name": "wc_period_u64",
+"stats": {
+"shape": [
+4000000
+],
+"dtype": "uint64",
+"nbytes": 32000000,
+"nvalues": 4000000,
+"nan_fraction": 0.0,
+"min": 58286834860869.0,
+"max": 9.223311728572274e+18,
+"mean": 4.621510379522989e+18,
+"std": 2.668837926780575e+18,
+"distinct_in_sample": 16384,
+"sample_entropy_bits": 13.999993464923795,
+"lag1_autocorr": -0.01673000732385458,
+"zero_fraction": 0.0
+}
+},
+{
+"title": "Worst case: random permutation of 0…8M−1 (int32)",
+"kind": "worst",
+"units": "",
+"dims": [
+"i"
+],
+"description": "Each integer 0…7 999 999 appears exactly once in random order.",
+"worst_for": "LZ coders and byte-oriented entropy coders",
+"why": "No value repeats, so LZ finds no matches longer than chance, and the low bytes are uniform. The only redundancy is that values occupy 23 of 32 bits; numeric coders that see the value range (pcodec, AEC, bit packing) capture that 1.39×, byte coders mostly don't.",
+"name": "wc_perm_i32",
+"stats": {
+"shape": [
+8000000
+],
+"dtype": "int32",
+"nbytes": 32000000,
+"nvalues": 8000000,
+"nan_fraction": 0.0,
+"min": 0.0,
+"max": 7999999.0,
+"mean": 4000036.798382,
+"std": 2310100.4673407124,
+"distinct_in_sample": 1000000,
+"sample_entropy_bits": 19.931568569324167,
+"lag1_autocorr": 0.0009699570889414046,
+"zero_fraction": 1.25e-07
+}
+},
+{
+"title": "ERA5 temperature on 37 levels, 2 hours, global (float32, ~307 MB)",
+"kind": "large",
+"units": "K",
+"dims": [
+"time",
+"level",
+"lat",
+"lon"
+],
+"source": "ERA5 via ARCO-ERA5, 2023-07-01 00–01 UTC, 0.25° global, 37 pressure levels",
+"description": "A full 4-D model-level-style cube: smooth in the horizontal, strong vertical structure.",
+"name": "big_era5_t_f32",
+"stats": {
+"shape": [
+2,
+37,
+721,
+1440
+],
+"dtype": "float32",
+"nbytes": 307319040,
+"nvalues": 76829760,
+"nan_fraction": 0.0,
+"min": 177.14569091796875,
+"max": 319.5623779296875,
+"mean": 247.10257404380954,
+"std": 30.333971396321676,
+"distinct_in_sample": 630612,
+"sample_entropy_bits": 19.037981281938222,
+"lag1_autocorr": 0.9909533470394214,
+"zero_fraction": 0.0
+}
+},
+{
+"title": "MUR SST analysis, 8192×8192 window (float32, NaN over land, ~268 MB)",
+"kind": "large",
+"units": "K",
+"dims": [
+"lat",
+"lon"
+],
+"source": "NASA JPL MUR v4.1 (s3://mur-sst/zarr-v1), 2018-08-01, 0.01°",
+"description": "Atlantic, Europe and Africa at 1 km: land NaN, packed 0.001 K values.",
+"name": "big_mur_sst_f32",
+"stats": {
+"shape": [
+8192,
+8192
+],
+"dtype": "float32",
+"nbytes": 268435456,
+"nvalues": 67108864,
+"nan_fraction": 0.4017920047044754,
+"min": 282.8160095214844,
+"max": 305.7590026855469,
+"mean": 295.74578867434997,
+"std": 4.187270307664125,
+"distinct_in_sample": 21700,
+"sample_entropy_bits": 13.898137655850974,
+"lag1_autocorr": 0.9843197376029522,
+"zero_fraction": 0.0
+}
+},
+{
+"title": "Sentinel-2 L2A full tile, bands 4 and 8 (uint16, ~482 MB)",
+"kind": "large",
+"units": "reflectance × 10⁴ (+1000 offset)",
+"dims": [
+"band",
+"y",
+"x"
+],
+"source": "Sentinel-2B L2A tile 13SDV, 2025-07-01 (sentinel-cogs on AWS), 10980×10980 at 10 m",
+"description": "A complete 10 m tile, red and near-infrared.",
+"name": "big_s2_u16",
+"stats": {
+"shape": [
+2,
+10980,
+10980
+],
+"dtype": "uint16",
+"nbytes": 482241600,
+"nvalues": 241120800,
+"nan_fraction": 0.0,
+"min": 0.0,
+"max": 16504.0,
+"mean": 3319.6374999750124,
+"std": 2654.1656154596667,
+"distinct_in_sample": 3826,
+"sample_entropy_bits": 11.435419954565779,
+"lag1_autocorr": 0.502115121622729,
+"zero_fraction": 2.073649390678863e-08
+}
+}
+]

@@ -1,0 +1,705 @@
+{
+"impl": [
+{
+"stage": "lossless",
+"key": "none",
+"algorithm": "none (raw bytes)",
+"family": "none",
+"implementation": "numpy",
+"levels": "None",
+"alternatives": "",
+"note": ""
+},
+{
+"stage": "lossless",
+"key": "deflate",
+"algorithm": "DEFLATE",
+"family": "lz",
+"implementation": "libdeflate (imagecodecs)",
+"levels": "1 6 9 12",
+"alternatives": "zlib, zlib-ng, gzip, numcodecs Zlib/GZip, netCDF-4/HDF5 deflate (ncks -L), Zarr gzip, zopfli",
+"note": "libdeflate level 12 is its maximum (zlib's max is 9)"
+},
+{
+"stage": "lossless",
+"key": "zstd",
+"algorithm": "zstd",
+"family": "lz",
+"implementation": "libzstd (imagecodecs)",
+"levels": "1 3 9 19",
+"alternatives": "numcodecs Zstd, zstandard, Zarr zstd codec, netCDF/HDF5 zstd filter (ncks --cmp=zst)",
+"note": ""
+},
+{
+"stage": "lossless",
+"key": "lz4",
+"algorithm": "LZ4",
+"family": "lz",
+"implementation": "liblz4 (imagecodecs)",
+"levels": "None",
+"alternatives": "numcodecs LZ4, python-lz4, HDF5 LZ4 filter",
+"note": ""
+},
+{
+"stage": "lossless",
+"key": "lz4hc",
+"algorithm": "LZ4HC",
+"family": "lz",
+"implementation": "liblz4 HC (imagecodecs)",
+"levels": "9",
+"alternatives": "",
+"note": ""
+},
+{
+"stage": "lossless",
+"key": "snappy",
+"algorithm": "Snappy",
+"family": "lz",
+"implementation": "snappy (imagecodecs)",
+"levels": "None",
+"alternatives": "python-snappy, Blosc1 snappy",
+"note": ""
+},
+{
+"stage": "lossless",
+"key": "lzf",
+"algorithm": "LZF",
+"family": "lz",
+"implementation": "liblzf (imagecodecs)",
+"levels": "None",
+"alternatives": "h5py LZF filter",
+"note": ""
+},
+{
+"stage": "lossless",
+"key": "brotli",
+"algorithm": "Brotli",
+"family": "lz",
+"implementation": "brotli (imagecodecs)",
+"levels": "1 6 11",
+"alternatives": "brotli (Python)",
+"note": ""
+},
+{
+"stage": "lossless",
+"key": "bzip2",
+"algorithm": "bzip2 (BWT)",
+"family": "entropy",
+"implementation": "libbzip2 (imagecodecs)",
+"levels": "9",
+"alternatives": "numcodecs BZ2, Python bz2, netCDF bzip2 filter (ncks --cmp=bz2)",
+"note": ""
+},
+{
+"stage": "lossless",
+"key": "lzma",
+"algorithm": "LZMA / xz",
+"family": "lz",
+"implementation": "liblzma (imagecodecs)",
+"levels": "1 6 9",
+"alternatives": "numcodecs LZMA, Python lzma",
+"note": ""
+},
+{
+"stage": "lossless",
+"key": "blosclz",
+"algorithm": "BloscLZ",
+"family": "lz",
+"implementation": "c-blosc2",
+"levels": "None",
+"alternatives": "c-blosc1",
+"note": ""
+},
+{
+"stage": "lossless",
+"key": "shuffle+lz4",
+"algorithm": "shuffle + lz4",
+"family": "blosc",
+"implementation": "c-blosc2 (1 thread)",
+"levels": "None",
+"alternatives": "numcodecs Shuffle/Blosc, HDF5 shuffle filter + codec, bitshuffle library, Zarr blosc codec, ncks --cmp='shf|…'",
+"note": ""
+},
+{
+"stage": "lossless",
+"key": "bitshuffle+lz4",
+"algorithm": "bitshuffle + lz4",
+"family": "blosc",
+"implementation": "c-blosc2 (1 thread)",
+"levels": "None",
+"alternatives": "numcodecs Shuffle/Blosc, HDF5 shuffle filter + codec, bitshuffle library, Zarr blosc codec, ncks --cmp='shf|…'",
+"note": ""
+},
+{
+"stage": "lossless",
+"key": "shuffle+zstd",
+"algorithm": "shuffle + zstd",
+"family": "blosc",
+"implementation": "c-blosc2 (1 thread)",
+"levels": "None",
+"alternatives": "numcodecs Shuffle/Blosc, HDF5 shuffle filter + codec, bitshuffle library, Zarr blosc codec, ncks --cmp='shf|…'",
+"note": ""
+},
+{
+"stage": "lossless",
+"key": "bitshuffle+zstd",
+"algorithm": "bitshuffle + zstd",
+"family": "blosc",
+"implementation": "c-blosc2 (1 thread)",
+"levels": "None",
+"alternatives": "numcodecs Shuffle/Blosc, HDF5 shuffle filter + codec, bitshuffle library, Zarr blosc codec, ncks --cmp='shf|…'",
+"note": ""
+},
+{
+"stage": "lossless",
+"key": "shuffle+zlib",
+"algorithm": "shuffle + DEFLATE",
+"family": "blosc",
+"implementation": "c-blosc2 (1 thread)",
+"levels": "None",
+"alternatives": "numcodecs Shuffle/Blosc, HDF5 shuffle filter + codec, bitshuffle library, Zarr blosc codec, ncks --cmp='shf|…'",
+"note": ""
+},
+{
+"stage": "lossless",
+"key": "bitshuffle+zlib",
+"algorithm": "bitshuffle + DEFLATE",
+"family": "blosc",
+"implementation": "c-blosc2 (1 thread)",
+"levels": "None",
+"alternatives": "numcodecs Shuffle/Blosc, HDF5 shuffle filter + codec, bitshuffle library, Zarr blosc codec, ncks --cmp='shf|…'",
+"note": ""
+},
+{
+"stage": "lossless",
+"key": "bytedelta+zstd",
+"algorithm": "shuffle + bytedelta + zstd",
+"family": "blosc",
+"implementation": "c-blosc2 (1 thread)",
+"levels": "None",
+"alternatives": "",
+"note": ""
+},
+{
+"stage": "lossless",
+"key": "delta+zstd",
+"algorithm": "delta + zstd",
+"family": "numeric",
+"implementation": "numpy + libzstd",
+"levels": "None",
+"alternatives": "numcodecs Delta + Zstd",
+"note": ""
+},
+{
+"stage": "lossless",
+"key": "aec",
+"algorithm": "CCSDS-121 Rice (szip/AEC)",
+"family": "entropy",
+"implementation": "libaec (imagecodecs)",
+"levels": "None",
+"alternatives": "szip, HDF5/netCDF szip filter, GRIB2 CCSDS packing, hdf5plugin",
+"note": ""
+},
+{
+"stage": "lossless",
+"key": "pcodec",
+"algorithm": "pcodec",
+"family": "numeric",
+"implementation": "pcodec 1.1 (git 7387c94)",
+"levels": "4 8 12",
+"alternatives": "numcodecs PCodec, Zarr numcodecs.pcodec, numcodecs-wasm-pco, imagecodecs pcodec",
+"note": ""
+},
+{
+"stage": "lossless",
+"key": "fpzip",
+"algorithm": "fpzip (lossless)",
+"family": "float",
+"implementation": "fpzip (PyPI)",
+"levels": "None",
+"alternatives": "",
+"note": ""
+},
+{
+"stage": "lossless",
+"key": "zfp-rev",
+"algorithm": "ZFP reversible",
+"family": "float",
+"implementation": "zfp (imagecodecs)",
+"levels": "None",
+"alternatives": "",
+"note": ""
+},
+{
+"stage": "lossless",
+"key": "lerc0",
+"algorithm": "LERC lossless",
+"family": "image",
+"implementation": "LERC 4 (imagecodecs)",
+"levels": "None",
+"alternatives": "",
+"note": "maxZError = 0 is value-exact but not bit-exact: LERC stores −0.0 as +0.0"
+},
+{
+"stage": "lossless",
+"key": "alp",
+"algorithm": "ALP",
+"family": "float",
+"implementation": "alp-codec (pure Python)",
+"levels": "None",
+"alternatives": "",
+"note": "only implementation available here is pure Python: its speed is not representative of C++/Rust ALP"
+},
+{
+"stage": "lossless",
+"key": "png",
+"algorithm": "PNG",
+"family": "image",
+"implementation": "libpng (imagecodecs)",
+"levels": "None",
+"alternatives": "spng, GRIB2 PNG packing",
+"note": ""
+},
+{
+"stage": "lossless",
+"key": "jpegls",
+"algorithm": "JPEG-LS (lossless)",
+"family": "image",
+"implementation": "CharLS (imagecodecs)",
+"levels": "None",
+"alternatives": "",
+"note": ""
+},
+{
+"stage": "lossless",
+"key": "j2k-rev",
+"algorithm": "JPEG 2000 reversible",
+"family": "image",
+"implementation": "OpenJPEG (imagecodecs)",
+"levels": "None",
+"alternatives": "GRIB2 JPEG2000 packing, Kakadu",
+"note": ""
+},
+{
+"stage": "lossless",
+"key": "htj2k-rev",
+"algorithm": "HTJ2K reversible",
+"family": "image",
+"implementation": "OpenJPH (imagecodecs)",
+"levels": "None",
+"alternatives": "",
+"note": ""
+},
+{
+"stage": "lossless",
+"key": "jxl-lossless",
+"algorithm": "JPEG XL lossless",
+"family": "image",
+"implementation": "libjxl (imagecodecs)",
+"levels": "None",
+"alternatives": "",
+"note": ""
+},
+{
+"stage": "lossless",
+"key": "ljpeg",
+"algorithm": "Lossless JPEG (1992)",
+"family": "image",
+"implementation": "libjpeg-turbo (imagecodecs)",
+"levels": "None",
+"alternatives": "",
+"note": ""
+},
+{
+"stage": "lossless",
+"key": "webp-lossless",
+"algorithm": "WebP lossless",
+"family": "image",
+"implementation": "libwebp (imagecodecs)",
+"levels": "None",
+"alternatives": "",
+"note": "8-bit grey replicated into RGB (WebP has no single-channel mode)"
+},
+{
+"stage": "lossless",
+"key": "huffzstd",
+"algorithm": "Huffman + zstd (SZ3 back end)",
+"family": "entropy",
+"implementation": "this experiment (numba canonical Huffman) + libzstd",
+"levels": "None",
+"alternatives": "",
+"note": "SZ3's lossless back end, re-implemented as a standalone codec for any integer array"
+},
+{
+"stage": "lossless",
+"key": "grib-simple",
+"algorithm": "GRIB2 simple packing",
+"family": "grib",
+"implementation": "ecCodes",
+"levels": "None",
+"alternatives": "",
+"note": ""
+},
+{
+"stage": "lossless",
+"key": "grib-complex",
+"algorithm": "GRIB2 complex packing + spatial differencing",
+"family": "grib",
+"implementation": "ecCodes",
+"levels": "None",
+"alternatives": "",
+"note": ""
+},
+{
+"stage": "lossy",
+"key": "bitround",
+"algorithm": "BitRound",
+"family": "rounding",
+"implementation": "imagecodecs quantize (netCDF-C/NCO code)",
+"alternatives": "numcodecs BitRound, xbitinfo, netCDF-C nc_def_var_quantize, NCO (ncks --qnt_alg=btr), Blosc2 trunc_prec (truncates)",
+"note": ""
+},
+{
+"stage": "lossy",
+"key": "bitgroom",
+"algorithm": "BitGroom",
+"family": "rounding",
+"implementation": "imagecodecs quantize (netCDF-C/NCO code)",
+"alternatives": "netCDF-C, NCO (btg)",
+"note": "parameter: decimal significant digits"
+},
+{
+"stage": "lossy",
+"key": "gbr",
+"algorithm": "Granular BitRound",
+"family": "rounding",
+"implementation": "imagecodecs quantize (netCDF-C/NCO code)",
+"alternatives": "netCDF-C, NCO (gbr)",
+"note": "parameter: decimal significant digits"
+},
+{
+"stage": "lossy",
+"key": "digitround",
+"algorithm": "DigitRound",
+"family": "rounding",
+"implementation": "numba port of NCO's DigitRound",
+"alternatives": "NCO (ncks --qnt_alg=dgr), the only other implementation",
+"note": ""
+},
+{
+"stage": "lossy",
+"key": "bitshave",
+"algorithm": "BitShave",
+"family": "rounding",
+"implementation": "numpy mask",
+"alternatives": "NCO (ncks --qnt_alg=bitshave), Blosc2 trunc_prec",
+"note": ""
+},
+{
+"stage": "lossy",
+"key": "quantize",
+"algorithm": "Quantize (absolute 2^−n step)",
+"family": "rounding",
+"implementation": "imagecodecs quantize 'scale' (= numcodecs Quantize)",
+"alternatives": "numcodecs Quantize",
+"note": "parameter: decimal digits after the point"
+},
+{
+"stage": "lossy",
+"key": "xbitinfo",
+"algorithm": "xbitinfo (info-preserving BitRound)",
+"family": "rounding",
+"implementation": "xbitinfo (Python impl.) + imagecodecs BitRound",
+"alternatives": "",
+"note": "parameter: fraction of real information kept; not tolerance-driven"
+},
+{
+"stage": "lossy",
+"key": "half",
+"algorithm": "cast to float16 / bfloat16",
+"family": "cast",
+"implementation": "numpy",
+"alternatives": "numcodecs AsType, imagecodecs bfloat16",
+"note": ""
+},
+{
+"stage": "lossy",
+"key": "scaleoffset",
+"algorithm": "uniform quantization → ints (scale–offset)",
+"family": "quantize",
+"implementation": "numpy (≈ numcodecs FixedScaleOffset)",
+"alternatives": "numcodecs FixedScaleOffset, CF scale_factor/add_offset (netCDF), HDF5 scale-offset filter, GRIB2 simple-packing quantizer",
+"note": "parameter: absolute error bound; NaN mapped to the integer type's max as a fill value"
+},
+{
+"stage": "integrated",
+"key": "sz3",
+"algorithm": "SZ3 (interpolation/Lorenzo, auto)",
+"family": "sz3-pred + huffman+zstd",
+"implementation": "pysz (official SZ3 3.x bindings)",
+"levels": "absolute error",
+"alternatives": "imagecodecs sz3, numcodecs-wasm-sz3, hdf5plugin SZ3, H5Z-SZ3",
+"note": ""
+},
+{
+"stage": "integrated",
+"key": "sz3-lr",
+"algorithm": "SZ3 Lorenzo + regression (SZ2 algorithm)",
+"family": "sz3-lorenzo + huffman+zstd",
+"implementation": "pysz",
+"levels": "absolute error",
+"alternatives": "",
+"note": ""
+},
+{
+"stage": "integrated",
+"key": "sz3-nopred",
+"algorithm": "SZ3 no prediction",
+"family": "quantize + huffman+zstd",
+"implementation": "pysz",
+"levels": "absolute error",
+"alternatives": "",
+"note": "uniform quantization of the values themselves, then SZ3's Huffman + zstd"
+},
+{
+"stage": "integrated",
+"key": "zfp-acc",
+"algorithm": "ZFP fixed accuracy",
+"family": "zfp + zfp-bitplanes",
+"implementation": "zfp (imagecodecs)",
+"levels": "absolute error",
+"alternatives": "zfpy, numcodecs ZFPY, numcodecs-wasm-zfp, hdf5plugin/H5Z-ZFP",
+"note": ""
+},
+{
+"stage": "integrated",
+"key": "zfp-prec",
+"algorithm": "ZFP fixed precision",
+"family": "zfp + zfp-bitplanes",
+"implementation": "zfp (imagecodecs)",
+"levels": "bit planes",
+"alternatives": "",
+"note": ""
+},
+{
+"stage": "integrated",
+"key": "zfp-rate",
+"algorithm": "ZFP fixed rate",
+"family": "zfp + zfp-bitplanes",
+"implementation": "zfp (imagecodecs)",
+"levels": "bits/value",
+"alternatives": "",
+"note": ""
+},
+{
+"stage": "integrated",
+"key": "sperr",
+"algorithm": "SPERR",
+"family": "wavelet + speck",
+"implementation": "numcodecs-wasm-sperr (WebAssembly)",
+"levels": "absolute error",
+"alternatives": "imagecodecs sperr (not built in this conda build), SPERR C++, H5Z-SPERR",
+"note": "WebAssembly build: slower than native SPERR"
+},
+{
+"stage": "integrated",
+"key": "tthresh",
+"algorithm": "TTHRESH (Tucker/HOSVD)",
+"family": "tensor + bitplanes",
+"implementation": "numcodecs-wasm-tthresh (WebAssembly)",
+"levels": "target PSNR (dB)",
+"alternatives": "",
+"note": "WebAssembly build, run in a fresh process per call (its memory is not released between calls); 4-D folded to 3-D; fails on 2-D input and on tensors of about 2^23 values or more (8.39 M fails, 8.31 M works), so it has results only for the two smaller 3-D datasets; controls PSNR, not point-wise error; timings include ~1 s process start"
+},
+{
+"stage": "integrated",
+"key": "ebcc",
+"algorithm": "EBCC (JPEG 2000 + error-bounded residual)",
+"family": "wavelet + j2k+residual",
+"implementation": "numcodecs-wasm-ebcc (WebAssembly)",
+"levels": "absolute error",
+"alternatives": "",
+"note": "WebAssembly build"
+},
+{
+"stage": "integrated",
+"key": "lerc",
+"algorithm": "LERC",
+"family": "lerc-block + bitstuff",
+"implementation": "LERC 4 (imagecodecs)",
+"levels": "absolute error (maxZError)",
+"alternatives": "Esri lerc Python, GDAL LERC (GeoTIFF/MRF)",
+"note": ""
+},
+{
+"stage": "integrated",
+"key": "fpzip-lossy",
+"algorithm": "fpzip (reduced precision)",
+"family": "truncate + fpzip-range",
+"implementation": "fpzip (PyPI)",
+"levels": "bits of precision",
+"alternatives": "",
+"note": ""
+},
+{
+"stage": "new (checkpoint 3)",
+"key": "sz3-pred",
+"algorithm": "SZ3 interpolation predictor (re-implemented)",
+"family": "prediction",
+"implementation": "numba port of SZ3 3.x interpolation + LinearQuantizer",
+"note": "quantization codes (int16/int32, positional order) handed to any lossless codec; outliers and NaN mask stored as zstd side data"
+},
+{
+"stage": "new (checkpoint 3)",
+"key": "sz3-lorenzo",
+"algorithm": "Lorenzo predictor (re-implemented)",
+"family": "prediction",
+"implementation": "numba, SZ-style 3-D Lorenzo + LinearQuantizer",
+"note": ""
+},
+{
+"stage": "new (checkpoint 3)",
+"key": "lerc-block",
+"algorithm": "LERC-style block quantization (re-implemented)",
+"family": "quantize",
+"implementation": "numpy: 8×8 block minimum + uniform quantization",
+"note": "block minima stored as zstd side data"
+},
+{
+"stage": "new (checkpoint 3)",
+"key": "cdf97",
+"algorithm": "CDF 9/7 wavelet, uniform coefficient quantization",
+"family": "transform",
+"implementation": "PyWavelets bior4.4 (periodization, full depth)",
+"note": "parameter: quantization step ÷ data range; not point-wise bounded"
+},
+{
+"stage": "new (checkpoint 3)",
+"key": "dct8",
+"algorithm": "8×8 DCT, uniform coefficient quantization",
+"family": "transform",
+"implementation": "scipy.fft dctn (orthonormal)",
+"note": "parameter: quantization step ÷ data range; flat quantization table"
+},
+{
+"stage": "integrated",
+"key": "jpeg",
+"algorithm": "JPEG baseline (8-bit DCT)",
+"family": "image",
+"implementation": "libjpeg-turbo (imagecodecs)",
+"levels": "quality",
+"note": "runs on 8-bit integer images (float data quantized to a 8-bit grid first)"
+},
+{
+"stage": "integrated",
+"key": "jpeg12",
+"algorithm": "JPEG 12-bit DCT",
+"family": "image",
+"implementation": "libjpeg-turbo (imagecodecs)",
+"levels": "quality",
+"note": "runs on 12-bit integer images (float data quantized to a 12-bit grid first)"
+},
+{
+"stage": "integrated",
+"key": "jpegls-near",
+"algorithm": "JPEG-LS near-lossless",
+"family": "image",
+"implementation": "CharLS (imagecodecs)",
+"levels": "NEAR (max abs error in integer units)",
+"note": "runs on 16-bit integer images (float data quantized to a 16-bit grid first)"
+},
+{
+"stage": "integrated",
+"key": "j2k-lossy",
+"algorithm": "JPEG 2000 irreversible (9/7)",
+"family": "image",
+"implementation": "OpenJPEG (imagecodecs)",
+"levels": "target PSNR (dB)",
+"note": "runs on 16-bit integer images (float data quantized to a 16-bit grid first)"
+},
+{
+"stage": "integrated",
+"key": "htj2k-lossy",
+"algorithm": "HTJ2K irreversible",
+"family": "image",
+"implementation": "OpenJPH (imagecodecs)",
+"levels": "quantization step",
+"note": "runs on 16-bit integer images (float data quantized to a 16-bit grid first)"
+},
+{
+"stage": "integrated",
+"key": "jxl-lossy",
+"algorithm": "JPEG XL VarDCT",
+"family": "image",
+"implementation": "libjxl (imagecodecs)",
+"levels": "Butteraugli distance",
+"note": "runs on 16-bit integer images (float data quantized to a 16-bit grid first)"
+}
+],
+"not_tested": [
+{
+"algorithm": "MGARD",
+"kind": "multigrid error-bounded lossy",
+"reason": "no conda-forge/PyPI build for Python 3.13; source build needs CUDA-less MGARD-X + adios-style deps"
+},
+{
+"algorithm": "Gorilla / Chimp / Chimp128",
+"kind": "XOR float time-series encoding",
+"reason": "no maintained Python binding; explained on the explainer page (XOR widget)"
+},
+{
+"algorithm": "Elf / BUFF",
+"kind": "erasing-based / decomposed float encoding",
+"reason": "Java/Rust research code only, no Python binding"
+},
+{
+"algorithm": "OpenZL",
+"kind": "format-aware compression graphs (Meta, 2025)",
+"reason": "the imagecodecs build here was compiled without it; no PyPI wheel"
+},
+{
+"algorithm": "LZO, LZFSE, LZHAM",
+"kind": "LZ variants",
+"reason": "the imagecodecs build here was compiled without them; not used by scientific formats"
+},
+{
+"algorithm": "ALP (C++/Rust)",
+"kind": "adaptive lossless floating point",
+"reason": "only a pure-Python port (alp-codec) installs here; it is benchmarked for size, its speed is not representative"
+},
+{
+"algorithm": "ndzip",
+"kind": "block Lorenzo + bit transposition (GPU/CPU)",
+"reason": "C++/CUDA, no Python binding on conda-forge/PyPI"
+},
+{
+"algorithm": "SZx, cuSZ, FZ-GPU",
+"kind": "SZ variants for speed / GPU",
+"reason": "no Python binding; GPU-only for cuSZ/FZ-GPU"
+},
+{
+"algorithm": "QOI, AVIF lossless",
+"kind": "image codecs",
+"reason": "8-bit RGB(A) only (QOI) or AV1 tools not built; PNG/WebP cover the 8-bit image case"
+},
+{
+"algorithm": "GRIB2 CCSDS / JPEG2000 / PNG packing",
+"kind": "GRIB2 packings",
+"reason": "same algorithms as the AEC, J2K and PNG columns plus GRIB2 simple-packing quantization; GRIB2 simple/complex packing are tested"
+},
+{
+"algorithm": "HDF5 scale-offset filter",
+"kind": "integer bit packing",
+"reason": "same algorithm as the scale–offset row followed by minimum-bit packing"
+},
+{
+"algorithm": "Zopfli",
+"kind": "optimal DEFLATE encoder",
+"reason": "DEFLATE algorithm; libdeflate level 12 already searches near-optimal parses at a fraction of the time"
+}
+],
+"notes": {
+"ncks": "NCO's ncks applies DEFLATE (-L), Shuffle, zstd/bzip2/Blosc/szip filters (--cmp) and BitGroom/GBR/BitRound/DigitRound/BitShave quantization (--qnt_alg) while writing netCDF-4 files. Each of those algorithms is benchmarked here through a faster in-memory implementation; DigitRound is a numba port of NCO's code.",
+"zarr": "Zarr v3 supports gzip, zstd, Blosc, crc32c, bytes, transpose and sharding codecs natively, plus every numcodecs codec through numcodecs.zarr3 (BitRound, Quantize, FixedScaleOffset, Delta, Shuffle, PackBits, AsType, Zlib, GZip, BZ2, LZMA, LZ4, Zstd, Blosc, PCodec, ZFPY), and imagecodecs' numcodecs wrappers for LERC, JPEG family, AEC, Brotli, Snappy, SZ3, SPERR …"
+}
+}

@@ -1,0 +1,1124 @@
+{
+"rows": [
+{
+"key": "none",
+"name": "none (lossless)",
+"group": "none",
+"desc": ""
+},
+{
+"key": "bitround",
+"name": "BitRound",
+"group": "rounding / casting (array \u2192 array, composable)",
+"desc": "round mantissa to k bits (nearest, ties to even)",
+"impl": "imagecodecs quantize (netCDF-C/NCO code)",
+"alternatives": "numcodecs BitRound, xbitinfo, netCDF-C nc_def_var_quantize, NCO (ncks --qnt_alg=btr), Blosc2 trunc_prec (truncates)",
+"note": ""
+},
+{
+"key": "bitgroom",
+"name": "BitGroom",
+"group": "rounding / casting (array \u2192 array, composable)",
+"desc": "alternately shave/set bits beyond the digits kept",
+"impl": "imagecodecs quantize (netCDF-C/NCO code)",
+"alternatives": "netCDF-C, NCO (btg)",
+"note": "parameter: decimal significant digits"
+},
+{
+"key": "gbr",
+"name": "Granular BitRound",
+"group": "rounding / casting (array \u2192 array, composable)",
+"desc": "BitRound with per-value keepbits for nsd digits",
+"impl": "imagecodecs quantize (netCDF-C/NCO code)",
+"alternatives": "netCDF-C, NCO (gbr)",
+"note": "parameter: decimal significant digits"
+},
+{
+"key": "digitround",
+"name": "DigitRound",
+"group": "rounding / casting (array \u2192 array, composable)",
+"desc": "keep bits for nsd digits given each value's exponent",
+"impl": "numba port of NCO's DigitRound",
+"alternatives": "NCO (ncks --qnt_alg=dgr), the only other implementation",
+"note": ""
+},
+{
+"key": "bitshave",
+"name": "BitShave / truncation",
+"group": "rounding / casting (array \u2192 array, composable)",
+"desc": "zero the dropped mantissa bits",
+"impl": "numpy mask",
+"alternatives": "NCO (ncks --qnt_alg=bitshave), Blosc2 trunc_prec",
+"note": ""
+},
+{
+"key": "xbitinfo",
+"name": "xbitinfo keepbits",
+"group": "rounding / casting (array \u2192 array, composable)",
+"desc": "BitRound with keepbits from real bitwise information",
+"impl": "xbitinfo (Python impl.) + imagecodecs BitRound",
+"alternatives": "",
+"note": "parameter: fraction of real information kept; not tolerance-driven"
+},
+{
+"key": "quantize",
+"name": "Quantize (2\u207b\u207f step)",
+"group": "rounding / casting (array \u2192 array, composable)",
+"desc": "round to an absolute power-of-two step",
+"impl": "imagecodecs quantize 'scale' (= numcodecs Quantize)",
+"alternatives": "numcodecs Quantize",
+"note": "parameter: decimal digits after the point"
+},
+{
+"key": "half",
+"name": "float16 / bfloat16 cast",
+"group": "rounding / casting (array \u2192 array, composable)",
+"desc": "drop to a 16-bit float",
+"impl": "numpy",
+"alternatives": "numcodecs AsType, imagecodecs bfloat16",
+"note": ""
+},
+{
+"key": "scaleoffset",
+"name": "uniform quantization (scale\u2013offset)",
+"group": "quantization to integers",
+"desc": "round to multiples of 2\u00b7eb; store integers",
+"impl": "numpy (\u2248 numcodecs FixedScaleOffset)",
+"alternatives": "numcodecs FixedScaleOffset, CF scale_factor/add_offset (netCDF), HDF5 scale-offset filter, GRIB2 simple-packing quantizer",
+"note": "parameter: absolute error bound; NaN mapped to the integer type's max as a fill value"
+},
+{
+"key": "jpegls-near",
+"name": "JPEG-LS NEAR quantization",
+"group": "quantization to integers",
+"desc": "quantize the prediction residual to \u00b1NEAR inside the coder"
+},
+{
+"key": "sz3-pred",
+"name": "SZ3 interpolation predictor",
+"group": "prediction + quantization (integrated)",
+"desc": "spline interpolation across levels, error-bounded residual quantization"
+},
+{
+"key": "sz3-lorenzo",
+"name": "SZ2-style Lorenzo / regression",
+"group": "prediction + quantization (integrated)",
+"desc": "Lorenzo or block-regression prediction, residual quantization"
+},
+{
+"key": "lerc-block",
+"name": "LERC block quantization",
+"group": "prediction + quantization (integrated)",
+"desc": "per-block min + uniform quantization to maxZError"
+},
+{
+"key": "zfp",
+"name": "ZFP block transform",
+"group": "transform + coefficient truncation (integrated)",
+"desc": "4\u1d48 blocks, block-floating-point, lifted transform, bit-plane truncation"
+},
+{
+"key": "cdf97",
+"name": "CDF 9/7 wavelet",
+"group": "transform + coefficient truncation (integrated)",
+"desc": "multi-level wavelet with quantized or truncated coefficients"
+},
+{
+"key": "dct8",
+"name": "8\u00d78 DCT (JPEG)",
+"group": "transform + coefficient truncation (integrated)",
+"desc": "DCT on 8\u00d78 blocks with a quantization table"
+},
+{
+"key": "vardct",
+"name": "JPEG XL VarDCT",
+"group": "transform + coefficient truncation (integrated)",
+"desc": "variable-size DCT with perceptual quantization"
+},
+{
+"key": "tucker",
+"name": "Tucker / HOSVD (TTHRESH)",
+"group": "transform + coefficient truncation (integrated)",
+"desc": "tensor decomposition, core coefficients bit-plane coded"
+}
+],
+"cols": [
+{
+"key": "none",
+"name": "none (raw bytes)",
+"family": "none",
+"impl": "numpy",
+"chain": true,
+"note": ""
+},
+{
+"key": "deflate",
+"name": "DEFLATE",
+"family": "lz",
+"impl": "libdeflate (imagecodecs)",
+"chain": true,
+"note": "libdeflate level 12 is its maximum (zlib's max is 9)"
+},
+{
+"key": "zstd",
+"name": "zstd",
+"family": "lz",
+"impl": "libzstd (imagecodecs)",
+"chain": true,
+"note": ""
+},
+{
+"key": "lz4",
+"name": "LZ4",
+"family": "lz",
+"impl": "liblz4 (imagecodecs)",
+"chain": true,
+"note": ""
+},
+{
+"key": "lz4hc",
+"name": "LZ4HC",
+"family": "lz",
+"impl": "liblz4 HC (imagecodecs)",
+"chain": false,
+"note": ""
+},
+{
+"key": "snappy",
+"name": "Snappy",
+"family": "lz",
+"impl": "snappy (imagecodecs)",
+"chain": false,
+"note": ""
+},
+{
+"key": "lzf",
+"name": "LZF",
+"family": "lz",
+"impl": "liblzf (imagecodecs)",
+"chain": false,
+"note": ""
+},
+{
+"key": "brotli",
+"name": "Brotli",
+"family": "lz",
+"impl": "brotli (imagecodecs)",
+"chain": true,
+"note": ""
+},
+{
+"key": "bzip2",
+"name": "bzip2 (BWT)",
+"family": "entropy",
+"impl": "libbzip2 (imagecodecs)",
+"chain": false,
+"note": ""
+},
+{
+"key": "lzma",
+"name": "LZMA / xz",
+"family": "lz",
+"impl": "liblzma (imagecodecs)",
+"chain": false,
+"note": ""
+},
+{
+"key": "blosclz",
+"name": "BloscLZ",
+"family": "lz",
+"impl": "c-blosc2",
+"chain": false,
+"note": ""
+},
+{
+"key": "shuffle+lz4",
+"name": "shuffle + lz4",
+"family": "blosc",
+"impl": "c-blosc2 (1 thread)",
+"chain": false,
+"note": ""
+},
+{
+"key": "bitshuffle+lz4",
+"name": "bitshuffle + lz4",
+"family": "blosc",
+"impl": "c-blosc2 (1 thread)",
+"chain": true,
+"note": ""
+},
+{
+"key": "shuffle+zstd",
+"name": "shuffle + zstd",
+"family": "blosc",
+"impl": "c-blosc2 (1 thread)",
+"chain": true,
+"note": ""
+},
+{
+"key": "bitshuffle+zstd",
+"name": "bitshuffle + zstd",
+"family": "blosc",
+"impl": "c-blosc2 (1 thread)",
+"chain": true,
+"note": ""
+},
+{
+"key": "shuffle+zlib",
+"name": "shuffle + DEFLATE",
+"family": "blosc",
+"impl": "c-blosc2 (1 thread)",
+"chain": false,
+"note": ""
+},
+{
+"key": "bitshuffle+zlib",
+"name": "bitshuffle + DEFLATE",
+"family": "blosc",
+"impl": "c-blosc2 (1 thread)",
+"chain": false,
+"note": ""
+},
+{
+"key": "bytedelta+zstd",
+"name": "shuffle + bytedelta + zstd",
+"family": "blosc",
+"impl": "c-blosc2 (1 thread)",
+"chain": false,
+"note": ""
+},
+{
+"key": "delta+zstd",
+"name": "delta + zstd",
+"family": "numeric",
+"impl": "numpy + libzstd",
+"chain": false,
+"note": ""
+},
+{
+"key": "aec",
+"name": "CCSDS-121 Rice (szip/AEC)",
+"family": "entropy",
+"impl": "libaec (imagecodecs)",
+"chain": true,
+"note": ""
+},
+{
+"key": "pcodec",
+"name": "pcodec",
+"family": "numeric",
+"impl": "pcodec 1.1 (git 7387c94)",
+"chain": true,
+"note": ""
+},
+{
+"key": "fpzip",
+"name": "fpzip (lossless)",
+"family": "float",
+"impl": "fpzip (PyPI)",
+"chain": true,
+"note": ""
+},
+{
+"key": "zfp-rev",
+"name": "ZFP reversible",
+"family": "float",
+"impl": "zfp (imagecodecs)",
+"chain": true,
+"note": ""
+},
+{
+"key": "lerc0",
+"name": "LERC lossless",
+"family": "image",
+"impl": "LERC 4 (imagecodecs)",
+"chain": true,
+"note": "maxZError = 0 is value-exact but not bit-exact: LERC stores \u22120.0 as +0.0"
+},
+{
+"key": "alp",
+"name": "ALP",
+"family": "float",
+"impl": "alp-codec (pure Python)",
+"chain": false,
+"note": "only implementation available here is pure Python: its speed is not representative of C++/Rust ALP"
+},
+{
+"key": "png",
+"name": "PNG",
+"family": "image",
+"impl": "libpng (imagecodecs)",
+"chain": true,
+"note": ""
+},
+{
+"key": "jpegls",
+"name": "JPEG-LS (lossless)",
+"family": "image",
+"impl": "CharLS (imagecodecs)",
+"chain": true,
+"note": ""
+},
+{
+"key": "j2k-rev",
+"name": "JPEG 2000 reversible",
+"family": "image",
+"impl": "OpenJPEG (imagecodecs)",
+"chain": true,
+"note": ""
+},
+{
+"key": "htj2k-rev",
+"name": "HTJ2K reversible",
+"family": "image",
+"impl": "OpenJPH (imagecodecs)",
+"chain": true,
+"note": ""
+},
+{
+"key": "jxl-lossless",
+"name": "JPEG XL lossless",
+"family": "image",
+"impl": "libjxl (imagecodecs)",
+"chain": true,
+"note": ""
+},
+{
+"key": "ljpeg",
+"name": "Lossless JPEG (1992)",
+"family": "image",
+"impl": "libjpeg-turbo (imagecodecs)",
+"chain": false,
+"note": ""
+},
+{
+"key": "webp-lossless",
+"name": "WebP lossless",
+"family": "image",
+"impl": "libwebp (imagecodecs)",
+"chain": false,
+"note": "8-bit grey replicated into RGB (WebP has no single-channel mode)"
+},
+{
+"key": "huffzstd",
+"name": "Huffman + zstd (SZ3 back end)",
+"family": "entropy",
+"impl": "this experiment (numba canonical Huffman) + libzstd",
+"chain": true,
+"note": "SZ3's lossless back end, re-implemented as a standalone codec for any integer array"
+},
+{
+"key": "grib-simple",
+"name": "GRIB2 simple packing",
+"family": "grib",
+"impl": "ecCodes",
+"chain": true,
+"note": ""
+},
+{
+"key": "grib-complex",
+"name": "GRIB2 complex packing + spatial differencing",
+"family": "grib",
+"impl": "ecCodes",
+"chain": true,
+"note": ""
+},
+{
+"key": "speck",
+"name": "SPECK (SPERR)",
+"family": "native",
+"impl": "",
+"chain": false,
+"note": "integrated coder; only reachable through its own lossy stage"
+},
+{
+"key": "ebcc-res",
+"name": "J2K + residual coding (EBCC)",
+"family": "native",
+"impl": "",
+"chain": false,
+"note": "integrated coder; only reachable through its own lossy stage"
+},
+{
+"key": "tthresh-bp",
+"name": "bit planes + RLE + AC (TTHRESH)",
+"family": "native",
+"impl": "",
+"chain": false,
+"note": "integrated coder; only reachable through its own lossy stage"
+},
+{
+"key": "jpeg-huff",
+"name": "JPEG Huffman",
+"family": "native",
+"impl": "",
+"chain": false,
+"note": "integrated coder; only reachable through its own lossy stage"
+}
+],
+"natives": [
+{
+"key": "sz3",
+"name": "SZ3 (interpolation/Lorenzo, auto)",
+"row": "sz3-pred",
+"col": "huffzstd",
+"impl": "pysz (official SZ3 3.x bindings)",
+"param": "absolute error",
+"note": ""
+},
+{
+"key": "sz3-lr",
+"name": "SZ3 Lorenzo + regression (SZ2 algorithm)",
+"row": "sz3-lorenzo",
+"col": "huffzstd",
+"impl": "pysz",
+"param": "absolute error",
+"note": ""
+},
+{
+"key": "sz3-nopred",
+"name": "SZ3 no prediction",
+"row": "scaleoffset",
+"col": "huffzstd",
+"impl": "pysz",
+"param": "absolute error",
+"note": "uniform quantization of the values themselves, then SZ3's Huffman + zstd"
+},
+{
+"key": "zfp-acc",
+"name": "ZFP fixed accuracy",
+"row": "zfp",
+"col": "zfp-rev",
+"impl": "zfp (imagecodecs)",
+"param": "absolute error",
+"note": ""
+},
+{
+"key": "zfp-prec",
+"name": "ZFP fixed precision",
+"row": "zfp",
+"col": "zfp-rev",
+"impl": "zfp (imagecodecs)",
+"param": "bit planes",
+"note": ""
+},
+{
+"key": "zfp-rate",
+"name": "ZFP fixed rate",
+"row": "zfp",
+"col": "zfp-rev",
+"impl": "zfp (imagecodecs)",
+"param": "bits/value",
+"note": ""
+},
+{
+"key": "sperr",
+"name": "SPERR",
+"row": "cdf97",
+"col": "speck",
+"impl": "numcodecs-wasm-sperr (WebAssembly)",
+"param": "absolute error",
+"note": "WebAssembly build: slower than native SPERR"
+},
+{
+"key": "tthresh",
+"name": "TTHRESH (Tucker/HOSVD)",
+"row": "tucker",
+"col": "tthresh-bp",
+"impl": "numcodecs-wasm-tthresh (WebAssembly)",
+"param": "target PSNR (dB)",
+"note": "WebAssembly build, run in a fresh process per call (its memory is not released between calls); 4-D folded to 3-D; fails on 2-D input and on tensors of about 2^23 values or more (8.39 M fails, 8.31 M works), so it has results only for the two smaller 3-D datasets; controls PSNR, not point-wise error; timings include ~1 s process start"
+},
+{
+"key": "ebcc",
+"name": "EBCC (JPEG 2000 + error-bounded residual)",
+"row": "cdf97",
+"col": "ebcc-res",
+"impl": "numcodecs-wasm-ebcc (WebAssembly)",
+"param": "absolute error",
+"note": "WebAssembly build"
+},
+{
+"key": "lerc",
+"name": "LERC",
+"row": "lerc-block",
+"col": "lerc0",
+"impl": "LERC 4 (imagecodecs)",
+"param": "absolute error (maxZError)",
+"note": ""
+},
+{
+"key": "fpzip-lossy",
+"name": "fpzip (reduced precision)",
+"row": "bitshave",
+"col": "fpzip",
+"impl": "fpzip (PyPI)",
+"param": "bits of precision",
+"note": ""
+},
+{
+"key": "jpeg",
+"name": "JPEG baseline (8-bit DCT)",
+"row": "dct8",
+"col": "jpeg-huff",
+"impl": "libjpeg-turbo (imagecodecs)",
+"param": "quality",
+"note": "8-bit integer image input"
+},
+{
+"key": "jpeg12",
+"name": "JPEG 12-bit DCT",
+"row": "dct8",
+"col": "jpeg-huff",
+"impl": "libjpeg-turbo (imagecodecs)",
+"param": "quality",
+"note": "12-bit integer image input"
+},
+{
+"key": "jpegls-near",
+"name": "JPEG-LS near-lossless",
+"row": "jpegls-near",
+"col": "jpegls",
+"impl": "CharLS (imagecodecs)",
+"param": "NEAR (max abs error in integer units)",
+"note": "16-bit integer image input"
+},
+{
+"key": "j2k-lossy",
+"name": "JPEG 2000 irreversible (9/7)",
+"row": "cdf97",
+"col": "j2k-rev",
+"impl": "OpenJPEG (imagecodecs)",
+"param": "target PSNR (dB)",
+"note": "16-bit integer image input"
+},
+{
+"key": "htj2k-lossy",
+"name": "HTJ2K irreversible",
+"row": "cdf97",
+"col": "htj2k-rev",
+"impl": "OpenJPH (imagecodecs)",
+"param": "quantization step",
+"note": "16-bit integer image input"
+},
+{
+"key": "jxl-lossy",
+"name": "JPEG XL VarDCT",
+"row": "vardct",
+"col": "jxl-lossless",
+"impl": "libjxl (imagecodecs)",
+"param": "Butteraugli distance",
+"note": "16-bit integer image input"
+}
+],
+"chain_cols": [
+"none",
+"deflate",
+"zstd",
+"lz4",
+"brotli",
+"shuffle+zstd",
+"bitshuffle+zstd",
+"bitshuffle+lz4",
+"aec",
+"pcodec",
+"fpzip",
+"zfp-rev",
+"lerc0",
+"png",
+"jpegls",
+"j2k-rev",
+"htj2k-rev",
+"jxl-lossless",
+"grib-simple",
+"grib-complex",
+"huffzstd"
+],
+"novel": [
+{
+"row": "sz3-pred",
+"col": "deflate",
+"name": "sz3-pred"
+},
+{
+"row": "sz3-pred",
+"col": "zstd",
+"name": "sz3-pred"
+},
+{
+"row": "sz3-pred",
+"col": "lz4",
+"name": "sz3-pred"
+},
+{
+"row": "sz3-pred",
+"col": "shuffle+zstd",
+"name": "sz3-pred"
+},
+{
+"row": "sz3-pred",
+"col": "bitshuffle+zstd",
+"name": "sz3-pred"
+},
+{
+"row": "sz3-pred",
+"col": "aec",
+"name": "sz3-pred"
+},
+{
+"row": "sz3-pred",
+"col": "pcodec",
+"name": "sz3-pred"
+},
+{
+"row": "sz3-pred",
+"col": "lerc0",
+"name": "sz3-pred"
+},
+{
+"row": "sz3-pred",
+"col": "jpegls",
+"name": "sz3-pred"
+},
+{
+"row": "sz3-pred",
+"col": "jxl-lossless",
+"name": "sz3-pred"
+},
+{
+"row": "sz3-pred",
+"col": "huffzstd",
+"name": "sz3-pred"
+},
+{
+"row": "lerc-block",
+"col": "deflate",
+"name": "lerc-block"
+},
+{
+"row": "lerc-block",
+"col": "zstd",
+"name": "lerc-block"
+},
+{
+"row": "lerc-block",
+"col": "lz4",
+"name": "lerc-block"
+},
+{
+"row": "lerc-block",
+"col": "shuffle+zstd",
+"name": "lerc-block"
+},
+{
+"row": "lerc-block",
+"col": "bitshuffle+zstd",
+"name": "lerc-block"
+},
+{
+"row": "lerc-block",
+"col": "aec",
+"name": "lerc-block"
+},
+{
+"row": "lerc-block",
+"col": "pcodec",
+"name": "lerc-block"
+},
+{
+"row": "lerc-block",
+"col": "lerc0",
+"name": "lerc-block"
+},
+{
+"row": "lerc-block",
+"col": "jpegls",
+"name": "lerc-block"
+},
+{
+"row": "lerc-block",
+"col": "jxl-lossless",
+"name": "lerc-block"
+},
+{
+"row": "lerc-block",
+"col": "huffzstd",
+"name": "lerc-block"
+},
+{
+"row": "sz3-pred",
+"col": "none",
+"name": "sz3-pred"
+},
+{
+"row": "sz3-pred",
+"col": "brotli",
+"name": "sz3-pred"
+},
+{
+"row": "sz3-pred",
+"col": "bitshuffle+lz4",
+"name": "sz3-pred"
+},
+{
+"row": "sz3-pred",
+"col": "png",
+"name": "sz3-pred"
+},
+{
+"row": "sz3-pred",
+"col": "j2k-rev",
+"name": "sz3-pred"
+},
+{
+"row": "sz3-pred",
+"col": "htj2k-rev",
+"name": "sz3-pred"
+},
+{
+"row": "sz3-pred",
+"col": "grib-simple",
+"name": "sz3-pred"
+},
+{
+"row": "sz3-lorenzo",
+"col": "none",
+"name": "sz3-lorenzo"
+},
+{
+"row": "sz3-lorenzo",
+"col": "deflate",
+"name": "sz3-lorenzo"
+},
+{
+"row": "sz3-lorenzo",
+"col": "zstd",
+"name": "sz3-lorenzo"
+},
+{
+"row": "sz3-lorenzo",
+"col": "lz4",
+"name": "sz3-lorenzo"
+},
+{
+"row": "sz3-lorenzo",
+"col": "brotli",
+"name": "sz3-lorenzo"
+},
+{
+"row": "sz3-lorenzo",
+"col": "shuffle+zstd",
+"name": "sz3-lorenzo"
+},
+{
+"row": "sz3-lorenzo",
+"col": "bitshuffle+zstd",
+"name": "sz3-lorenzo"
+},
+{
+"row": "sz3-lorenzo",
+"col": "bitshuffle+lz4",
+"name": "sz3-lorenzo"
+},
+{
+"row": "sz3-lorenzo",
+"col": "aec",
+"name": "sz3-lorenzo"
+},
+{
+"row": "sz3-lorenzo",
+"col": "pcodec",
+"name": "sz3-lorenzo"
+},
+{
+"row": "sz3-lorenzo",
+"col": "lerc0",
+"name": "sz3-lorenzo"
+},
+{
+"row": "sz3-lorenzo",
+"col": "png",
+"name": "sz3-lorenzo"
+},
+{
+"row": "sz3-lorenzo",
+"col": "jpegls",
+"name": "sz3-lorenzo"
+},
+{
+"row": "sz3-lorenzo",
+"col": "j2k-rev",
+"name": "sz3-lorenzo"
+},
+{
+"row": "sz3-lorenzo",
+"col": "htj2k-rev",
+"name": "sz3-lorenzo"
+},
+{
+"row": "sz3-lorenzo",
+"col": "jxl-lossless",
+"name": "sz3-lorenzo"
+},
+{
+"row": "sz3-lorenzo",
+"col": "grib-simple",
+"name": "sz3-lorenzo"
+},
+{
+"row": "sz3-lorenzo",
+"col": "huffzstd",
+"name": "sz3-lorenzo"
+},
+{
+"row": "lerc-block",
+"col": "none",
+"name": "lerc-block"
+},
+{
+"row": "lerc-block",
+"col": "brotli",
+"name": "lerc-block"
+},
+{
+"row": "lerc-block",
+"col": "bitshuffle+lz4",
+"name": "lerc-block"
+},
+{
+"row": "lerc-block",
+"col": "png",
+"name": "lerc-block"
+},
+{
+"row": "lerc-block",
+"col": "j2k-rev",
+"name": "lerc-block"
+},
+{
+"row": "lerc-block",
+"col": "htj2k-rev",
+"name": "lerc-block"
+},
+{
+"row": "lerc-block",
+"col": "grib-simple",
+"name": "lerc-block"
+},
+{
+"row": "cdf97",
+"col": "none",
+"name": "cdf97"
+},
+{
+"row": "cdf97",
+"col": "deflate",
+"name": "cdf97"
+},
+{
+"row": "cdf97",
+"col": "zstd",
+"name": "cdf97"
+},
+{
+"row": "cdf97",
+"col": "lz4",
+"name": "cdf97"
+},
+{
+"row": "cdf97",
+"col": "brotli",
+"name": "cdf97"
+},
+{
+"row": "cdf97",
+"col": "shuffle+zstd",
+"name": "cdf97"
+},
+{
+"row": "cdf97",
+"col": "bitshuffle+zstd",
+"name": "cdf97"
+},
+{
+"row": "cdf97",
+"col": "bitshuffle+lz4",
+"name": "cdf97"
+},
+{
+"row": "cdf97",
+"col": "aec",
+"name": "cdf97"
+},
+{
+"row": "cdf97",
+"col": "pcodec",
+"name": "cdf97"
+},
+{
+"row": "cdf97",
+"col": "lerc0",
+"name": "cdf97"
+},
+{
+"row": "cdf97",
+"col": "png",
+"name": "cdf97"
+},
+{
+"row": "cdf97",
+"col": "jpegls",
+"name": "cdf97"
+},
+{
+"row": "cdf97",
+"col": "j2k-rev",
+"name": "cdf97"
+},
+{
+"row": "cdf97",
+"col": "htj2k-rev",
+"name": "cdf97"
+},
+{
+"row": "cdf97",
+"col": "jxl-lossless",
+"name": "cdf97"
+},
+{
+"row": "cdf97",
+"col": "grib-simple",
+"name": "cdf97"
+},
+{
+"row": "cdf97",
+"col": "huffzstd",
+"name": "cdf97"
+},
+{
+"row": "cdf97",
+"col": "zfp-rev",
+"name": "cdf97"
+},
+{
+"row": "sz3-pred",
+"col": "grib-complex",
+"name": "sz3-pred"
+},
+{
+"row": "sz3-lorenzo",
+"col": "grib-complex",
+"name": "sz3-lorenzo"
+},
+{
+"row": "lerc-block",
+"col": "grib-complex",
+"name": "lerc-block"
+},
+{
+"row": "cdf97",
+"col": "grib-complex",
+"name": "cdf97"
+},
+{
+"row": "dct8",
+"col": "none",
+"name": "dct8"
+},
+{
+"row": "dct8",
+"col": "deflate",
+"name": "dct8"
+},
+{
+"row": "dct8",
+"col": "zstd",
+"name": "dct8"
+},
+{
+"row": "dct8",
+"col": "lz4",
+"name": "dct8"
+},
+{
+"row": "dct8",
+"col": "brotli",
+"name": "dct8"
+},
+{
+"row": "dct8",
+"col": "shuffle+zstd",
+"name": "dct8"
+},
+{
+"row": "dct8",
+"col": "bitshuffle+zstd",
+"name": "dct8"
+},
+{
+"row": "dct8",
+"col": "bitshuffle+lz4",
+"name": "dct8"
+},
+{
+"row": "dct8",
+"col": "aec",
+"name": "dct8"
+},
+{
+"row": "dct8",
+"col": "pcodec",
+"name": "dct8"
+},
+{
+"row": "dct8",
+"col": "lerc0",
+"name": "dct8"
+},
+{
+"row": "dct8",
+"col": "png",
+"name": "dct8"
+},
+{
+"row": "dct8",
+"col": "jpegls",
+"name": "dct8"
+},
+{
+"row": "dct8",
+"col": "j2k-rev",
+"name": "dct8"
+},
+{
+"row": "dct8",
+"col": "htj2k-rev",
+"name": "dct8"
+},
+{
+"row": "dct8",
+"col": "jxl-lossless",
+"name": "dct8"
+},
+{
+"row": "dct8",
+"col": "grib-simple",
+"name": "dct8"
+},
+{
+"row": "dct8",
+"col": "grib-complex",
+"name": "dct8"
+},
+{
+"row": "dct8",
+"col": "huffzstd",
+"name": "dct8"
+},
+{
+"row": "dct8",
+"col": "zfp-rev",
+"name": "dct8"
+}
+]
+}
