@@ -34,6 +34,8 @@ label.row { display: flex; gap: 6px; align-items: center; margin: 4px 0; }
 .err { color: #b3261e; font-size: 12px; }
 footer.colophon { position: relative; z-index: 7; }
 .viewer-page footer.colophon { position: absolute; left: 280px; right: 0; bottom: 0; margin: 0 !important; padding: 4px 10px !important; font-size: 11px !important; background: rgba(255,255,255,.9); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-height: 26px; }
+/* MapLibre's attribution and controls (MapLibre and deck.gl pages) sit above the colophon, which otherwise hides them */
+.viewer-page .maplibregl-ctrl-bottom-left, .viewer-page .maplibregl-ctrl-bottom-right { bottom: 26px; }
 /* report pages */
 .doc { max-width: 980px; margin: 0 auto; padding: 24px 20px 60px; }
 .doc h1 { font-size: 26px; margin: 0 0 6px; }
