@@ -203,3 +203,21 @@ svg .axis path, svg .axis line { stroke: var(--border); }
 .card .worst { border-left: 3px solid var(--s2); padding: .3rem .6rem; background: var(--panel); margin-top: .5rem; border-radius: 0 4px 4px 0; }
 .kind { font-size: .72rem; padding: 0 .45rem; border-radius: 99px; border: 1px solid var(--border); color: var(--muted); }
 .note { font-size: .82rem; color: var(--muted); }
+
+/* ANS slot table */
+.ans-slots { display: flex; flex-wrap: wrap; gap: 2px; margin: .25rem 0; }
+.ans-slots .slot { min-width: 1.9rem; height: 2.3rem; border-radius: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  color: #fff; font-family: ui-monospace, monospace; line-height: 1.05; }
+.ans-slots .slot .sym { font-size: .95rem; font-weight: 600; }
+.ans-slots .slot .num { font-size: .65rem; opacity: .85; }
+.ans-slots .slot.cur { outline: 3px solid var(--fg); outline-offset: 1px; }
+.ans-slots .slot.src { outline: 2px dashed var(--fg); outline-offset: 1px; }
+.ans-table tr.hl td { background: var(--panel); }
+
+/* glossary */
+.glossary { display: grid; grid-template-columns: max-content 1fr; gap: .3rem 1rem; }
+.glossary dt { font-weight: 600; }
+.glossary dd { margin: 0; }
+@media (max-width: 640px) { .glossary { grid-template-columns: 1fr; } .glossary dd { margin-bottom: .4rem; } }
+.ans-table td, .ans-table th { white-space: nowrap; }
+.ans-table th { white-space: normal; }

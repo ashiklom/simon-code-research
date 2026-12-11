@@ -6,7 +6,7 @@ bit-rounding family (BitRound, BitGroom, Granular BitRound, DigitRound, xbitinfo
 everything else in numcodecs, Zarr and `ncks`.
 
 **What was done.**
-- **Explainer.** An interactive explainer page covering each algorithm family, with pipeline diagrams and 14 in-browser widgets.
+- **Explainer.** An interactive explainer page covering each algorithm family, with pipeline diagrams and 14 in-browser widgets. After a reader review, the text was rewritten so that each technical term is explained in plain language where it first appears, with a glossary at the end. The ANS section and widget were rebuilt around the slot table.
 - **Benchmark.** 61 algorithms (35 lossless, 9 lossy stages, 17 integrated codecs) and their combinations on 30 arrays of 16–64 MB:
   - 11 realistic simulated arrays;
   - 11 real ones (ERA5, CMIP6, MUR SST, Copernicus DEM, GOES-19 ABI, Sentinel-2, GHCN-Daily);
