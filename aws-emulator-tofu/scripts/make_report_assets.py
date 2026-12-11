@@ -28,6 +28,13 @@ def esc(s):
     return str(s).replace("|", "\\|").replace("\n", " ")
 
 
+def txt(s):
+    """Free text from findings/results: keep `<placeholders>` literal; Pandoc would read them as HTML tags
+    and drop them. Code spans are left alone."""
+    parts = str(s).split("`")
+    return "`".join(p.replace("<", "\\<") if i % 2 == 0 else p for i, p in enumerate(parts))
+
+
 def badge(status):
     label = {"works": "works", "partial": "partial", "gap": "gap"}.get(status, status)
     return f'[{label}]{{.status-{status}}}'
@@ -134,7 +141,7 @@ def workarounds(findings):
     s = ["| Emulator-only setting | Why | Finding |", "|---|---|---|"]
     for f in findings:
         if f.get("infra_switch"):
-            s.append(f"| {esc(f['infra_switch'])} | {esc(f['title'])} | [{f['id']}](differences.qmd#{f['id']}) |")
+            s.append(f"| {txt(esc(f['infra_switch']))} | {txt(esc(f['title']))} | [{f['id']}](differences.qmd#{f['id']}) |")
     write("workarounds.md", "\n".join(s))
 
 
@@ -156,7 +163,7 @@ def differences(findings):
     for c in cats:
         for f in sorted(by[c], key=lambda f: sev[f["severity"]]):
             scope = "emulator only" if f["emulator_only"] else "**also on AWS**"
-            out.append(f"| {c} | [{esc(f['title'])}](#{f['id']}) | {scope} | {f['severity']} | {badge(f['status'])} |")
+            out.append(f"| {c} | [{txt(esc(f['title']))}](#{f['id']}) | {scope} | {f['severity']} | {badge(f['status'])} |")
     out.append("")
     for c in cats:
         anchor = re.sub(r"[^a-z0-9]+", "-", c.lower()).strip("-")
@@ -166,14 +173,14 @@ def differences(findings):
             ev = ", ".join(evidence_link(e) for e in f.get("evidence", []))
             issues = ", ".join(f"[`{i[:40]}…`]({GH}/blob/{COMMIT}/issues/things-that-do-not-work/{i})"
                                for i in f.get("issues", []))
-            out.append(f"#### {f['title']} {{#{f['id']}}}\n")
+            out.append(f"#### {txt(f['title'])} {{#{f['id']}}}\n")
             out.append(f"{badge(f['status'])} · {f['severity']} · {scope} · id `{f['id']}` · "
                        f"verified on {f['last_verified_version']}\n")
-            out.append(f"- **AWS:** {f['aws']}")
-            out.append(f"- **aws-emulator:** {f['emulator']}")
-            out.append(f"- **Workaround:** {f['workaround']}")
+            out.append(f"- **AWS:** {txt(f['aws'])}")
+            out.append(f"- **aws-emulator:** {txt(f['emulator'])}")
+            out.append(f"- **Workaround:** {txt(f['workaround'])}")
             if f.get("aws_verified"):
-                out.append(f"- **Checked on real AWS:** {f['aws_verified']}")
+                out.append(f"- **Checked on real AWS:** {txt(f['aws_verified'])}")
             out.append(f"- **Evidence:** {ev}" + (f"; upstream issue(s): {issues}" if issues else ""))
             out.append("")
     write("differences.md", "\n".join(out))
@@ -203,10 +210,10 @@ def probes(pr, findings):
         links = ", ".join(f"[{i}](differences.qmd#{i})" for i in ids)
         s.append(f"### {r['title']} {{#{r['name']}}}\n")
         s.append(f"{badge(ch['status'])} · `probes/{r['name']}/` · ran {r.get('ran_at', '?')}\n")
-        s.append(f"- **Real AWS:** {r['aws_expected']}")
+        s.append(f"- **Real AWS:** {txt(r['aws_expected'])}")
         if not r.get("apply", {}).get("ok"):
-            s.append(f"- **tofu apply:** {esc(r['apply'].get('error'))}")
-        s.append(f"- **Observed:** {esc(ch['detail'])}")
+            s.append(f"- **tofu apply:** {txt(esc(r['apply'].get('error')))}")
+        s.append(f"- **Observed:** {txt(esc(ch['detail']))}")
         if r.get("drift") and not r["drift"]["no_changes"]:
             attrs = r["drift"].get("attributes") or []
             s.append(f"- **Drift after apply:** {', '.join(r['drift']['resources'])}"
@@ -253,9 +260,9 @@ def changes(cur_probes, cur_e2e, cur_deploy, v):
         da = (a or {}).get("check", {}).get("detail", "")
         db = (b or {}).get("check", {}).get("detail", "")
         if sa != sb or (a and b and bool(a.get("apply", {}).get("ok")) != bool(b.get("apply", {}).get("ok"))):
-            rows.append(f"| [{name}](probes.qmd#{name}) | {badge(sa) if a else '–'} | {badge(sb) if b else '–'} | {esc(db[:220])} |")
+            rows.append(f"| [{name}](probes.qmd#{name}) | {badge(sa) if a else '–'} | {badge(sb) if b else '–'} | {txt(esc(db[:220]))} |")
         elif a and b and _norm(da) != _norm(db) and sa != "works":
-            rows.append(f"| [{name}](probes.qmd#{name}) | {badge(sa)} | {badge(sb)} (details changed) | {esc(db[:220])} |")
+            rows.append(f"| [{name}](probes.qmd#{name}) | {badge(sa)} | {badge(sb)} (details changed) | {txt(esc(db[:220]))} |")
     if rows:
         out += [f"| Probe | {pv['version']} | {v['version']} | Now |", "|---|---|---|---|", *rows]
     else:
