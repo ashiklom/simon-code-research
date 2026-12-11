@@ -1686,3 +1686,106 @@ The thumbnails are fine. The page lazy-loads images, and a full-page screenshot 
 - **Bash**: List transcript helper arguments: `cd /home/user/simon-code-research && grep -nE "add_argument" _helpers/transcript.py`
 - **Bash**: Show session argument definition: `cd /home/user/simon-code-research && sed -n 280,300p _helpers/transcript.py`
 - **Bash**: Generate transcript from this session log and scan it: `cd /home/user/simon-code-research && uv run _helpers/transcript.py -o compression-exploration/TRANSCRIPT.md -s ~/.claude/projects/-home-user-pcodec/85dccc0…`
+
+Committed the code fixes and large-dataset results. TRANSCRIPT.md is generated and has no emails or credentials. Skimming it quickly, then publishing #4.
+
+- **Bash**: Skim transcript head and scan for sensitive strings: `cd /home/user/simon-code-research/compression-exploration && head -40 TRANSCRIPT.md; grep -c "^## " TRANSCRIPT.md; grep -noiE "password|secret|token=|session_0…`
+
+The transcript header includes a model identifier, which shouldn't go into pushed artifacts. Removing it:
+
+- **Bash**: Strip model line, commit transcript: `cd /home/user/simon-code-research/compression-exploration && sed -i '/^Model(s): /d' TRANSCRIPT.md && grep -noiE "claude-(opus|sonnet|haiku|fable)[-0-9a-z]*|op…`
+- **Bash**: Rebase, push branch, fast-forward and push main: `cd /home/user/simon-code-research && git fetch -q origin main && git rebase origin/main 2>&1 | tail -1 && git push -q origin exp/compression-exploration 2>&1 |…`
+
+Pushed. Checking the Pages deploy:
+
+- **Bash**: Wait for the Pages deploy run to finish: `for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do r=$(gh api "repos/ashiklom/simon-code-research/actions/runs?branch=main&per_page=3" --jq '.work…`
+- **Bash**: Delete experiment branch locally and remotely; stop preview server: `cd /home/user/simon-code-research && git checkout -q main && git branch -d exp/compression-exploration && git push -q origin --delete exp/compression-explorati…`
+- **Bash**: Retry deleting the remote experiment branch: `cd /home/user/simon-code-research && for d in 2 4 8; do git push origin --delete exp/compression-exploration 2>&1 | tail -2 && break; sleep $d; done; git ls-re…`
+- **Bash**: Delete remote branch via GitHub API: `gh api -X DELETE repos/ashiklom/simon-code-research/git/refs/heads/exp/compression-exploration 2>&1 | tail -2; cd /home/user/simon-code-research && git ls-remo…`
+- **ToolSearch**: `select:TaskStop,TaskUpdate`
+- **TaskStop**: `{"task_id": "byrcfdxhf"}`
+- **TaskUpdate**: `{"taskId": "4", "status": "completed"}`
+
+The experiment is finished and published. The last step adds three large datasets (256–460 MB), and the GitHub Pages deploy of `main` at `8c01bcd` succeeded. All 358 tests pass (91 skipped).
+
+**Large-dataset results** (compression ratio; the 1e-2 to 1e-4 columns are the maximum error allowed, as a fraction of the data's range):
+
+| Dataset | Best lossless | 1e-2 | 1e-3 | 1e-4 |
+|---|---|---|---|---|
+| ERA5 temperature | pcodec 3.08× | SPERR 315× (SZ3 169×) | SZ3-style predictor + Huffman/zstd 35.8× (SZ3 34.3×) | near-lossless JPEG-LS 12.3× (SZ3 11.1×) |
+| MUR sea-surface temperature | pcodec 7.78× | SZ3 368× | SZ3 105× | SZ3 28.8× |
+| Sentinel-2 tile | JPEG XL lossless 2.32× (pcodec 1.86×) | scale-offset → JPEG XL 15.1× (SZ3 13.7×) | near-lossless JPEG-LS 4.6× (SZ3 3.7×) | near-lossless JPEG-LS 2.3× (SZ3 2.0×) |
+
+**Fixes made after results were already published:**
+- **Wrong ratios for two-stage combinations.** They were divided by the size after the first (lossy) step instead of the original array, so they came out too low. I fixed this and re-published checkpoint 2. With the fix, scale-offset → JPEG XL ties SZ3 at 1e-3.
+- **Wrong values in SZ3 results on unsigned integers.** Reconstructed values just below 0 wrapped around to 65535. SZ3 now clips to the type's range, as does my reimplementation. I re-ran those results on the 12 small integer datasets and on the Sentinel-2 tile. One effect: small Sentinel-2 at 1e-2 is now 19.71×.
+
+**Also committed:** `TRANSCRIPT.md`, which I checked for emails, credentials and personal details. I removed the model identifier the transcript script puts in its header.
+
+**Two things still need you:**
+1. **Delete the experiment branch on GitHub.** The local branch is gone, but `exp/compression-exploration` is still on GitHub. It has the same commit as `main`. Deleting it failed twice: `git push --delete` was cut off and the GitHub API refused the write from this session. You can delete it on GitHub's branches page.
+2. **pcodec push.** Your local `ccr-82143d58-5xxn24` branch still has the 6 upstream commits that aren't on GitHub, because the push was blocked earlier.
+
+Push the 6 upstream commits on pcodec branch `ccr-82143d58-5xxn24` to GitHub?
+
+I'm leaving the 6 commits on pcodec branch `ccr-82143d58-5xxn24` unpushed. Earlier the permission check blocked this push, so I'm waiting for your answer before trying again.
+
+Push the 6 upstream commits on pcodec branch `ccr-82143d58-5xxn24` to GitHub?
+
+## User
+
+Push the upstream commits to GitHub, straight to main.
+
+Then, revise the descriptions of the compression algorithms to be clearer and use less jargon if you can (keep formal/technical terms for precision, but define/explain them in plain language on first use). They are currently a bit terse and hard to understand. I already know how Huffman works and the visual was very clear, and the visual for LZ77 is also very helpful, so those need less attention, but I did not follow the ANS definition at all, which is an important one since it's in many other algorithms. (I  only read through DEFLATE so far but I suspect I'll have similar feedback on later algorithms).
+
+## Claude
+
+- **Bash**: Check pcodec main can fast-forward to local branch: `git fetch -q origin main && git log --oneline -1 origin/main && git merge-base --is-ancestor origin/main HEAD && echo FF-OK; git log --oneline origin/main..HEA…`
+- **Bash**: Push the upstream commits to pcodec main: `for d in 2 4 8 16; do git push origin HEAD:main 2>&1 | tail -2 && break; sleep $d; done; git fetch -q origin main; git log --oneline -1 origin/main`
+
+pcodec `main` is now at upstream `7387c94` (fast-forward, 6 commits). Next, the explainer text.
+
+- **Bash**: Survey explainer site sources: `cd /home/user/simon-code-research && git pull -q --ff-only origin main; git log --oneline -1; cd compression-exploration/site && ls src src/pages src/widgets; …`
+- **Bash**: Read explainer page HTML: `cd /home/user/simon-code-research/compression-exploration/site && cat index.html`
+- **Read**: `compression-exploration/site/index.html`
+- **Read**: `compression-exploration/site/src/widgets/ans.js`
+- **Read**: `compression-exploration/site/index.html`
+- **Bash**: Check repo conventions for follow-up prompts: `cd /home/user/simon-code-research && grep -niE "follow|PROMPT|revis|later" CLAUDE.md | head -30; tail -30 compression-exploration/PROMPT.md`
+
+Recording the new message in PROMPT.md first (repo convention), then rewriting the explainer.
+
+- **Bash**: Record follow-up prompt and check CSS classes: `cd /home/user/simon-code-research && git checkout -q -B exp/compression-exploration main && cat >> compression-exploration/PROMPT.md <<'EOF' ## Follow-up 2 (Se…`
+- **Bash**: Inspect UI helpers, LZ77 widget and styles: `cd /home/user/simon-code-research/compression-exploration/site/src && grep -nE "^export" lib/ui.js lib/gen.js; cat widgets/lz77.js | sed -n 1,66p; grep -nE "^\…`
+- **Write**: `compression-exploration/site/src/widgets/ans.js`
+- **Bash**: Check stats helper and highlight styles: `cd /home/user/simon-code-research/compression-exploration/site/src && sed -n 60,90p lib/ui.js; grep -nE "\.cur|\.src|strip" style.css`
+- **Bash**: Fix widget element order and add slot styles: `cd /home/user/simon-code-research/compression-exploration/site/src && python3 - <<'EOF' p='widgets/ans.js'; s=open(p).read() s=s.replace(""" const strip = h('d…`
+- **Bash**: Round-trip test the ANS widget encoder/decoder: `cd /tmp/claude-0/s/425429158890/scratchpad && cat > anstest.mjs <<'EOF' import { ansEncode, ansDecode } from '/home/user/simon-code-research/compression-explor…`
+
+The encoder and decoder round-trip on 3,000 random messages. Now rewriting the article text. Every term gets a plain-language definition on first use, and the ANS section gets a full rewrite.
+
+- **Bash**: List widget titles for consistency with prose: `cd /home/user/simon-code-research/compression-exploration/site && grep -n "huffman\|Huffman" src/widgets/huffman.js | head -5; grep -n "frame(root" src/widgets…`
+- **Write**: `/tmp/claude-0/s/425429158890/scratchpad/body.html`
+
+Fixing two details before splicing it in: the default message gives 'a' 12 of 16 slots, not 11, and the JPEG-LS predictor wording.
+
+- **Bash**: Splice rewritten text into the page and add glossary styles: `cd /home/user/simon-code-research/compression-exploration/site && S=/tmp/claude-0/s/425429158890/scratchpad && python3 - "$S/body.html" <<'EOF' import sys b=op…`
+
+All 14 widgets are still in place. Building and checking the page in a browser:
+
+- **Bash**: Build site, serve it, screenshot the ANS widget: `cd /home/user/simon-code-research && uv run _helpers/build_site.py --only compression-exploration --skip-assets 2>&1 | grep -v UV_NATIVE | tail -3; S=/tmp/clau…`
+- **Read**: `/tmp/claude-0/s/425429158890/scratchpad/shots2/ans.png`
+- **Bash**: Fix table layout, add overhead note, recheck hover: `cd /home/user/simon-code-research/compression-exploration/site && python3 - <<'EOF' p='src/widgets/ans.js'; s=open(p).read() s=s.replace(""" const check = h('p…`
+- **Read**: `/tmp/claude-0/s/425429158890/scratchpad/shots2/ans2.png`
+
+Hovering works: step 5 moves from slot 10 (dashed) to slot 15 (solid). Checking the glossary layout and the rest of the page:
+
+- **Read**: `/tmp/claude-0/s/425429158890/scratchpad/shots2/gloss.png`
+
+Looks good. Adding a line to the README's "What was done", then committing and publishing.
+
+- **Bash**: Find README section to update: `cd /home/user/simon-code-research/compression-exploration && grep -n "^## \|^- \*\*Explainer\|explainer" README.md | head -20`
+- **Bash**: Commit explainer rewrite: `cd /home/user/simon-code-research && sed -i '9s|.*|- **Explainer.** An interactive explainer page covering each algorithm family, with pipeline diagrams and 14…`
+
+Regenerating the transcript so it covers this follow-up, then publishing:
+
+- **Bash**: Update transcript, rebase, push branch and main: `cd /home/user/simon-code-research && uv run _helpers/transcript.py -o compression-exploration/TRANSCRIPT.md -s ~/.claude/projects/-home-user-pcodec/85dccc0…`
