@@ -17,6 +17,8 @@ const PRODUCTS = [
   'chelsa', 'chirps3', 'imerg_final_daily', 'imerg_late', 'geosfp', 'nldas2_noah', 'nldas2_vic', 'nldas2_mosaic',
   'imerg_final_hh',
 ]
+const PHONE = window.matchMedia('(max-width: 800px)')  // matches the stacked layout in style.css
+const TOUCH = window.matchMedia('(pointer: coarse)').matches
 const css = (v) => getComputedStyle(document.querySelector('.viz-root')).getPropertyValue(v).trim()
 function productStyle(p) {
   let i = PRODUCTS.indexOf(p)
@@ -83,7 +85,8 @@ function toColumns(rows, timeKey) {
 let map, markers = []
 const tierOn = new Set([1, 2, 3])
 function initMap() {
-  map = L.map('map', { preferCanvas: true }).setView([39, -98], 4)
+  // On touch screens a larger hit tolerance makes the 5-6 px markers tappable.
+  map = L.map('map', { preferCanvas: true, renderer: L.canvas({ tolerance: TOUCH ? 10 : 0 }) }).setView([39, -98], 4)
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 12, attribution: '&copy; OpenStreetMap contributors',
   }).addTo(map)
@@ -127,6 +130,7 @@ async function selectSite(s) {
   state.hourlyRows = rows.filter((r) => Number(r.scale) === 1)
   state.metrics = metrics
   renderPanel()
+  if (PHONE.matches) panel.scrollIntoView({ behavior: 'smooth', block: 'start' })  // the panel sits below the map
 }
 
 function sourcesFor(v, cols) {
@@ -222,7 +226,7 @@ function tooltipPlugin(units) {
         }).join('')
         tt.innerHTML = `<div class="secondary">${d.toISOString().slice(0, u._hourly ? 16 : 10).replace('T', ' ')} UTC</div>${rows}`
         tt.style.display = rows ? 'block' : 'none'
-        const left = Math.min(u.cursor.left + 12, u.over.clientWidth - tt.offsetWidth - 4)
+        const left = Math.max(0, Math.min(u.cursor.left + 12, u.over.clientWidth - tt.offsetWidth - 4))
         tt.style.left = left + 'px'; tt.style.top = Math.max(0, u.cursor.top - tt.offsetHeight - 8) + 'px'
       },
     },
@@ -235,7 +239,7 @@ function makePlot(el, t, series, srcs, units, hourly, initialDays = null) {
   srcs = order.map((i) => srcs[i]); series = order.map((i) => series[i])
   const width = Math.max(320, el.clientWidth || 600)
   const opts = {
-    width, height: 300,
+    width, height: PHONE.matches ? 240 : 300,
     scales: { x: { time: true } },
     axes: [
       { stroke: css('--text-secondary'), grid: { stroke: css('--grid'), width: 1 }, ticks: { stroke: css('--grid') } },
@@ -303,8 +307,8 @@ function drawMetrics(v, srcs) {
     const sorted = [...means].sort((a, b) => a - b)
     const med = sorted[Math.floor(sorted.length / 2)]
     el.innerHTML = `<p class="note">No observations: mean over the ${common.length} days all ${prods.length} products share, and difference from their median.</p>
-      <table><tr><th>Product</th><th>Mean (${v.units})</th><th>− median</th></tr>
-      ${prods.map((p, k) => `<tr><td>${PRODMETA[p.src]?.title || p.src}</td><td>${fmt(means[k])}</td><td>${fmt(means[k] - med)}</td></tr>`).join('')}</table>`
+      <div class="tscroll"><table><tr><th>Product</th><th>Mean (${v.units})</th><th>− median</th></tr>
+      ${prods.map((p, k) => `<tr><td>${PRODMETA[p.src]?.title || p.src}</td><td>${fmt(means[k])}</td><td>${fmt(means[k] - med)}</td></tr>`).join('')}</table></div>`
     return
   }
   const scales = ['hourly', 'daily', 'monthly']
@@ -314,8 +318,8 @@ function drawMetrics(v, srcs) {
   const remote = state.site.network === 'REMOTE'
   const ref = remote ? 'the median of the other products (no station here)' : 'station'
   el.innerHTML = `<p class="note">Full overlap period, bilinear. Bias = product − ${ref}. ${kind === 'precip' ? `ratio = product total / ${remote ? 'median-of-others' : 'station'} total; CSI at 1 mm/day.` : ''}</p>
-    <table><tr><th>Product</th><th>Product var</th><th>Station var</th><th>Scale</th>${heads.map((h) => `<th>${h}</th>`).join('')}</tr>
-    ${rows.map((r) => `<tr><td>${PRODMETA[r.product]?.title || r.product}</td><td>${r.var}</td><td>${r.obs_var}</td><td>${r.scale}</td>${heads.map((h) => `<td>${h === 'n' ? r.n : fmt(r[h])}</td>`).join('')}</tr>`).join('')}</table>`
+    <div class="tscroll"><table><tr><th>Product</th><th>Product var</th><th>Station var</th><th>Scale</th>${heads.map((h) => `<th>${h}</th>`).join('')}</tr>
+    ${rows.map((r) => `<tr><td>${PRODMETA[r.product]?.title || r.product}</td><td>${r.var}</td><td>${r.obs_var}</td><td>${r.scale}</td>${heads.map((h) => `<td>${h === 'n' ? r.n : fmt(r[h])}</td>`).join('')}</tr>`).join('')}</table></div>`
 }
 
 // ---- summary view -----------------------------------------------------------------------
@@ -364,9 +368,9 @@ function renderSummary() {
 function renderAbout() {
   const el = document.getElementById('view-about')
   el.innerHTML = `<div class="about"><h2>Products and access paths</h2>
-    <table><tr><th>Product</th><th>Step</th><th>Source</th></tr>
+    <div class="tscroll"><table><tr><th>Product</th><th>Step</th><th>Source</th></tr>
     ${PRODUCTS.filter((p) => PRODMETA[p]).map((p) => `<tr><td>${PRODMETA[p].title}</td><td>${PRODMETA[p].freq}</td><td style="text-align:left;white-space:normal">${PRODMETA[p].source}<br><span class="muted">${PRODMETA[p].notes}</span></td></tr>`).join('')}
-    </table><p class="note">See the experiment README for methods, caveats and how to reproduce.</p></div>`
+    </table></div><p class="note">See the experiment README for methods, caveats and how to reproduce.</p></div>`
 }
 
 // ---- storage estimates ------------------------------------------------------------------
@@ -413,7 +417,7 @@ function renderStorage() {
       GEOS-FP per 12 months). Column 4 is the site store scaled to the complete record. The last column is what this experiment actually stored
       (2008 onward), measured on disk. Generated ${esc(STORAGE.generated)}.</p>
     <div class="legend">${STORE_CATS.map((c, j) => `<span class="chip"><span class="swatch" style="border-top-width:4px;border-color:var(--s${j + 1})"></span>${esc(c.label)}</span>`).join('')}</div>
-    <div id="st-chart" style="position:relative">${storageChart()}</div>
+    <div id="st-chart" style="position:relative"><div class="st-scroll">${storageChart()}</div></div>
     <div style="overflow-x:auto"><table class="storage">
       <tr><th>Product</th><th>Resolution</th><th>Record</th><th>1. Complete,<br>all vars (original)</th><th>2. Complete,<br>used vars (original)</th>
         <th>3. Complete, used vars,<br>optimized Icechunk</th><th>4. As 3,<br>sites only</th><th>Measured<br>site store</th></tr>
@@ -432,7 +436,7 @@ function renderStorage() {
         chunks of 16×16 pixels × the full record so a point time series is one chunk read. Empty (no-data) chunks are not stored.
         Bytes/value were measured by re-encoding random full-grid blocks (land and ocean) from the ARCO copies, plus one full year of gridMET:</li>
     </ul>
-    <table style="margin-left:2rem"><tr><th>Product</th><th>Blocks</th><th>Year</th><th>Full grid, B/value</th><th>Site store, same vars, B/value</th></tr>${fg}</table>
+    <div class="tscroll"><table style="margin-left:2rem"><tr><th>Product</th><th>Blocks</th><th>Year</th><th>Full grid, B/value</th><th>Site store, same vars, B/value</th></tr>${fg}</table></div>
     <ul class="note" style="max-width:95ch">
       <li>For products without an ARCO copy, column 3 uses the site-store bytes/value × the full-grid/site ratio measured for products with the same time step.</li>
       <li><b>Sites only (4):</b> measured bytes of the site store (2×2 stencil of pixels around each of ~305 sites) scaled from the extracted period to the complete record.</li>
