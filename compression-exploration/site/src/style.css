@@ -203,6 +203,7 @@ svg .axis path, svg .axis line { stroke: var(--border); }
 .card .worst { border-left: 3px solid var(--s2); padding: .3rem .6rem; background: var(--panel); margin-top: .5rem; border-radius: 0 4px 4px 0; }
 .kind { font-size: .72rem; padding: 0 .45rem; border-radius: 99px; border: 1px solid var(--border); color: var(--muted); }
 .note { font-size: .82rem; color: var(--muted); }
+.card .note { overflow-wrap: anywhere; } /* long source URLs spilled out of the card */
 
 /* ANS slot table */
 .ans-slots { display: flex; flex-wrap: wrap; gap: 2px; margin: .25rem 0; }
