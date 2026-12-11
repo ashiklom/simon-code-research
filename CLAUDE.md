@@ -88,7 +88,8 @@ reasonably be pinned (e.g. CUDA drivers, credentials), list it in the README und
 ## Data and large files
 
 - Don't commit data that can be downloaded. Commit a download script or task that fetches it to
-  a git-ignored path.
+  a git-ignored path. Anchor that ignore rule (`/data/`, not `data/`) so it doesn't also hide
+  generated site data (see "Publishing").
 - Release assets are only for things the site needs: figures, small processed outputs. Upload
   raw results only when an interactive visualization reads them.
 - Rule of thumb: files over ~4 MB don't go in git. Put them in the release if the site needs
@@ -105,6 +106,29 @@ already committed or uploaded to releases.
 - Preview one experiment locally: `uv run _helpers/build_site.py --only <folder>`, then open
   `_site/<folder>/index.html`. Add `--skip-assets` if the release doesn't exist yet.
 - A failing experiment build fails the whole deploy, so the build must pass locally first.
+- **A local preview can pass while the published site is broken.** The preview reads whatever is
+  on disk, but CI only sees what is committed. Generated files that never made it into git still
+  work locally, and they are missing on Pages. For example, in `compression-exploration` an
+  unanchored `data/` rule in the experiment's `.gitignore` (meant for downloaded data) also
+  matched `site/public/data/`. The matrix and results pages were published with no data, and every
+  local build looked fine. To avoid this:
+  - Anchor ignore rules to the folder you mean: `/data/` in `<folder>/.gitignore`, not `data/`,
+    which matches a directory with that name at any depth.
+  - Before publishing, check what git is hiding: `git status --short --ignored <folder>`. Every
+    file the site reads must be tracked (or listed as a release asset).
+  - **As the final test before publishing, build from a clean clone of the commit**, so the build
+    sees exactly what CI will:
+
+    ```sh
+    D=<scratch dir>/clean && rm -rf "$D" && git clone -q --no-hardlinks . "$D" && cd "$D"
+    git remote set-url origin https://github.com/ashiklom/simon-code-research.git  # build_site.py reads the repo from origin
+    uv run _helpers/build_site.py --only <folder>   # add --skip-assets only if the release doesn't exist yet
+    ```
+
+    Then serve `"$D"/_site/<folder>/` (e.g. `python3 -m http.server`) and open every page in a
+    browser (Playwright). Check that each page's data loads, with no console errors and no 404s.
+    `git clone .` takes the current branch's committed `HEAD`, so commit first. Uncommitted
+    changes are left out, which is the point.
 
 ### publish.toml (per-experiment manifest)
 
