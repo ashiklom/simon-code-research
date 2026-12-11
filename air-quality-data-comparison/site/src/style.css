@@ -36,7 +36,7 @@ nav button, .chip, select, .btn {
 }
 nav button.active, .chip.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 main { flex: 1; display: flex; min-height: 0; }
-.view { display: none; flex: 1; min-height: 0; }
+.view { display: none; flex: 1; min-height: 0; min-width: 0; }
 .view.active { display: flex; }
 #view-map { gap: 0; }
 #map-wrap { position: relative; flex: 1 1 45%; min-width: 320px; }
@@ -74,3 +74,29 @@ table.storage tr.st-row:hover td { background: var(--surface-0); }
 table.storage .st-toggle { color: var(--text-muted); display: inline-block; width: 1em; }
 table.storage .basis { white-space: normal; max-width: 110ch; color: var(--text-secondary); padding: .2rem 0 .5rem 1.4rem; text-align: left; }
 table.storage tr.total td { font-weight: 600; border-top: 1px solid var(--border); }
+
+/* ---- phones and small tablets: stack the map over the site panel and let the page scroll ---- */
+@media (max-width: 800px) {
+  body { font-size: 15px; }
+  .viz-root { min-height: 100svh; }
+  header { flex-wrap: wrap; gap: .5rem; padding: .6rem .75rem; }
+  header h1 { flex-basis: 100%; }
+  nav { display: flex; flex-wrap: wrap; gap: .4rem; }
+  nav button { min-height: 40px; padding: .4rem .9rem; }
+  select { font-size: 16px; min-height: 40px; max-width: 100%; }  /* 16 px stops iOS zooming on focus */
+  .btn { min-height: 36px; }
+  #view-map.active { flex-direction: column; }
+  #map-wrap { flex: none; min-width: 0; display: flex; flex-direction: column; }
+  #map { position: relative; inset: auto; height: 50svh; min-height: 260px; }
+  /* tier chips: a scrollable row above the map instead of covering it */
+  .filters { position: static; order: -1; flex-wrap: nowrap; overflow-x: auto; padding: .45rem .6rem; gap: .4rem;
+             background: var(--surface-1); border-bottom: 1px solid var(--border); -webkit-overflow-scrolling: touch; }
+  .filters .chip { flex: none; white-space: nowrap; min-height: 36px; }
+  #panel { flex: none; min-width: 0; overflow: visible; padding: .9rem .75rem 1.5rem; border-left: 0; border-top: 1px solid var(--border); }
+  #view-summary, #view-storage, #view-about { padding: .9rem .75rem; }
+  .legend .chip { font-size: 13.5px; padding: .3rem .6rem; }
+  table { font-size: 13.5px; }
+  .note { font-size: 13.5px; }
+  .tscroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .tt { font-size: 13px; white-space: normal; max-width: min(320px, 90vw); }
+}

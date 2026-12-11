@@ -237,9 +237,9 @@ function makePlot(el, t, series, srcs, units, hourly, initialDays = null) {
   // draw observations last so they sit on top of the product lines
   const order = srcs.map((_, i) => i).sort((a, b) => srcs[a].isObs - srcs[b].isObs)
   srcs = order.map((i) => srcs[i]); series = order.map((i) => series[i])
-  const width = Math.max(320, el.clientWidth || 600)
+  const height = PHONE.matches ? 240 : 300
   const opts = {
-    width, height: PHONE.matches ? 240 : 300,
+    width: el.clientWidth || 600, height,
     scales: { x: { time: true } },
     axes: [
       { stroke: css('--text-secondary'), grid: { stroke: css('--grid'), width: 1 }, ticks: { stroke: css('--grid') } },
@@ -253,9 +253,16 @@ function makePlot(el, t, series, srcs, units, hourly, initialDays = null) {
         width: isObs ? 2 : 1.5, show: !state.hidden.has(src), spanGaps: false, _color: st.color, points: { show: false } }
     })],
     plugins: [tooltipPlugin(units)],
+    hooks: { destroy: [() => ro.disconnect()] },
   }
   const tt = Array.from(t)
   const u = new uPlot(opts, [tt, ...series], el)
+  // follow the container's width (window resize, phone rotation)
+  const ro = new ResizeObserver(() => {
+    const w = el.clientWidth
+    if (w > 0 && w !== u.width) u.setSize({ width: w, height: PHONE.matches ? 240 : 300 })
+  })
+  ro.observe(el)
   u._hourly = hourly
   if (initialDays && tt.length) u.setScale('x', { min: tt[tt.length - 1] - initialDays * 86400, max: tt[tt.length - 1] })
   return u
