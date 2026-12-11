@@ -18,6 +18,15 @@ pre code { padding: 0; background: none; }
 table { border-collapse: collapse; }
 th, td { padding: .35em .75em; border: 1px solid #d1d9e0; }
 blockquote { margin: 0; padding: 0 1em; color: #59636e; border-left: .25em solid #d1d9e0; }
+/* phones: less padding; long links, code and wide tables don't widen the page */
+@media (max-width: 600px) {
+  .markdown-body { padding: 1.25rem 1rem; }
+  .markdown-body a, .markdown-body code { overflow-wrap: anywhere; }
+  .markdown-body table { display: block; max-width: 100%; overflow-x: auto; }
+  .markdown-body pre { max-width: 100%; }
+  .markdown-body pre code { overflow-wrap: normal; }
+  .markdown-body li { margin: .35em 0; }
+}
 @media (prefers-color-scheme: dark) {
   body { color: #e6edf3; background: #0d1117; }
   h1, h2, th, td, blockquote { border-color: #30363d; }

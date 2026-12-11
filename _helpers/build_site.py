@@ -184,7 +184,14 @@ def colophon(ctx: "Context", folder: str | None, manifest: dict) -> str:
         "margin:3rem auto 1rem;max-width:60rem;padding:.75rem 1rem;border-top:1px solid #8884;"
         "font:13px/1.5 system-ui,sans-serif;color:#666;text-align:center"
     )
-    return f'<footer class="colophon" style="{style}">{" — ".join(items)}</footer>'
+    # The inline style keeps the footer the same on every kind of page (Vite, Quarto, README);
+    # phones get larger text and line spacing (tap targets), and long lists wrap.
+    # Pages may restyle it with more specific `!important` rules (yale-3d-buildings viewers).
+    mobile = (
+        "<style>@media (max-width: 600px) { footer.colophon { margin-top: 2rem !important;"
+        " font-size: 14px !important; line-height: 2 !important; overflow-wrap: anywhere; } }</style>"
+    )
+    return f'{mobile}<footer class="colophon" style="{style}">{" — ".join(items)}</footer>'
 
 
 def inject_colophon(f: Path, footer: str) -> None:
