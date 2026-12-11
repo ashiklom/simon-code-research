@@ -227,7 +227,17 @@ function tooltipPlugin(units) {
   let tt
   return {
     hooks: {
-      init: (u) => { tt = document.createElement('div'); tt.className = 'tt'; tt.style.display = 'none'; u.over.appendChild(tt) },
+      init: (u) => {
+        tt = document.createElement('div'); tt.className = 'tt'; tt.style.display = 'none'; u.over.appendChild(tt)
+        // Touch: a tap moves the cursor, but the browser then sends mouseleave, which would hide it at once
+        // (see cursor.bind in makePlot). Keep it until the next tap outside the chart.
+        const kind = (e) => { u._touch = e.pointerType !== 'mouse' }
+        u.over.addEventListener('pointerdown', kind)
+        u.over.addEventListener('pointermove', kind)
+        u._untouch = (e) => { if (u._touch && !u.over.contains(e.target)) { u._touch = false; u.setCursor({ left: -10, top: -10 }) } }
+        document.addEventListener('pointerdown', u._untouch)
+      },
+      destroy: (u) => document.removeEventListener('pointerdown', u._untouch),
       setCursor: (u) => {
         const i = u.cursor.idx
         if (i == null) { tt.style.display = 'none'; return }
@@ -257,7 +267,8 @@ function makePlot(el, t, series, srcs, units, hourly, initialDays = null) {
       { stroke: css('--text-secondary'), grid: { stroke: css('--grid'), width: 1 }, ticks: { stroke: css('--grid') } },
       { stroke: css('--text-secondary'), grid: { stroke: css('--grid'), width: 1 }, ticks: { stroke: css('--grid') }, label: units, size: 56 },
     ],
-    cursor: { drag: { x: true, y: false }, points: { size: 8 } },
+    cursor: { drag: { x: true, y: false }, points: { size: 8 },
+      bind: { mouseleave: (u, targ, handler) => (e) => { if (!u._touch) handler(e) } } },
     legend: { show: false },
     series: [{}, ...srcs.map(({ src, isObs }) => {
       const st = isObs ? { color: css('--obs'), dash: null } : productStyle(src)
@@ -473,14 +484,19 @@ function renderStorage() {
   }))
   const box = el.querySelector('#st-chart')
   const tip = document.createElement('div'); tip.className = 'tt'; tip.style.display = 'none'; box.appendChild(tip)
+  // pointer events so a tap shows the tip too; a touch tip stays until the next tap elsewhere
+  const show = (m, e) => {
+    const b = box.getBoundingClientRect()
+    tip.textContent = m.dataset.tip; tip.style.display = 'block'
+    tip.style.left = Math.max(0, Math.min(e.clientX - b.left + 12, b.width - tip.offsetWidth - 4)) + 'px'
+    tip.style.top = (e.clientY - b.top - tip.offsetHeight - 10) + 'px'
+  }
   box.querySelectorAll('.st-mark').forEach((m) => {
-    m.onmousemove = (e) => {
-      const b = box.getBoundingClientRect()
-      tip.textContent = m.dataset.tip; tip.style.display = 'block'
-      tip.style.left = Math.min(e.clientX - b.left + 12, b.width - tip.offsetWidth - 4) + 'px'; tip.style.top = (e.clientY - b.top - 34) + 'px'
-    }
-    m.onmouseleave = () => { tip.style.display = 'none' }
+    m.onpointermove = (e) => show(m, e)
+    m.onpointerdown = (e) => show(m, e)
+    m.onpointerleave = (e) => { if (e.pointerType === 'mouse') tip.style.display = 'none' }
   })
+  document.addEventListener('pointerdown', (e) => { if (!e.target.closest?.('.st-mark')) tip.style.display = 'none' })
 }
 
 // ---- boot -------------------------------------------------------------------------------
