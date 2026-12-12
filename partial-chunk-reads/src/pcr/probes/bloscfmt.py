@@ -66,23 +66,45 @@ class Chunk:
             return imagecodecs.lz4_decode(data, header=False, out=n)
         raise NotImplementedError(self.codec)
 
-    def top_streams(self, blocks, k):
-        """First k byte streams of the given split blocks -> list of (k, values_in_block) uint8 arrays.
-        Each stream's compressed size is only known from the 4 bytes in front of it, so this takes k rounds of
-        one small request per block (size prefix + speculative body), unless the prefixes happen to be cached."""
+    def top_streams(self, blocks, k, skip=0):
+        """Streams skip .. skip+k-1 of the given split blocks -> list of (k, values_in_block) uint8 arrays.
+        A stream's compressed size is only known from the 4 bytes in front of it, so reaching stream j takes j hops
+        (one small request per block and hop), then one read of the stream itself."""
         ts = self.typesize
         pos = {i: int(self.bstarts[i]) for i in blocks}
         out = {i: [] for i in blocks}
-        for j in range(k):
-            guess = {i: max(64, int((self.bends[i] - self.bstarts[i]) / ts * 0.6)) for i in blocks}
-            self.r.fetch_many([(pos[i], 4 + guess[i]) for i in blocks])
+        for j in range(skip + k):
+            want = j >= skip
+            self.r.fetch_many([(pos[i], 4 + (256 if want else 0)) for i in blocks])
             cs = {i: struct.unpack("<i", self.r.read(pos[i], 4))[0] for i in blocks}
-            self.r.fetch_many([(pos[i] + 4, cs[i]) for i in blocks])
+            if want:
+                self.r.fetch_many([(pos[i] + 4, cs[i]) for i in blocks])
             for i in blocks:
-                n = self.block_len(i) // ts
-                out[i].append(np.frombuffer(self._dec(self.r.read(pos[i] + 4, cs[i]), n), np.uint8))
+                if want:
+                    n = self.block_len(i) // ts
+                    out[i].append(np.frombuffer(self._dec(self.r.read(pos[i] + 4, cs[i]), n), np.uint8))
                 pos[i] += 4 + cs[i]
         return [np.stack(out[i]) for i in blocks]
+
+    def msb_planes(self, k, endian):
+        """First k most-significant byte planes of the whole chunk, shape (k, n values), MSB first."""
+        ts = self.typesize
+        split = [i for i in range(self.nblocks) if self.is_split(i) and not self.memcpyed]
+        rest = [i for i in range(self.nblocks) if i not in set(split)]
+        parts = {}
+        if split:
+            if endian == ">":
+                got = self.top_streams(split, k)
+            else:
+                got = [g[::-1] for g in self.top_streams(split, k, skip=ts - k)]
+            parts.update(dict(zip(split, got)))
+        if rest:  # unsplit (leftover) blocks have to be read whole
+            for i, raw in zip(rest, self.read_blocks(rest)):
+                b = np.frombuffer(raw, np.uint8)
+                m = len(raw) // ts
+                pl = b[: m * ts].reshape(m, ts).T
+                parts[i] = pl[:k] if endian == ">" else pl[::-1][:k]
+        return np.concatenate([parts[i] for i in range(self.nblocks)], axis=1)
 
     def read_blocks(self, blocks):
         """Fully decode the given blocks (one request round).  Returns list of raw (unshuffled) byte strings."""

@@ -197,4 +197,7 @@ def stats(reader):
     mq = tot / nv
     var = max(s2 / nv - mq * mq, 0.0)
     scale = m.get("step", 1.0)
-    return dict(n_valid=int(nv), mean=float(_value(m, np.float64(mq))), sd=float(np.sqrt(var) * scale))
+    out = dict(n_valid=int(nv), mean=float(_value(m, np.float64(mq))))
+    if m["kernel"] == "haar":  # only for Haar is the low-pass band an exact block mean, so only there is the mean good enough
+        out["sd"] = float(np.sqrt(var) * scale)
+    return out

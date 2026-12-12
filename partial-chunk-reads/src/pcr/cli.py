@@ -1,0 +1,34 @@
+from __future__ import annotations
+
+import argparse
+import os
+
+
+def main():
+    ap = argparse.ArgumentParser(prog="pcr")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    d = sub.add_parser("data")
+    d.add_argument("names", nargs="*")
+    b = sub.add_parser("bench")
+    b.add_argument("--datasets", nargs="*")
+    b.add_argument("--sizes", nargs="*", default=["small", "large", "tiles"])
+    b.add_argument("--cpu", type=int, default=None)
+    sub.add_parser("summarize")
+    a = ap.parse_args()
+    if a.cmd == "data":
+        from . import data
+
+        data.build(a.names or None)
+    elif a.cmd == "bench":
+        if a.cpu is not None:
+            os.sched_setaffinity(0, {a.cpu})
+        from . import bench, data
+
+        for name in a.datasets or data.available():
+            for size in a.sizes:
+                print(f"{name} [{size}]", flush=True)
+                bench.run_tiles(name) if size == "tiles" else bench.run_dataset(name, size)
+    elif a.cmd == "summarize":
+        from . import summarize
+
+        summarize.main()

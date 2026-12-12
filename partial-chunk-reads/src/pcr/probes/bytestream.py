@@ -43,26 +43,27 @@ def dec_shuffle(blob, dtype, shape, endian="<", codec="zstd"):
 # ---- U4: prefix stream decode ------------------------------------------------------------------------------------------
 
 
-def prefix_planes(store, dtype, shape, k, endian=">", codec="zstd", first_frac=0.3):
+def prefix_planes(store, dtype, shape, k, endian=">", codec="zstd", first_frac=0.1):
     """Decode only the first k byte planes of a shuffled stream by reading a prefix of the compressed bytes.
 
-    The compressed length of the first k planes is unknown, so the reader guesses (k/itemsize of the object, times
-    `first_frac` because high planes compress better), stream-decodes what it has, and extends by the shortfall."""
+    The compressed length of the first k planes is not stored anywhere, so the reader starts with a guess
+    (`first_frac` of k/itemsize of the object: high planes compress much better than average), stream-decodes what it
+    has, and then extends by the larger of (a) the shortfall extrapolated from the ratio so far + 25 % and (b) what it
+    has read so far, so the number of requests stays logarithmic."""
     dt = np.dtype(dtype)
     n = int(np.prod(shape))
     need = k * n
     d = zstandard.ZstdDecompressor().decompressobj() if codec == "zstd" else zlib.decompressobj()
     out = bytearray()
     off = 0
-    step = max(4096, int(store.size * k / dt.itemsize * first_frac))
+    step = max(16384, int(store.size * k / dt.itemsize * first_frac))
     while len(out) < need and off < store.size:
         chunk = store.get(off, step)
         off += len(chunk)
         out += d.decompress(chunk)
-        if len(out) < need:  # extrapolate the remaining compressed bytes from the ratio so far, +10 %
-            step = max(4096, int((need - len(out)) * off / max(len(out), 1) * 1.1))
-    planes = np.frombuffer(bytes(out[:need]), np.uint8).reshape(k, n)
-    return planes
+        if len(out) < need:
+            step = max(int((need - len(out)) * off / max(len(out), 1) * 1.25), off)
+    return np.frombuffer(bytes(out[:need]), np.uint8).reshape(k, n)
 
 
 def planes_to_values(planes, dtype, shape, endian=">", fill="mid"):
