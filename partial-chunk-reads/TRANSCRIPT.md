@@ -1,6 +1,6 @@
 # Transcript
 
-Model(s): claude-fable-5-2
+Model(s): claude-fable-5-2, claude-opus-5-5
 Tool output, thinking, and system context are omitted; tool calls are summarized.
 
 <!-- session ed3c537d-c687-515a-9e8b-58c6af9a8763 -->
@@ -643,3 +643,179 @@ Now the clean-clone build check, as CI would see it.
 - **Bash**: Build the site from a clean clone of the commit: `export PATH=$HOME/.pixi/bin:$HOME/.local/bin:/opt/node22/bin:$PATH; S=/tmp/claude-0/s/084516504964/scratchpad; cd /home/user/simon-code-research; D=$S/clean &&…`
 - **Bash**: Open every page of the clean-clone build in a browser: `S=/tmp/claude-0/s/084516504964/scratchpad; cd $S/clean/_site && (nohup python3 -m http.server 8766 >/dev/null 2>&1 &) ; sleep 1; cd $S; for pg in index precisi…`
 - **Bash**: Generate the transcript and scan it for sensitive strings: `export PATH=$HOME/.pixi/bin:$HOME/.local/bin:$PATH; cd /home/user/simon-code-research; uv run _helpers/transcript.py -o partial-chunk-reads/TRANSCRIPT.md 2>&1 …`
+- **Bash**: Commit transcript and rebase the branch onto origin/main: `cd /home/user/simon-code-research; T=' Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com> Claude-Session: https://claude.ai/code/session_01W8w7tUKT9EEZJm…`
+- **Bash**: Fast-forward main to the experiment branch and push it: `cd /home/user/simon-code-research; git push -q -u origin exp/partial-chunk-reads 2>&1 | tail -2; git checkout -q main 2>&1 | tail -1; git merge -q --ff-only or…`
+- **Bash**: Watch the Pages deploy and check the published page: `cd /home/user/simon-code-research; for i in 1 2 3 4 5 6 7 8 9 10 11 12; do r=$(gh api "repos/ashiklom/simon-code-research/actions/runs?branch=main&per_page=1" …`
+- **Bash**: Wait for the Pages deploy of the new commit: `cd /home/user/simon-code-research; for i in $(seq 1 16); do r=$(gh api "repos/ashiklom/simon-code-research/actions/runs?per_page=3" --jq '.workflow_runs[] | "\…`
+
+The experiment is published on `main` and the Pages deploy succeeded; doing a last check of the live pages.
+
+- **Bash**: Open the live pages in a browser and check for errors: `cd /tmp/claude-0/s/084516504964/scratchpad; for pg in index precision pyramid; do timeout 90 node shot2.cjs https://ashiklom.github.io/simon-code-research/part…`
+- **Bash**: Stop my preview servers and confirm repo state: `pkill -f "http.server 8765"; pkill -f "http.server 8766"; cd /home/user/simon-code-research; git status --short | head -3; du -sh /tmp/claude-0/s/084516504964/…`
+
+The experiment is published: all three parts are live at https://ashiklom.github.io/simon-code-research/partial-chunk-reads/ and on `main`. The only piece not done is the real S3/CloudFront check, which needs your go-ahead (question at the end).
+
+The final benchmark ran with no error records, tests pass, and the live pages load with no console errors or 404s.
+
+#### 1. Partial reads of compressed chunks
+
+Short answer: yes for some codecs and some questions, but the codecs that compress best expose the least. Numbers are medians over the large chunks (4–51 MB raw), with speed-up measured against a full read of the best stock codec.
+
+- **Overviews** work when the codec is already a pyramid.
+  - Stock JPEG 2000 with one tile-part per resolution gives an 8× overview from 2% of the bytes in 2 requests: 14× faster for a remote client, 26× in-region. Its overview samples sit at block corners, so against block means the error is about 5% of the range.
+  - My Haar pyramid format does the same (15× / 36×) with true block means, for 8% more storage than the best stock lossless codec.
+  - A stored COG-style pyramid is just as fast to read but costs 33–46% more storage.
+- **Mean and SD** work only when the metadata describes values rather than residuals.
+  - pcodec's bins are a usable histogram only with delta coding switched off, which makes files 42% larger.
+  - A histogram header with per-bin sums gives the exact mean and SD from 0.15% of the bytes.
+- **Find/filter** from block minima, bins and headers gave no false negatives and rejected 46–100% of queries for absent values. pcodec's default bins reject only 3–6%.
+- **Your Huffman-table idea** holds for zstd on 8-bit data, but needs one request per 128 KB block: about 10 s modelled, against 0.1–0.2 s to read the whole chunk. DEFLATE's first table missed values in two of four chunks.
+- **Reduced precision** is the weakest case: two of four float bytes are 17–23% of the file, for under 2× speed-up.
+- **Chunk size decides it**: the same overview read is 1.3–1.5× faster than a full read on 1–4 MB chunks and 6–15× on 16–51 MB chunks.
+
+#### 2. Pyramids by precision and by rank (separate page)
+
+- **Bit splits**: the top 8 bits of a float32 are useless. The top 16 bits are 6% of the raw size for a maximum error of 3×10⁻³ of the range.
+- **Value-domain layers** (my addition: SZ3 applied to the remaining error at each step) are 2–4× smaller than bit splits at the same error. They cost 4–18% over a single-shot SZ3 at each level.
+- **Exact bits** are expensive to restore after lossy layers: +16% median over the best lossless codec, and 3× on ERA5 precipitation.
+- **EOFs** on an ERA5 temperature stack: 8 modes are 0.53% of raw and explain 86% of the variance. SZ3 at a looser error bound does better per byte and has an error bound, which EOFs do not.
+- **Rank wins only on low-rank data**: on simulated standing waves it needs half the bytes of SZ3 for the same RMSE. It fails on precipitation and on advecting features.
+
+#### 3. Overviews as predictors (separate page)
+
+- **Yes, deltas on overviews remove the overview overhead**, but only in a non-redundant form (Haar, 5/3 wavelet, or interpolation pyramid). Data plus all overviews then takes 0.82–1.14× the space of the data alone, against 1.33–1.49× for a COG.
+- **The literal version does not**: deltas on an upsampled overview still store 1.33× as many numbers and come out at 1.0–1.5×.
+- **Against the data alone it is roughly a wash**, because a good codec already predicts from neighbours. With pcodec it is 5–6% smaller for integers and quantised floats, and 12–13% larger for lossless floats.
+- **Read cost** is CPU, not requests: full-resolution decode is 2–13× slower in my numpy implementation.
+- **Not measured**: a tiled layout where a full-resolution tile would also need its ancestors' tiles.
+
+#### Caveats
+
+- All chunks are 2-D; the CDF 9/7 wavelet and SPERR were not tested.
+- Transfer times are modelled from logged range requests. A local range server confirmed it sees exactly the logged requests, but nothing has been replayed against real S3 yet.
+- Some prior-art citations on the two follow-up pages are from memory and marked as such.
+
+The `exp/partial-chunk-reads` branch is still there; I'll delete it once the S3 question is settled.
+
+#### S3 check: needs your decision
+
+- **What**: 50 encoded chunks, 603 MB total, uploaded to `s3://ycgs-use1-public/simon-code-research/partial-chunk-reads/netcheck/` in INTELLIGENT_TIERING.
+- **Storage cost**: about $0.015 per month.
+- **Replay**: each pass fetches about 0.8 GB in about 2,000 requests. One pass through CloudFront is free tier; one pass direct from S3 is about $0.07 of egress.
+- **Risk**: the largest method issues 526 requests, so CloudFront's rate limit may block some methods; I would report those rather than retry hard.
+
+Want me to upload these 50 files to the public bucket and run one replay pass through CloudFront and one direct from S3?
+
+## User
+
+`/model claude-opus-5-5`
+
+No, don't do the S3 tests. Any method that conceivably could get rate limited (or which has to issue many requests) defeats the point.
+
+Add a methods page explaining the new compression formats you created. Keep the language accessible. Add appendix pages with even more detailed and basic explanations of the trickier concepts like Haar measures, wavelets, etc. Suggest some appendix pages and ask me about creating them -- some concepts can be assumed knowledge.
+
+## Claude
+
+Understood, no S3 tests. I'll record your message, write the methods page, then ask you which appendix pages to add.
+
+- **Bash**: Read PROMPT.md tail and co-* format docstrings: `cd /home/user/simon-code-research/partial-chunk-reads; tail -30 PROMPT.md; for f in src/pcr/co/*.py; do echo "=== $f"; sed -n '1,/^"""$/p' $f | head -60; done`
+- **Bash**: Record follow-up in PROMPT.md and inspect format headers and byte maps: `cd /home/user/simon-code-research/partial-chunk-reads; cat >> PROMPT.md <<'EOF' ## Claude: question Real S3/CloudFront check: upload 50 encoded chunks (603 MB)…`
+- **Bash**: Inspect co-* byte maps and the shared container code: `cd /home/user/simon-code-research/partial-chunk-reads; python3 -c " import json;b=json.load(open('site/public/data/bytemaps.json')) for x in b: if x['mine']: p…`
+- **Bash**: Read the container format and co-hist binning details: `cd /home/user/simon-code-research/partial-chunk-reads; sed -n 30,110p src/pcr/util.py; grep -n "def \|zstd\|huff" src/pcr/co/hist.py | head -30; grep -n "max.*…`
+- **Bash**: Review site styles, helpers and byte-map code: `cd /home/user/simon-code-research/partial-chunk-reads/site; cat src/style.css | head -80; grep -n "export function\|export const" src/lib.js; grep -n "bytemap\…`
+- **Bash**: Compute a worked byte-plane example for one float: `cd /home/user/simon-code-research/partial-chunk-reads; .pixi/envs/default/bin/python -c " import numpy as np, sys; sys.path.insert(0,'src') from pcr.util impor…`
+
+Writing the methods page now (five format sections with worked examples and real byte layouts).
+
+- **Write**: `partial-chunk-reads/site/methods.html`
+
+The bin-table and DEM-block examples need real numbers rather than illustrative ones; pulling them from the actual chunks.
+
+- **Bash**: Find data loader and co-hist encoder internals: `cd /home/user/simon-code-research/partial-chunk-reads; grep -n "^def " src/pcr/data.py | head -20; sed -n 102,128p src/pcr/co/hist.py`
+- **Bash**: Find how chunks are stored on disk: `cd /home/user/simon-code-research/partial-chunk-reads; sed -n 206,240p src/pcr/data.py | grep -n "def \|np.save\|np.load\|path" ; ls data | head`
+- **Bash**: Get real bin-table rows and a real DEM block for examples: `cd /home/user/simon-code-research/partial-chunk-reads; .pixi/envs/default/bin/python - <<'EOF' import sys; sys.path.insert(0,'src') import numpy as np from pcr…`
+- **Bash**: Pick a real 8×8 block from Sentinel-2 B04: `cd /home/user/simon-code-research/partial-chunk-reads; .pixi/envs/default/bin/python - <<'EOF' import sys; sys.path.insert(0,'src') import numpy as np from pcr…`
+- **Bash**: Replace illustrative examples with real values: `cd /home/user/simon-code-research/partial-chunk-reads; python3 - <<'EOF' import pathlib p=pathlib.Path('site/methods.html'); s=p.read_text() old_hist=s[s.index…`
+- **Bash**: Add methods link to nav bars and read helper library: `cd /home/user/simon-code-research/partial-chunk-reads/site; for f in index.html precision.html pyramid.html; do sed -i 's|<a href="precision.html">Pyramids by …`
+
+Methods page text is written; now building its charts (real byte layouts per format and a comparison table).
+
+- **Bash**: Check encoding record fields in site data: `cd /home/user/simon-code-research/partial-chunk-reads/site; python3 -c " import json;R=json.load(open('public/data/results.json'));e=R['encodings'];print(len(e…`
+- **Write**: `partial-chunk-reads/site/src/methods.js`
+- **Bash**: Add layout styles, build and screenshot the methods page: `cd /home/user/simon-code-research/partial-chunk-reads/site; sed -i "/^const stock = d3.rollup/d" src/methods.js; cat >> src/style.css <<'EOF' .layout { display…`
+- **Read**: `/tmp/claude-0/s/084516504964/scratchpad/shots/methods.png`
+- **Bash**: Crop key methods-page elements for inspection: `cd /tmp/claude-0/s/084516504964/scratchpad && cat > crop2.cjs <<'EOF' const { chromium } = require('playwright'); (async () => { const b = await chromium.launc…`
+- **Read**: `/tmp/claude-0/s/084516504964/scratchpad/shots/mw.png`
+- **Read**: `/tmp/claude-0/s/084516504964/scratchpad/shots/mc.png`
+- **Bash**: Link methods page, update README, rebuild and check: `cd /home/user/simon-code-research/partial-chunk-reads; python3 - <<'EOF' import pathlib p=pathlib.Path('site/methods.html'); s=p.read_text() a='<div class="car…`
+
+Methods page built and checked; committing and publishing it, then I'll ask about the appendices.
+
+- **Bash**: Commit and verify a clean-clone build of all pages: `cd /home/user/simon-code-research; T=' Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com> Claude-Session: https://claude.ai/code/session_01W8w7tUKT9EEZJmn…`
+- **Bash**: Fast-forward main and push to publish: `cd /home/user/simon-code-research; pkill -f "http.server 8766"; git push -q origin exp/partial-chunk-reads 2>&1|tail -1; git fetch -q origin main && git rebase…`
+
+*Asked:*
+
+> **Transforms:** Which appendix pages on transforms should I write for the partial-chunk-reads site? Each would explain the concept from scratch with small worked examples, and link from the methods and results pages.
+> - *Haar / S-transform (Recommended)*: Averages and differences step by step on a 4×4 grid; why the low-pass band is an exact block mean; integer lifting and rounding so it stays lossless.
+> - *Wavelets in general*: Sub-bands (LL/LH/HL/HH), the 5/3 wavelet of JPEG 2000, why its overview is a corner-sited smoothed sample, and how sub-band energies give the variance.
+> - *Pyramids: redundant vs not*: Laplacian pyramid vs critically sampled pyramid: why deltas on upsampled overviews store 1.33× the numbers and wavelets don't (backs the 'overviews as predictors' page).
+> - *EOFs / PCA and the DCT*: What a principal component is, how the SVD finds it, explained variance, and a fixed basis (DCT) as the alternative (backs the rank-layers section).
+>
+> **Coding:** Which appendix pages on how numbers are coded should I write?
+> - *Prediction + error bounds (Recommended)*: How SZ3-style interpolation predicts each point from coarser ones, and why quantising the error with step 2·e guarantees a max error of e.
+> - *Float bits and shuffling*: IEEE 754 sign/exponent/mantissa, the sortable-integer trick, byte planes, endianness, and why one byte of a float is useless. Could be assumed knowledge.
+> - *Entropy coding*: Huffman and ANS/FSE in brief, and why a codec's table is not a histogram (normalised weights, per-block tables, residual domain). Could be assumed knowledge.
+> - *Bit packing and zone maps*: Frame-of-reference coding (min + width per block, as in LERC/GRIB) and how databases use min/max to skip data.
+>
+> **Reading:** Which appendix pages on reading and statistics should I write?
+> - *Range requests + latency*: HTTP range requests, time to first byte vs throughput, rounds, coalescing, and the latency model used for every speed-up number.
+> - *Stats from summaries*: How mean/SD and guaranteed bounds follow from bins, block minima and sums; why bin mid-points bias skewed data; sampling blocks as the alternative.
+> - *None of these*: Treat range requests and summary statistics as assumed knowledge.
+
+## User
+
+*Answered:*
+
+- Which appendix pages on how numbers are coded should I write?
+  → **['Prediction + error bounds (Recommended)']**
+- Which appendix pages on reading and statistics should I write?
+  → **['[No preference]']**
+- Which appendix pages on transforms should I write for the partial-chunk-reads site? Each would explain the concept from scratch with small worked examples, and link from the methods and results pages.
+  → **['Haar / S-transform (Recommended)', 'Wavelets in general', 'Pyramids: redundant vs not', 'I know PCA, but DCT is new to me']**
+
+## Claude
+
+You picked five appendix pages: Haar / S-transform, wavelets in general, redundant vs non-redundant pyramids, the DCT (PCA assumed known), and prediction + error bounds. Recording your answers first.
+
+- **Bash**: Record the appendix answers and check wavelet energy/rounding code: `cd /home/user/simon-code-research/partial-chunk-reads; cat >> PROMPT.md <<'EOF' ## Claude: questions (AskUserQuestion) 1. **Transforms**: Which appendix pages …`
+
+Now computing exact numbers for the worked examples.
+
+- **Bash**: Compute Haar and 5/3 worked examples: `cd /home/user/simon-code-research/partial-chunk-reads; .pixi/envs/default/bin/python - <<'EOF' import numpy as np x=np.array([6,8,5,3,7,7,2,4],float) lv=x.copy…`
+- **Bash**: Compute the prediction + quantisation worked example: `cd /home/user/simon-code-research/partial-chunk-reads; .pixi/envs/default/bin/python - <<'EOF' import numpy as np x=[10.2,10.9,11.3,12.4,13.1,13.0,12.2,11.8,11…`
+- **Bash**: Recompute prediction example with a clearer error bound: `cd /home/user/simon-code-research/partial-chunk-reads; .pixi/envs/default/bin/python - <<'EOF' x=[10.23,10.94,11.31,12.42,13.08,12.97,12.21,11.76,11.12]; e=0.2…`
+- **Bash**: Locate EOF main, summarize copy list and stack loader: `cd /home/user/simon-code-research/partial-chunk-reads; grep -n "def main\|json.dump\|load_stack" src/pcr/eof.py; grep -n "eof.json\|precision.json" src/pcr/sum…`
+- **Bash**: Export one ERA5 grid-point series for the DCT appendix: `cd /home/user/simon-code-research/partial-chunk-reads; python3 - <<'EOF' import pathlib p=pathlib.Path('src/pcr/eof.py'); s=p.read_text() a='''def main(): out …`
+- **Bash**: Compute DCT energy shares for the example series: `cd /home/user/simon-code-research/partial-chunk-reads; .pixi/envs/default/bin/python -c " import json,numpy as np; from scipy.fft import dct,idct v=np.array(js…`
+
+Writing the five appendix pages and an appendix index now, plus a small interactive DCT demo on a real ERA5 series.
+
+- **Bash**: Generate the appendix index and five appendix pages: `mkdir -p /tmp/claude-0/s/084516504964/scratchpad && cat > /tmp/claude-0/s/084516504964/scratchpad/appx.py <<'PYEOF' import pathlib S = pathlib.Path('/home/user…`
+
+Pages written; now the styles, the DCT demo script, and cross-links from the existing pages.
+
+- **Bash**: Add appendix styles, DCT demo script and cross-links: `cd /home/user/simon-code-research/partial-chunk-reads/site; cat >> src/style.css <<'EOF' .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, mo…`
+- **Bash**: Find the stale comment in eof.py: `cd /home/user/simon-code-research/partial-chunk-reads; grep -n "diurnal\|very end\|lowest-frequency" src/pcr/eof.py`
+- **Bash**: Fix stale comment, build site, check all appendix pages: `cd /home/user/simon-code-research/partial-chunk-reads; sed -n 57,59p src/pcr/eof.py; sed -i '59s/lowest-frequency-first would put a diurnal cycle sampled 6-hou…`
+- **Read**: `/tmp/claude-0/s/084516504964/scratchpad/shots/appendix-dct.png`
+- **Read**: `/tmp/claude-0/s/084516504964/scratchpad/shots/appendix-haar.png`
+- **Read**: `/tmp/claude-0/s/084516504964/scratchpad/shots/appendix-wavelets-dark.png`
+
+Two fixes: the wavelets page flips the sign convention for Haar differences within the page, and the DCT chart is too dense over 60 days, so I'll default it to a 10-day window.
+
+- **Bash**: Fix sign convention, add DCT zoom, rebuild and screenshot: `cd /home/user/simon-code-research/partial-chunk-reads/site; python3 - <<'EOF' import pathlib p=pathlib.Path('appendix-wavelets.html'); s=p.read_text() a='the H…`
+- **Read**: `/tmp/claude-0/s/084516504964/scratchpad/shots/dct.png`
+- **Bash**: Fix tick clipping, update README, test, and commit: `cd /home/user/simon-code-research/partial-chunk-reads; sed -i 's/ax.tickValues(d3.range(0, n + 1, n > 40 ? 40 : 8))/ax.tickValues(d3.range(0, n, n > 40 ? 40 : …`
+- **Bash**: Clean-clone build and open every page: `cd /home/user/simon-code-research; git log --oneline -4; S=/tmp/claude-0/s/084516504964/scratchpad; D=$S/clean && rm -rf "$D" && git clone -q --no-hardlinks . …`
+- **Bash**: Refresh transcript, fast-forward main and publish: `cd /home/user/simon-code-research; uv run _helpers/transcript.py -o partial-chunk-reads/TRANSCRIPT.md 2>&1 | tail -1; grep -n -i -E "yale\.edu|AKIA|secret_acce…`
