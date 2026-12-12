@@ -75,3 +75,7 @@ Add a methods page explaining the new compression formats you created. Keep the 
 1. Haar / S-transform (Recommended), Wavelets in general, Pyramids: redundant vs not, and (typed) "I know PCA, but DCT is new to me"
 2. Prediction + error bounds (Recommended)
 3. (skipped)
+
+## Follow-up 3
+
+Add another page: Annotated Bibliography. Do a literature review, based on sources you can access, of the state of the art in this space. If I was to write a paper on these methods, and especially the new compression formats, these would be important papers to cite (or at least consider) in the introduction and discussion. Each paper gets a short 1-2 sentence summary and a short 1-2 sentence statement of relevance to the current work (e.g., similar method but different in X or stops short of partial reads; defines the theory underlying our method). Indicate which papers you had full content access to vs just abstracts vs just titles, and group by relevance (most relevant papers that you're sure are relevant at the top; papers you think might be relevant, or which are less directly relevant further down).
