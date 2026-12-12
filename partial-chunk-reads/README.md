@@ -15,7 +15,12 @@ Two follow-up questions are kept separate, with their own pages: pyramids by **p
 deltas on top of them.
 
 The [methods page](https://ashiklom.github.io/simon-code-research/partial-chunk-reads/methods.html) explains the
-five new formats in plain language, with worked examples and their real byte layouts.
+five new formats in plain language, with worked examples and their real byte layouts. Appendix pages explain the
+[Haar transform](https://ashiklom.github.io/simon-code-research/partial-chunk-reads/appendix-haar.html),
+[wavelets](https://ashiklom.github.io/simon-code-research/partial-chunk-reads/appendix-wavelets.html),
+[pyramids with and without redundancy](https://ashiklom.github.io/simon-code-research/partial-chunk-reads/appendix-pyramids.html),
+[prediction and error bounds](https://ashiklom.github.io/simon-code-research/partial-chunk-reads/appendix-prediction.html) and the
+[discrete cosine transform](https://ashiklom.github.io/simon-code-research/partial-chunk-reads/appendix-dct.html) from scratch.
 
 Things marked *(mine)* were not in the original question: baselines, extensions, foot-guns and prior art added by
 Claude.
