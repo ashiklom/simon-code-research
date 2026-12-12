@@ -14,6 +14,9 @@ Two follow-up questions are kept separate, with their own pages: pyramids by **p
 (principal components), and whether **overviews can act as predictors** so that the full resolution is stored as
 deltas on top of them.
 
+The [methods page](https://ashiklom.github.io/simon-code-research/partial-chunk-reads/methods.html) explains the
+five new formats in plain language, with worked examples and their real byte layouts.
+
 Things marked *(mine)* were not in the original question: baselines, extensions, foot-guns and prior art added by
 Claude.
 
@@ -96,8 +99,9 @@ File size relative to storing the full resolution only, same entropy coder (medi
   are much worse (see the site's foot-guns).
 - SPERR was not tested (not on conda-forge; its WebAssembly build does not expose truncation).
 - The Zarr codec is a sketch (`co-levels` with the partial-decode hook), not a packaged codec.
-- The real S3/CloudFront replay has not been run yet. `pcr netcheck local` confirms that a local HTTP range server
-  sees exactly the logged requests (136 method logs over 50 objects).
+- The real S3/CloudFront check was dropped: any method that could trip a rate limit or needs many requests defeats
+  the point, so the latency model only has to rank methods, not time them precisely. `pcr netcheck local` confirms
+  that a local HTTP range server sees exactly the logged requests (136 method logs over 50 objects).
 
 ## Reproduce
 
