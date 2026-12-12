@@ -9,11 +9,30 @@
 <main>
 <nav class="pages"><a href="./">Partial reads of compressed chunks</a><a href="methods.html">How the new formats work</a><a href="precision.html">Pyramids by precision and rank</a><a href="pyramid.html">Overviews as predictors</a><a href="appendix.html">Appendix</a><a href="bibliography.html">Bibliography</a></nav>
 <h1>Annotated bibliography</h1>
-<!--BIB_INTRO-->
+<p class="lede">Papers, specifications and design discussions to cite or at least consider in a paper on partial reads of compressed chunks and the five co-* formats. Each entry says what the work does and how it relates to this experiment. Use the theme and access filters, or search.</p>
+
+<h2>How this list was made</h2>
+<p>Four separate literature searches (December 2026): progressive and multiresolution compression; querying and summarising compressed data; cloud-native array formats and partial chunk access; and the transforms, prediction and coding theory the formats use. Each search read papers where full text was openly available (arXiv, author preprints, open-access proceedings, specifications, GitHub issues). I then checked every DOI and arXiv identifier against Crossref, doi.org or arXiv, re-read key abstracts myself, merged duplicates, and assigned the tiers. The summaries and relevance statements are mine, not the authors'.</p>
+<p>Each entry has a badge for how much of it was actually read:</p>
+<ul>
+<li><span class="badge b-full">Full text</span> the body was read, at least the method sections. A few were read through a summarising web fetch rather than verbatim; those carry a caveat.</li>
+<li><span class="badge b-abstract">Abstract</span> only the abstract or a landing page.</li>
+<li><span class="badge b-title">Title only</span> only bibliographic metadata; the summary comes from other papers that cite it. Read these before citing them.</li>
+</ul>
+<p>Entries are grouped by how sure I am that they matter: tier 1 is prior work that already does part of what a co-* format does; tier 2 is neighbouring approaches for the discussion; tier 3 is the theory and the specifications the formats are built from; tier 4 is background and recent work I could not assess well. Within a tier, entries are ordered by theme and then newest first.</p>
+
+<h2>What the literature says, in short</h2>
+<ul>
+<li><b>Every ingredient exists.</b> Coarse-first interpolation levels (IPComp, STZ: co-levels), wavelet subbands and bit planes as separately indexed pieces (idx2, PMGARD, JPEG 2000: co-wavelet and co-planes), per-block min/max/sum headers placed before the data (small materialized aggregates, Data Blocks, ORC, HoSZp: co-block), and per-bin tables that answer aggregates (PairwiseHist, ALACRITY: co-hist).</li>
+<li><b>The setting is what differs.</b> The progressive-compression papers target HPC file systems and storage tiers, and the database work targets disk pages or memory. None I found measures partial or progressive reads inside one compressed chunk in terms of object-storage range requests and latency.</li>
+<li><b>Closest in setting:</b> the netCDF-4 sub-chunking index of Penard et al. (2026), which reads parts of DEFLATE chunks over S3, but only contiguous sub-regions and through a sidecar index. The Zarr discussions on progressive encoding (#80) and partial chunk reads (#59) have been open since 2020 without a spec change.</li>
+<li><b>Prediction moves the metadata into the residual domain,</b> which HoSZp and the SZ-family papers show indirectly: their block metadata describe residuals, not values, so it cannot answer value filters. This matches the experiment's finding.</li>
+</ul>
+<p>The absence claims rest on four searches, not a systematic review. Treat them as "not found", not "does not exist".</p>
+
 <div id="bib-tiles" class="tiles"></div>
 <div id="bib-filters" class="filters"></div>
 <div id="bib"></div>
-<!--BIB_END-->
 </main>
 <div id="tip" role="tooltip"></div>
 <script type="module" src="/src/bib.js"></script>

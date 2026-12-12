@@ -23,15 +23,16 @@ function entry(e) {
   return el('li', { class: 'bib', id: 'b-' + e.key },
     el('div', { class: 'meta' }, badge(e.access), el('span', { class: 'theme', text: THEMES[e.theme] })), cite,
     el('p', {}, el('b', { text: 'What it does. ' }), e.summary),
-    el('p', {}, el('b', { text: 'Relevance here. ' }), e.relevance))
+    el('p', {}, el('b', { text: 'Relevance here. ' }), e.relevance),
+    ...(e.caveat ? [el('p', { class: 'note', text: 'Caveat: ' + e.caveat })] : []))
 }
 function draw() {
   const s = q.value.trim().toLowerCase()
   const keep = B.entries.filter((e) => (!th.value || e.theme === th.value) && (!ac.value || e.access === ac.value) &&
-    (!s || [e.authors, e.title, e.venue, e.summary, e.relevance].join(' ').toLowerCase().includes(s)))
+    (!s || [e.authors, e.title, e.venue, e.summary, e.relevance, e.year].join(' ').toLowerCase().includes(s)))
   root.replaceChildren()
   for (const [t, info] of Object.entries(TIERS)) {
-    const xs = keep.filter((e) => String(e.tier) === t).sort((a, b) => (a.order ?? 99) - (b.order ?? 99) || a.year - b.year)
+    const xs = keep.filter((e) => String(e.tier) === t).sort((a, b) => (a.order ?? 99) - (b.order ?? 99) || (Number(b.year) || 0) - (Number(a.year) || 0))
     if (!xs.length) continue
     root.append(el('h2', { id: 'tier-' + t, text: `${info.label} (${xs.length})` }), el('p', { class: 'note', text: info.desc }), el('ol', { class: 'biblist' }, ...xs.map(entry)))
   }
