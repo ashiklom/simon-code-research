@@ -33,3 +33,8 @@ If there's additional stuff I haven't thought of, known dead ends/foot guns, or 
 3. Vite + D3 (Recommended)
 
 The plan (PLAN.md) was then approved without changes.
+
+## Follow-up 1
+
+A related but separate idea to explore here too: Rather than chunking arrays in space/time and/or pyramid-ing by spatial resolution, what if we did this by precision. E.g., store the low precision exponent and mantissa bits as the "overview", then the higher precision bits separately, and combine the two together for full precision when needed. Or, decompose the data into principal components/EOFs (or more sophisticated computer science methods) in the encoding, and then allow partial decoding by reconstructing from only the first Z principal components (user specified). Probably more prior art here. Just use your judgement for how to do this (including your extensions) -- I don't need to review the plan. Keep this somewhat separated (e.g., different pages; different headings in descriptions) from the compression-focused work above.
+In addition to the above, can you also use overviews (or similar) to improve the compression efficiency of the final data? As in, if you have to compute the overviews anyway (e.g. for COG), can the higher resolution views just be deltas on top of the coarser overview values, and if so, does storing data that way give you higher compression efficiency (smaller files), possibly at the cost of slower reads (because now you always have to read the overviews)? Do experiments on this too.
