@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the new formats work</title>
+</head>
+<body>
+<main>
+<nav class="pages"><a href="./">Partial reads of compressed chunks</a><a href="methods.html">How the new formats work</a><a href="precision.html">Pyramids by precision and rank</a><a href="pyramid.html">Overviews as predictors</a></nav>
+<h1>How the new formats work</h1>
+<p class="lede">Five chunk formats were written for this experiment <span class="mine">mine</span>. None of them uses a new compression idea. Each one takes the idea
+behind a familiar codec and changes only the order of the bytes, so the useful parts of a chunk can be read on their own.</p>
+<nav class="toc"><a href="#s-common">What they share</a><a href="#s-planes">co-planes</a><a href="#s-hist">co-hist</a><a href="#s-block">co-block</a><a href="#s-levels">co-levels</a><a href="#s-wavelet">co-wavelet</a><a href="#s-compare">Side by side</a></nav>
+
+<h2 id="s-common">What they share</h2>
+<p>A normal compressed chunk is one long stream. To get anything out of it you start at the beginning and decode until you reach what you want, and usually that means the whole stream.
+The formats here split each chunk into <b>sections</b>, and each section can be decoded without the others. A small table of contents at the start of the chunk lists every section with its byte offset and length.</p>
+<div class="card">
+<div class="layout" aria-label="Generic layout: header, then sections from coarse to fine">
+<span class="k-header" style="flex:1.2">table of contents</span><span class="k-meta" style="flex:1.4">summary</span><span class="k-coarse" style="flex:2">coarse version</span><span class="k-data" style="flex:9">details needed only for the full data</span>
+</div>
+<p class="note">The order is always the same idea: what is small and often wanted comes first, the bulk of the data comes last.</p>
+</div>
+<p>A reader works like this:</p>
+<ol>
+<li><b>One speculative first read</b> of the first 16 KB. This is what readers of Cloud-Optimized GeoTIFFs do. It always contains the table of contents, and often the summary and the coarse version as well, because those are small.</li>
+<li><b>Then exact reads</b> of whatever sections the question needs, all requested at once. Sections that sit next to each other are fetched as one range.</li>
+<li><b>Never a chain.</b> The reader never has to decode one piece to find out where the next piece starts. That is what makes some stock formats slow: 4% of the bytes can take 127 requests one after another.</li>
+</ol>
+<p>So the cost of any partial read is known up front: one or two requests, and the sum of the section sizes.</p>
+
+<h3>Two conventions used by all five</h3>
+<ul>
+<li><b>Floats as sortable integers.</b> The formats work on integers. A float32 is turned into a 32-bit integer whose order matches the order of the numbers
+(flip the sign bit of positive numbers and every bit of negative ones). Lossless storage of a float then means lossless storage of that integer, and comparisons such as "is any value above 300?" still work on the integers.</li>
+<li><b>Lossy means a guaranteed maximum error.</b> In lossy mode each value is first rounded to a grid with spacing 2 × <i>e</i>, where <i>e</i> is the allowed error (here 10⁻³ of the chunk's range). Every value is then within <i>e</i> of the original,
+whatever is read later. The formats themselves are lossless on those integers.</li>
+</ul>
+
+<p>The byte layouts below are real: one encoded chunk per format, drawn to scale. Pick a chunk. The orange bracket is the 16 KB first read.</p>
+<div id="ds-pick"></div>
+
+<h2 id="s-planes">co-planes: the most important bits first</h2>
+<p><b>Borrows from:</b> byte shuffling, as in Blosc, HDF5's shuffle filter and numcodecs. <b>Good for:</b> reduced-precision reads.</p>
+<p>Shuffling regroups the bytes of an array so that all the first bytes of every value come first, then all the second bytes, and so on.
+Each group, a <i>byte plane</i>, compresses well on its own, because neighbouring values tend to share their leading bytes. The stock version has two problems for partial reads.
+On ordinary little-endian computers the first plane is the <i>least</i> significant byte, which is noise. And the planes are one stream with no boundaries recorded.</p>
+<p><code>co-planes</code> stores the <b>most significant plane first</b>, compresses each plane separately and lists them in the table of contents. Reading the first <i>k</i> planes gives every value to <i>k</i> bytes of precision.
+The missing bytes are filled with the middle of their possible range, so the estimate is not biased low. There is also a 4-bit variant with eight half-byte planes.</p>
+<div class="card">
+<p><b>Example.</b> A 2 m temperature of 287.65 K, as a sortable 32-bit integer, is the four bytes <code>C3 8F D3 33</code>.</p>
+<table><thead><tr><th>Planes read</th><th>Bytes known</th><th>What the value could be</th><th class="num">Estimate</th></tr></thead><tbody>
+<tr><td>1</td><td><code>C3 ·· ·· ··</code></td><td>128 to 512: sign and most of the exponent only</td><td class="num">256</td></tr>
+<tr><td>2</td><td><code>C3 8F ·· ··</code></td><td>286 to 288</td><td class="num">287</td></tr>
+<tr><td>3</td><td><code>C3 8F D3 ··</code></td><td>within 0.008</td><td class="num">287.652</td></tr>
+<tr><td>4</td><td><code>C3 8F D3 33</code></td><td>exact</td><td class="num">287.65</td></tr>
+</tbody></table>
+<p class="note">This is why one byte of a float is useless and two are the minimum. The first plane is almost the same everywhere, so it compresses to almost nothing.</p>
+</div>
+<div class="card"><div class="legend lg"></div><div id="m-planes"></div></div>
+<p><b>Costs.</b> Files are about 22% larger than the best stock lossless codec, because a byte plane cannot exploit patterns that run across byte boundaries. The decode is fast.
+<b>Limit:</b> the planes are spent on relative precision. For a usable map you need 2 of 4 bytes, which is already 17–23% of the file.</p>
+
+<h2 id="s-hist">co-hist: a histogram at the front</h2>
+<p><b>Borrows from:</b> pcodec's binning, and dictionary encoding as in Parquet. <b>Good for:</b> statistics and "does this value occur?".</p>
+<p>The values are sorted into up to 256 bins of roughly equal count. Each value is then stored as two parts: <i>which bin</i> it is in, and <i>where inside the bin</i> it sits.
+pcodec does the same, but for compression only: its bins are not exact, and with its default settings they describe differences between neighbours rather than the values.</p>
+<p><code>co-hist</code> writes three things, in this order:</p>
+<ol>
+<li><b>The bin table.</b> For every bin: the exact lowest and highest value in it, how many values fall in it and, optionally, the sum of the values and of their squares. If the chunk has few distinct values (land cover classes, say) every distinct value gets its own bin, and the table is an exact list of the values and their counts.</li>
+<li><b>The bin numbers</b> of all values, as one compressed stream.</li>
+<li><b>The positions inside the bins</b>, as another stream.</li>
+</ol>
+<div class="card">
+<p><b>Example.</b> Three of the 256 bins for an ERA5 2 m temperature chunk (720,896 values):</p>
+<table><thead><tr><th>Bin</th><th class="num">Lowest (K)</th><th class="num">Highest (K)</th><th class="num">Count</th><th class="num">Sum</th></tr></thead><tbody>
+<tr><td>0</td><td class="num">198.80</td><td class="num">206.46</td><td class="num">2,814</td><td class="num">575,898.8</td></tr>
+<tr><td>1</td><td class="num">206.46</td><td class="num">208.52</td><td class="num">2,815</td><td class="num">584,200.8</td></tr>
+<tr><td>…</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>128</td><td class="num">287.07</td><td class="num">287.23</td><td class="num">2,847</td><td class="num">817,519.0</td></tr>
+</tbody></table>
+<p class="note">Bins are narrow where values are common and wide in the tails. The table also stores each bin's sum of squares.</p>
+<ul>
+<li><b>Mean and standard deviation:</b> add up the sums (and sums of squares) and divide by the total count. Exact. Without the sums, the mean is known to lie between the count-weighted lowest and highest values: a guaranteed interval.</li>
+<li><b>Is 300 K anywhere in this chunk?</b> Only if some bin's range covers 300. If none does, the answer is a certain "no" and the chunk is never read.</li>
+<li><b>A rough map:</b> the bin-number stream alone gives every value to within its bin.</li>
+</ul>
+</div>
+<div class="card"><div class="legend lg"></div><div id="m-hist"></div></div>
+<p><b>Costs.</b> About 10% larger than the best stock lossless codec. The table plus sums is a few KB, so statistics usually come from the first read.
+<b>Limit:</b> without the sums, the standard deviation can be badly off on lopsided data such as precipitation, where one bin holds most of the values.</p>
+
+<h2 id="s-block">co-block: a summary of every small block</h2>
+<p><b>Borrows from:</b> LERC (Esri's raster format), GRIB2 complex packing and "frame of reference" coding in databases. <b>Good for:</b> 8× overviews, finding where values are, reading small windows.</p>
+<p>The chunk is cut into 8 × 8 blocks of 64 values. For each block the format stores the block's minimum and, for each value, its difference from that minimum, using only as many bits as the largest difference needs
+(the block's <i>width</i>). A flat block needs 0 bits per value; a rough one more. LERC does exactly this, but keeps each block's minimum and width next to that block's data, so you cannot get at them without walking through the file.</p>
+<p><code>co-block</code> gathers all minima, all widths and the number of valid (non-missing) values per block into compressed lists at the front. It adds one thing LERC does not have: each block's mean.
+Every block's data then sits at a predictable position, because its size follows from its width. Any block can be read directly.</p>
+<div class="card">
+<p><b>Example.</b> One 8 × 8 block of Sentinel-2 red reflectance (whole numbers): minimum 850, maximum 1356. The largest difference, 506, needs 9 bits, so the block's data is 64 × 9 bits = 72 bytes instead of 128.
+Its mean, 1061, goes into the front list.</p>
+<ul>
+<li><b>8× overview:</b> the list of block means is a map at one-eighth resolution, exact. It comes from the front alone.</li>
+<li><b>Find values above 3,000:</b> a block can only contain one if minimum + 2<sup>width</sup> − 1 ≥ 3,000. Read only those blocks. This is a <i>zone map</i>, the same trick databases use to skip data.</li>
+<li><b>A 256 × 256 window:</b> compute which blocks it covers and read just them.</li>
+</ul>
+</div>
+<div class="card"><div class="legend lg"></div><div id="m-block"></div></div>
+<p><b>Costs.</b> About 27% larger than the best stock lossless codec, because each block is coded without looking at its neighbours. The front lists are 4–5% of the file.
+<b>Limits:</b> finding and windows need one request per run of blocks (34 for a 256² window), so they help a remote client more than one in the same data centre.
+On raw float bits the width is a crude bound, so use the stored means rather than minimum + width for statistics.</p>
+
+<h2 id="s-levels">co-levels: coarse points first, then fill in</h2>
+<p><b>Borrows from:</b> SZ3, a leading error-bounded compressor for scientific data. <b>Good for:</b> overviews at any power-of-two step.</p>
+<p>SZ3 does not store values. It stores how wrong its guesses were. It starts from a very coarse grid of points, then repeatedly halves the spacing: each new point is guessed by interpolating
+between already-known points around it, and only the (rounded) error of the guess is kept. Smooth data gives small errors, which compress very well.
+SZ3 already visits the grid from coarse to fine, but then compresses everything as one stream.</p>
+<p><code>co-levels</code> runs the same predictor and stores each level as its own section, coarsest first.</p>
+<div class="card">
+<p><b>Example</b>, along one row of 9 points:</p>
+<table><thead><tr><th>Section</th><th>Points it adds</th><th>Spacing after reading it</th></tr></thead><tbody>
+<tr><td>coarsest</td><td>0, 8</td><td>8</td></tr>
+<tr><td>next</td><td>4 (guessed from 0 and 8)</td><td>4</td></tr>
+<tr><td>next</td><td>2, 6 (guessed from their neighbours)</td><td>2</td></tr>
+<tr><td>finest</td><td>1, 3, 5, 7</td><td>1: full data</td></tr>
+</tbody></table>
+<p>In two dimensions each level adds three of every four points. Stopping after the section that gives spacing 8 yields every eighth point in each direction.
+These are <b>exactly</b> the values the full decode would give at those points, not an approximation of them.</p>
+</div>
+<div class="card"><div class="legend lg"></div><div id="m-levels"></div></div>
+<p><b>Costs.</b> In lossy mode, 3% larger than SZ3, and the overviews are almost free. In lossless mode, about 9% larger than the best stock codec.
+<b>Limit:</b> an overview made of every eighth point is a <i>sample</i>, not an average. Against the block averages that a COG overview stores, it is off by about 5% of the range on steep gradients.</p>
+
+<h2 id="s-wavelet">co-wavelet: averages and differences</h2>
+<p><b>Borrows from:</b> JPEG 2000 and other wavelet coders. <b>Good for:</b> overviews that are true block averages, the mean and variance, and small files.</p>
+<p>Take a 2 × 2 square of values. Keep their average, plus three differences: left vs right, top vs bottom, and diagonal. From these four numbers the original four come back exactly.
+Do this over the whole chunk and you get a half-size map of averages plus three maps of differences. Repeat the same step on the map of averages, and again, six times.
+This is the <b>Haar transform</b>. The differences are mostly near zero for smooth data, so they compress well.</p>
+<div class="card">
+<p><b>Example.</b></p>
+<table><thead><tr><th>2 × 2 values</th><th>Average</th><th>Left − right</th><th>Top − bottom</th><th>Diagonal</th></tr></thead><tbody>
+<tr><td><code>10 12</code><br><code>14 16</code></td><td class="num">13</td><td class="num">−2</td><td class="num">−4</td><td class="num">0</td></tr>
+</tbody></table>
+<p>The stored order is: the smallest map of averages (64× coarser), then the differences that refine it to 32×, then to 16×, and so on.
+Reading up to any level gives the map of <b>block averages</b> at that scale: the same thing a COG overview stores, but here it is part of the data rather than a copy next to it.
+The very first section also gives the chunk's mean. Together with the "energy" (sum of squares) of each level, which the header records, it gives the variance.</p>
+</div>
+<p>For whole numbers the averages are rounded so that the transform stays exactly reversible; this is a standard trick known as the S-transform or integer lifting.
+There is also a <b>5/3</b> variant, the transform of lossless JPEG 2000. It compresses slightly better, but its coarse maps are smoothed samples rather than exact averages.</p>
+<div class="card"><div class="legend lg"></div><div id="m-wavelet"></div></div>
+<p><b>Costs.</b> Lossless: 8% (Haar) and 4% (5/3) larger than the best stock codec. Lossy at 10⁻³: 35% and 22% larger than SZ3. Decoding everything is slower than pcodec in this Python/numba implementation, about as slow as OpenJPEG.</p>
+
+<h2 id="s-compare">Side by side</h2>
+<div class="card"><div id="m-compare"></div></div>
+<p class="note">Sizes are medians over the large chunks, relative to the best stock codec of the same kind (lossless: best of pcodec, shuffle + zstd and JPEG 2000; lossy: SZ3 at the same error).
+Inside every section the numbers are compressed with zstd or with Huffman coding + zstd, whichever is smaller, so size differences come from the layout and not from a weaker compressor.
+Code: <a href="https://github.com/ashiklom/simon-code-research/tree/main/partial-chunk-reads/src/pcr/co"><code>src/pcr/co/</code></a>.</p>
+</main>
+<div id="tip" role="tooltip"></div>
+<script type="module" src="/src/methods.js"></script>
+</body>
+</html>
