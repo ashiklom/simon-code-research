@@ -56,7 +56,7 @@ def modes_eof(A):
 
 def modes_dct(A):
     """DCT-II along time (orthonormal), coefficient fields ordered by their energy (the order is a short index list in
-    the header; lowest-frequency-first would put a diurnal cycle sampled 6-hourly at the very end).
+    the header; lowest-frequency-first would put the daily cycle of 6-hourly data halfway down the list).
     'Scores' are the basis functions, 'maps' the coefficient fields."""
     T = A.shape[0]
     C = dct(A, axis=0, norm="ortho")
@@ -133,7 +133,23 @@ def run(name):
     return out
 
 
+def series():
+    """One grid point's 2 m temperature series from the ERA5 stack, for the DCT appendix page: the land point with the
+    strongest daily cycle (largest DCT term at one cycle per day).  Writes results/eof_series.json."""
+    X = data.load_stack("real_era5_t2m_stack").astype(np.float64)
+    T = X.shape[0]
+    k = T // 4  # 6-hourly: one cycle per day = T/4 cycles over the record = DCT index 2 * T/4
+    C = dct(X, axis=0, norm="ortho")
+    i, j = np.unravel_index(np.argmax(np.abs(C[2 * k])), X.shape[1:])
+    y0, _, x0, _ = 100, 356, 496, 1008  # data.era5_stack default region (rows from 90N, columns rolled so 0E = 720)
+    out = dict(var="2 m temperature (K)", start="2023-06-01T00:00", step_hours=6, lat=90 - 0.25 * (y0 + int(i)), lon=0.25 * (x0 + int(j) - 720),
+               values=[round(float(v), 3) for v in X[:, i, j]])
+    (RES / "eof_series.json").write_text(json.dumps(out, separators=(",", ":")))
+    return out
+
+
 def main():
+    series()
     out = []
     for name in data.STACKS:
         print(name, flush=True)
