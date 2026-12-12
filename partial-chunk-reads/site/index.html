@@ -7,7 +7,7 @@
 </head>
 <body>
 <main>
-<nav class="pages"><a href="./">Partial reads of compressed chunks</a><a href="methods.html">How the new formats work</a><a href="precision.html">Pyramids by precision and rank</a><a href="pyramid.html">Overviews as predictors</a><a href="appendix.html">Appendix</a></nav>
+<nav class="pages"><a href="./">Partial reads of compressed chunks</a><a href="methods.html">How the new formats work</a><a href="precision.html">Pyramids by precision and rank</a><a href="pyramid.html">Overviews as predictors</a><a href="appendix.html">Appendix</a><a href="bibliography.html">Bibliography</a></nav>
 <h1>Can you read part of a compressed chunk?</h1>
 <p class="lede">Yes, for some codecs and some questions. A compressed chunk is not always the smallest readable unit, but the codecs that compress best give away the least.</p>
 <p>The conventional wisdom for chunked arrays (Zarr, HDF5, COG) is that you must fetch and decode a whole chunk to learn anything about it. This experiment reads only <i>part</i> of a compressed chunk and uses
