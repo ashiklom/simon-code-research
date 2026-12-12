@@ -38,3 +38,17 @@ The plan (PLAN.md) was then approved without changes.
 
 A related but separate idea to explore here too: Rather than chunking arrays in space/time and/or pyramid-ing by spatial resolution, what if we did this by precision. E.g., store the low precision exponent and mantissa bits as the "overview", then the higher precision bits separately, and combine the two together for full precision when needed. Or, decompose the data into principal components/EOFs (or more sophisticated computer science methods) in the encoding, and then allow partial decoding by reconstructing from only the first Z principal components (user specified). Probably more prior art here. Just use your judgement for how to do this (including your extensions) -- I don't need to review the plan. Keep this somewhat separated (e.g., different pages; different headings in descriptions) from the compression-focused work above.
 In addition to the above, can you also use overviews (or similar) to improve the compression efficiency of the final data? As in, if you have to compute the overviews anyway (e.g. for COG), can the higher resolution views just be deltas on top of the coarser overview values, and if so, does storing data that way give you higher compression efficiency (smaller files), possibly at the cost of slower reads (because now you always have to read the overviews)? Do experiments on this too.
+
+## Claude: question
+
+Real S3/CloudFront check: upload 50 encoded chunks (603 MB) to `s3://ycgs-use1-public/simon-code-research/partial-chunk-reads/netcheck/` in INTELLIGENT_TIERING (about $0.015 per month), then replay the logged request patterns once through CloudFront and once direct from S3 (about 0.8 GB and 2,000 requests per pass; about $0.07 of S3 egress). The largest method issues 526 requests, so CloudFront's rate limit may block some methods.
+
+> Want me to upload these 50 files to the public bucket and run one replay pass through CloudFront and one direct from S3?
+
+## Follow-up 2
+
+`/model claude-opus-5-5`
+
+No, don't do the S3 tests. Any method that conceivably could get rate limited (or which has to issue many requests) defeats the point.
+
+Add a methods page explaining the new compression formats you created. Keep the language accessible. Add appendix pages with even more detailed and basic explanations of the trickier concepts like Haar measures, wavelets, etc. Suggest some appendix pages and ask me about creating them -- some concepts can be assumed knowledge.
