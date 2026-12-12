@@ -267,3 +267,15 @@ def test_j2k_truncated_equals_reduced():
         s = RangeStore(b)
         ov = others.j2k_overview(Reader(s), r)
         assert np.array_equal(ov, others.j2k_decode(b, r)) and s.bytes_read < len(b)
+
+
+def test_all_nan_chunk():
+    from pcr.co import block, levels, planes, wavelet, hist
+    from pcr.store import RangeStore, Reader
+
+    a = np.full((64, 128), np.nan, np.float32)
+    for mod, kw in ((block, dict(eb=0.0)), (block, dict(eb=0.01)), (planes, {}), (hist, {}), (levels, dict(eb=0.01)), (wavelet, dict(eb=0.01))):
+        d = mod.decode(Reader(RangeStore(mod.encode(a, **kw))))
+        assert d.shape == a.shape and np.isnan(d).all(), mod.__name__
+    f = block.value_filter(Reader(RangeStore(block.encode(a, eb=0.01))))
+    assert f(-1e30, 1e30) in (True, False)

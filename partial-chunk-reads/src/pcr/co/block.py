@@ -71,8 +71,8 @@ def encode(a, eb=0.0):
     meta = dict(codec=NAME, dtype=a.dtype.str, shape=[H, W], eb=float(eb), has_nan=has_nan)
     if eb > 0:
         fin = a[~nan] if has_nan else a
-        gmin = float(fin.min())
-        ulp = float(np.spacing(np.float32(max(abs(gmin), abs(float(fin.max())))))) if a.dtype == np.float32 else 0.0
+        gmin = float(fin.min()) if fin.size else 0.0  # an all-NaN chunk has no finite range
+        ulp = float(np.spacing(np.float32(max(abs(gmin), abs(float(fin.max())))))) if a.dtype == np.float32 and fin.size else 0.0
         step = 2 * (eb - 2 * ulp)
         assert step > 0, "error bound below the data type's resolution"
         q = np.rint(((np.where(nan, gmin, a) if has_nan else a).astype(np.float64) - gmin) / step)
@@ -109,7 +109,7 @@ def encode(a, eb=0.0):
             warnings.simplefilter("ignore")
             mv = np.nanmean(_blocks(a).astype(np.float64), axis=1)
         mu = to_ordered(np.where(np.isnan(mv), 0, mv).astype(a.dtype)).astype(np.uint64)
-        moff = np.where(np.isnan(mv), 0, np.maximum(mu, mins) - mins).astype(np.int64) if True else None
+        moff = np.where(np.isnan(mv), 0, np.maximum(mu, mins) - mins).astype(np.int64)
     else:
         nv = nvalid.astype(np.float64) if has_nan else float(BS * BS)
         with np.errstate(invalid="ignore", divide="ignore"):
