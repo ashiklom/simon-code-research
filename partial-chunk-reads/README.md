@@ -22,6 +22,13 @@ five new formats in plain language, with worked examples and their real byte lay
 [prediction and error bounds](https://ashiklom.github.io/simon-code-research/partial-chunk-reads/appendix-prediction.html) and the
 [discrete cosine transform](https://ashiklom.github.io/simon-code-research/partial-chunk-reads/appendix-dct.html) from scratch.
 
+The [annotated bibliography](https://ashiklom.github.io/simon-code-research/partial-chunk-reads/bibliography.html)
+lists 95 papers, specifications and design discussions in four relevance tiers, each marked by how much was read
+(full text, abstract, or title only). Every ingredient of the five formats has prior art (IPComp and STZ for
+co-levels, idx2 and PMGARD for co-wavelet and co-planes, small materialized aggregates and Data Blocks for co-block,
+PairwiseHist and ALACRITY for co-hist). None of the sources found measures partial reads inside a compressed chunk
+in terms of object-storage requests and latency.
+
 Things marked *(mine)* were not in the original question: baselines, extensions, foot-guns and prior art added by
 Claude.
 

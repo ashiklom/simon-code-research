@@ -3,6 +3,6 @@
 build = "mise install && mise run site"
 output = "_site"
 
-models = ["claude-fable-5-2"]
+models = ["claude-fable-5-2", "claude-opus-5-5"]
 tools = ["python", "pixi", "mise", "numpy", "numba", "numcodecs", "imagecodecs", "pcodec", "zstandard", "pyzstd", "blosc", "blosc2", "bitshuffle", "LERC", "ecCodes", "OpenJPEG",
          "libjxl", "zfp", "pysz (SZ3)", "pywavelets", "scipy", "zarr", "boto3", "pytest", "vite", "d3", "javascript", "playwright"]
