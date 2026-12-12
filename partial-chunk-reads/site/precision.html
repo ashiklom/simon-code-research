@@ -7,7 +7,7 @@
 </head>
 <body>
 <main>
-<nav class="pages"><a href="./">Partial reads of compressed chunks</a><a href="methods.html">How the new formats work</a><a href="precision.html">Pyramids by precision and rank</a><a href="pyramid.html">Overviews as predictors</a></nav>
+<nav class="pages"><a href="./">Partial reads of compressed chunks</a><a href="methods.html">How the new formats work</a><a href="precision.html">Pyramids by precision and rank</a><a href="pyramid.html">Overviews as predictors</a><a href="appendix.html">Appendix</a></nav>
 <h1>Pyramids by precision and by rank</h1>
 <p class="lede">A pyramid does not have to be spatial. This page tries two other orderings of the same bytes: by <b>precision</b> (coarse values first, refinements after) and by <b>rank</b> (leading principal components first).
 Both work. Precision layers cost 4–18% over a single-shot codec at each level; rank layers are worth it only for stacks that really are low-rank.</p>
@@ -40,7 +40,7 @@ SZ3 residual layers cost 4–18%; plain quantisation layers 26–85%, mostly bec
 Each is stored as time mean, then modes in order of explained variance, then a residual that restores a maximum error of 10⁻³ × range:</p>
 <ul>
 <li><b>EOF</b>: principal components. Each mode is a spatial pattern (an SZ3 map) and a score per time step.</li>
-<li><b>DCT in time</b> <span class="mine">mine</span>: a fixed basis, so there are no scores to store; coefficient fields in order of energy. (Lowest frequency first is a trap: 6-hourly data has its diurnal cycle at the far end.)</li>
+<li><b>DCT in time</b> <span class="mine">mine</span>: a fixed basis, so there are no scores to store; coefficient fields in order of energy. (Slowest first is a trap: with 6-hourly data over 60 days the daily cycle is wave 120 of 240. See the <a href="appendix-dct.html">DCT appendix</a>.)</li>
 </ul>
 <p>Reading the mean and the first <i>z</i> modes gives a rank-<i>z</i> version of <b>every</b> time step at once. The chart puts that against the obvious alternative for the same bytes: the whole stack with SZ3 at a looser error bound,
 that is, precision as the overview axis instead of rank.</p>

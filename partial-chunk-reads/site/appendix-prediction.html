@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prediction and error bounds</title>
+</head>
+<body>
+<main>
+<nav class="pages"><a href="./">Partial reads of compressed chunks</a><a href="methods.html">How the new formats work</a><a href="precision.html">Pyramids by precision and rank</a><a href="pyramid.html">Overviews as predictors</a><a href="appendix.html">Appendix</a></nav>
+<p class="note"><a href="appendix.html">Appendix</a></p>
+<h1>Prediction and error bounds</h1>
+<p class="lede">Error-bounded compressors such as SZ3 do not store values. They store how far off a guess was, rounded so that the final error can never exceed a chosen bound.</p>
+<p>This is how <a href="methods.html#s-levels"><code>co-levels</code></a> and the lossy modes of the other formats work. The precision layers on the <a href="precision.html">precision page</a> apply the same idea again to whatever error is left.</p>
+
+<h2>Rounding with a guaranteed error</h2>
+<p>Suppose any value may be off by at most <i>e</i>. Round every value to the nearest multiple of 2<i>e</i>: the nearest grid point is never further than half a step, that is <i>e</i>, away.</p>
+<div class="card"><p>With <i>e</i> = 0.25 the grid is 0, 0.5, 1.0, 1.5, … A value of 10.23 becomes 10.0 (off by 0.23), 10.94 becomes 11.0 (off by 0.06). Store the grid index (20 and 22) instead of the value.</p></div>
+<p>Indexes are whole numbers, but still large ones. The next step makes them small.</p>
+
+<h2>Guess first, then round the miss</h2>
+<p>Instead of rounding the value, guess it from values already known, and round only the miss (value − guess) to a multiple of 2<i>e</i>. The stored number is the miss in grid steps, the <b>code</b>. When data is smooth the guesses are good and most codes are 0 or ±1, which compress to a fraction of a bit each.</p>
+<p>The crucial detail: the guess is made from the <b>reconstructed</b> values, the ones the reader will also have, not from the originals. Encoder and reader then make exactly the same guess, and each value's error is only its own rounding error, at most <i>e</i>. Errors never pile up.</p>
+
+<h2>Coarse to fine</h2>
+<p>SZ3 makes its guesses level by level. Along one row of nine points:</p>
+<ol>
+<li>Points 0 and 8 have no neighbours yet. They are rounded and stored directly.</li>
+<li>Point 4 is guessed as the average of points 0 and 8.</li>
+<li>Points 2 and 6 are guessed from their neighbours two steps away.</li>
+<li>The odd points are guessed from their direct neighbours.</li>
+</ol>
+<div class="card"><p>Worked through with <i>e</i> = 0.25:</p>
+<table><thead><tr><th>Point</th><th class="num">Value</th><th>Guess from</th><th class="num">Guess</th><th class="num">Code</th><th class="num">Reconstructed</th><th class="num">Error</th></tr></thead><tbody>
+<tr><td>0</td><td class="num">10.23</td><td>nothing</td><td class="num">0</td><td class="num">20</td><td class="num">10.00</td><td class="num">−0.23</td></tr>
+<tr><td>8</td><td class="num">11.12</td><td>nothing</td><td class="num">0</td><td class="num">22</td><td class="num">11.00</td><td class="num">−0.12</td></tr>
+<tr><td>4</td><td class="num">13.08</td><td>0 and 8</td><td class="num">10.50</td><td class="num">5</td><td class="num">13.00</td><td class="num">−0.08</td></tr>
+<tr><td>2</td><td class="num">11.31</td><td>0 and 4</td><td class="num">11.50</td><td class="num">0</td><td class="num">11.50</td><td class="num">+0.19</td></tr>
+<tr><td>6</td><td class="num">12.21</td><td>4 and 8</td><td class="num">12.00</td><td class="num">0</td><td class="num">12.00</td><td class="num">−0.21</td></tr>
+<tr><td>1</td><td class="num">10.94</td><td>0 and 2</td><td class="num">10.75</td><td class="num">0</td><td class="num">10.75</td><td class="num">−0.19</td></tr>
+<tr><td>3</td><td class="num">12.42</td><td>2 and 4</td><td class="num">12.25</td><td class="num">0</td><td class="num">12.25</td><td class="num">−0.17</td></tr>
+<tr><td>5</td><td class="num">12.97</td><td>4 and 6</td><td class="num">12.50</td><td class="num">1</td><td class="num">13.00</td><td class="num">+0.03</td></tr>
+<tr><td>7</td><td class="num">11.76</td><td>6 and 8</td><td class="num">11.50</td><td class="num">1</td><td class="num">12.00</td><td class="num">+0.24</td></tr>
+</tbody></table>
+<p class="note">Guess = average of the two reconstructed neighbours; reconstructed = guess + code × 0.5. Every error is within ±0.25. The codes are 20 22 5 0 0 0 0 1 1: after the first two, all small.</p></div>
+<p>Real SZ3 works the same way with two refinements: where four neighbours are available it fits a cubic curve through them rather than averaging two, and in two dimensions it interpolates along rows and then along columns, so each level fills three of every four new points.
+A code that would be too large (a guess that missed badly, at a spike or an edge) is flagged and the value is stored separately.</p>
+
+<h2>What this means for partial reads</h2>
+<ul>
+<li><b>Overviews.</b> After the coarse levels, the reader has every 8th point, say, and those values are <i>exactly</i> what the full decode gives there. <code>co-levels</code> stores each level separately so that these points can be read without the rest.</li>
+<li><b>They are samples, not averages.</b> Point 4 is the value at point 4, not the mean of points 2 to 6. On a slope this differs from the block averages a COG stores (see <a href="appendix-wavelets.html">where the overview pixels sit</a>).</li>
+<li><b>Typical error.</b> Rounding errors spread evenly between −<i>e</i> and +<i>e</i>, so the root-mean-square error is about <i>e</i>/√3 ≈ 0.58 <i>e</i>. The experiment measured 0.58 × 10⁻³ of the range at <i>e</i> = 10⁻³.</li>
+<li><b>Stock SZ3 cannot do this.</b> It codes all levels' codes as one compressed stream, so nothing decodes until most of the file has arrived.</li>
+</ul>
+<p class="note" style="margin-top:40px">Other appendix pages: <a href="appendix-haar.html">The Haar transform</a> · <a href="appendix-wavelets.html">Wavelets in general</a> · <a href="appendix-pyramids.html">Pyramids with and without redundancy</a> · <a href="appendix-dct.html">The discrete cosine transform</a></p>
+</main>
+<div id="tip" role="tooltip"></div>
+<script type="module" src="/src/appendix.js"></script>
+</body>
+</html>

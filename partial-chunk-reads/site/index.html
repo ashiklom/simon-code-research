@@ -7,7 +7,7 @@
 </head>
 <body>
 <main>
-<nav class="pages"><a href="./">Partial reads of compressed chunks</a><a href="methods.html">How the new formats work</a><a href="precision.html">Pyramids by precision and rank</a><a href="pyramid.html">Overviews as predictors</a></nav>
+<nav class="pages"><a href="./">Partial reads of compressed chunks</a><a href="methods.html">How the new formats work</a><a href="precision.html">Pyramids by precision and rank</a><a href="pyramid.html">Overviews as predictors</a><a href="appendix.html">Appendix</a></nav>
 <h1>Can you read part of a compressed chunk?</h1>
 <p class="lede">Yes, for some codecs and some questions. A compressed chunk is not always the smallest readable unit, but the codecs that compress best give away the least.</p>
 <p>The conventional wisdom for chunked arrays (Zarr, HDF5, COG) is that you must fetch and decode a whole chunk to learn anything about it. This experiment reads only <i>part</i> of a compressed chunk and uses
@@ -150,7 +150,7 @@ Their metadata says how compressible the chunk is, not what is in it. Linear sta
 DEFLATE blocks have no length prefix at all, so only the first table is reachable, and it describes only the first block.</li>
 <li><b>Few bytes can still be many round trips.</b> Chained layouts (zstd blocks, Blosc streams, bitshuffle blocks) need a request per hop. A read of 4% of the bytes in 127 sequential requests is far slower than reading everything once.</li>
 <li><b>Overviews from decimation or 5/3 wavelets are shifted by half a block.</b> Their coarse samples sit at the top-left sample of each block, not at its centre. Against block means this shows up as an error that
-grows with the gradient and with the overview factor. Haar low-pass bands are true block means.</li>
+grows with the gradient and with the overview factor. Haar low-pass bands are true block means (<a href="appendix-wavelets.html">why</a>).</li>
 <li><b>Dropping low bits biases toward zero</b> unless the missing bits are filled at their mid-point; every reduced-precision reader here does that. For floats, the top byte is sign + most of the exponent, so one byte is useless and two bytes are needed for a usable field.</li>
 <li><b>Bit-width bounds are exponentially loose for raw floats.</b> A frame-of-reference block over IEEE bit patterns bounds a value to a power-of-two range of <i>bit patterns</i>, which can span orders of magnitude in value. Mid-range estimates from them fail badly on zero-inflated data such as precipitation.</li>
 <li><b>NaN and fill values</b> need their own count per block (or a mask): a single NaN otherwise poisons a mean or a wavelet block.</li>

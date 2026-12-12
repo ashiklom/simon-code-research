@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wavelets in general</title>
+</head>
+<body>
+<main>
+<nav class="pages"><a href="./">Partial reads of compressed chunks</a><a href="methods.html">How the new formats work</a><a href="precision.html">Pyramids by precision and rank</a><a href="pyramid.html">Overviews as predictors</a><a href="appendix.html">Appendix</a></nav>
+<p class="note"><a href="appendix.html">Appendix</a></p>
+<h1>Wavelets in general</h1>
+<p class="lede">A wavelet transform splits data into a smooth half and a detail half, then splits the smooth half again, and so on. The <a href="appendix-haar.html">Haar transform</a> is the simplest one. JPEG 2000 uses a smoother one called 5/3.</p>
+
+<h2>Smooth half and detail half</h2>
+<p>Every wavelet transform has the same shape. Take a row of values and produce two rows half as long:</p>
+<ul>
+<li>a <b>low-pass</b> row: a smoothed, half-resolution version of the data;</li>
+<li>a <b>high-pass</b> row: the detail needed to get back from the smooth version to the original.</li>
+</ul>
+<p>Then apply the same split to the low-pass row, again and again. The result is a short, very smooth row plus details at every scale. For Haar, low-pass means "average of each pair" and high-pass means "difference of each pair". Other wavelets use more neighbours for both.</p>
+
+<h2>Lifting: building a wavelet from small reversible steps</h2>
+<p>Most wavelets used for lossless coding are written as <i>lifting</i> steps. Split the row into even and odd positions, then:</p>
+<ol>
+<li><b>Predict</b> each odd value from the even values around it, and keep only the prediction error. That error is the detail.</li>
+<li><b>Update</b> each even value with a little of the neighbouring details, so that the even values become a fair smooth version of the row rather than a plain subsample.</li>
+</ol>
+<p>Each step is undone by running it backwards with the opposite sign, and the rounding inside each step is undone exactly as well. That is why these transforms can be lossless on whole numbers.</p>
+<div class="card"><table><thead><tr><th>Wavelet</th><th>Predict odd value from</th><th>Detail</th><th>Smooth value</th></tr></thead><tbody>
+<tr><td>Haar</td><td>the even value to its left</td><td>odd − even</td><td>even + detail/2: the pair average</td></tr>
+<tr><td>5/3 (LeGall)</td><td>the average of the even values on both sides</td><td>odd − ⌊(left + right)/2⌋</td><td>even + ⌊(detail on left + detail on right + 2)/4⌋</td></tr>
+</tbody></table>
+<p class="note">The Haar page wrote differences as left − right; here they are odd − even, the same numbers with the opposite sign. "5/3" counts how many input values feed one smooth and one detail value. Lossless JPEG 2000 uses exactly these steps.</p></div>
+
+<h2>Why 5/3 compresses better on smooth data</h2>
+<p>Take a ramp, 0 1 2 3 4 5 6 7. Haar predicts each odd value from the one to its left, so every detail is 1: four non-zero numbers. 5/3 predicts each odd value from the average of both neighbours, which on a straight line is exactly right:</p>
+<div class="card"><table><thead><tr><th>Input</th><th>Haar details</th><th>5/3 details</th></tr></thead><tbody>
+<tr><td class="mono">0 1 2 3 4 5 6 7</td><td class="mono">1 1 1 1</td><td class="mono">0 0 0 1</td></tr>
+</tbody></table>
+<p class="note">The last 5/3 detail is not zero because the row ends: there is no even value to the right of 7, so the edge is mirrored. In the experiment, 5/3 files were about 4% smaller than Haar ones (lossless) and 10% smaller (lossy).</p></div>
+<p>The flip side: on rough data, a two-sided guess is not better than a one-sided one. For the row 6 8 5 3 7 7 2 4, the Haar details (odd − even) are 2 −2 0 2 and the 5/3 details 3 −3 3 2.</p>
+
+<h2>Two dimensions: sub-bands</h2>
+<p>For an image, split every row, then every column. Each step gives four quarter-size images, called <b>sub-bands</b>:</p>
+<div class="card">
+<div class="grid2">
+<svg viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="Three levels of wavelet sub-bands nested in a square">
+<g class="bands" font-size="12">
+<rect x="0" y="0" width="240" height="240" class="b0"/><rect x="0" y="0" width="120" height="120" class="b1"/><rect x="0" y="0" width="60" height="60" class="b2"/><rect x="0" y="0" width="30" height="30" class="b3"/>
+<line x1="120" y1="0" x2="120" y2="240"/><line x1="0" y1="120" x2="240" y2="120"/><line x1="60" y1="0" x2="60" y2="120"/><line x1="0" y1="60" x2="120" y2="60"/><line x1="30" y1="0" x2="30" y2="60"/><line x1="0" y1="30" x2="60" y2="30"/>
+<text x="15" y="19" text-anchor="middle">LL₃</text><text x="45" y="19" text-anchor="middle">HL₃</text><text x="15" y="49" text-anchor="middle">LH₃</text><text x="45" y="49" text-anchor="middle">HH₃</text>
+<text x="90" y="34" text-anchor="middle">HL₂</text><text x="30" y="94" text-anchor="middle">LH₂</text><text x="90" y="94" text-anchor="middle">HH₂</text>
+<text x="180" y="64" text-anchor="middle">HL₁</text><text x="60" y="184" text-anchor="middle">LH₁</text><text x="180" y="184" text-anchor="middle">HH₁</text>
+</g></svg>
+<div>
+<ul>
+<li><b>LL</b>: smooth in both directions. The quarter-size overview.</li>
+<li><b>HL</b>: detail across columns (vertical edges).</li>
+<li><b>LH</b>: detail across rows (horizontal edges).</li>
+<li><b>HH</b>: detail in both directions (corners, texture).</li>
+</ul>
+<p>The next step splits only LL. After three steps, the top-left corner LL₃ is an image 8 times coarser in each direction, and the bands around it add detail back level by level.
+The finest three bands hold three quarters of all the numbers.</p>
+<p class="note"><code>co-wavelet</code> stores LL₆ first, then the three bands of level 6 together (called <code>D6</code> on the methods page), then level 5, and so on.</p>
+</div></div></div>
+
+<h2>Where the overview pixels sit</h2>
+<p>A Haar smooth value is the average of its pair, so it describes the middle of the pair. A 5/3 smooth value is the <i>even</i> sample, nudged a little by its neighbours: it still describes the position of that even sample.
+After three levels, a 5/3 LL value describes roughly the top-left pixel of its 8 × 8 block, not the block's centre, which is 3.5 pixels away in each direction.</p>
+<p>On a slope this matters. If values rise by <i>g</i> per pixel, a value from the corner is off from the block's average by about 3.5 <i>g</i> in each direction. Plain decimation (keeping every 8th pixel) has the same offset.
+In the experiment these overviews were about 5% of the range away from true block means at 8×; Haar's were 2 × 10⁻⁴ away. If you want overviews that match a COG's, use Haar; if you want the smallest file and do not mind the shift, use 5/3.</p>
+
+<h2>Where this is used</h2>
+<ul>
+<li><b>JPEG 2000</b>: 5/3 for lossless, the smoother 9/7 wavelet for lossy coding. Its codestream can be ordered resolution by resolution, which is what made stock JPEG 2000 overviews work in this experiment.</li>
+<li><b>SPERR</b> and other scientific compressors use 9/7 and code the bands bit plane by bit plane, which makes them truncatable in precision as well.</li>
+<li>The 9/7 wavelet was not implemented here.</li>
+</ul>
+<p class="note" style="margin-top:40px">Other appendix pages: <a href="appendix-haar.html">The Haar transform</a> · <a href="appendix-pyramids.html">Pyramids with and without redundancy</a> · <a href="appendix-prediction.html">Prediction and error bounds</a> · <a href="appendix-dct.html">The discrete cosine transform</a></p>
+</main>
+<div id="tip" role="tooltip"></div>
+<script type="module" src="/src/appendix.js"></script>
+</body>
+</html>

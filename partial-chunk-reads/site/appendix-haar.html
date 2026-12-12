@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Haar transform</title>
+</head>
+<body>
+<main>
+<nav class="pages"><a href="./">Partial reads of compressed chunks</a><a href="methods.html">How the new formats work</a><a href="precision.html">Pyramids by precision and rank</a><a href="pyramid.html">Overviews as predictors</a><a href="appendix.html">Appendix</a></nav>
+<p class="note"><a href="appendix.html">Appendix</a></p>
+<h1>The Haar transform</h1>
+<p class="lede">The Haar transform replaces pairs of numbers by their average and their difference. Repeating that on the averages builds a pyramid of block averages inside the data itself, without storing anything twice.</p>
+<p>It is used by <a href="methods.html#s-wavelet"><code>co-wavelet</code></a>, which gave the fastest overviews and the best mean estimates in this experiment. <a href="appendix-wavelets.html">Wavelets in general</a> puts it in a wider family.</p>
+
+<h2>One row of numbers</h2>
+<p>Start with eight values:</p>
+<div class="card"><p class="mono big">6 &nbsp; 8 &nbsp; 5 &nbsp; 3 &nbsp; 7 &nbsp; 7 &nbsp; 2 &nbsp; 4</p></div>
+<p>Pair them up, (6, 8), (5, 3), (7, 7), (2, 4), and keep two numbers per pair: the <b>average</b> and the <b>difference</b> (left minus right).</p>
+<div class="card"><table><thead><tr><th>Pair</th><th class="num">Average</th><th class="num">Difference</th></tr></thead><tbody>
+<tr><td>6, 8</td><td class="num">7</td><td class="num">−2</td></tr>
+<tr><td>5, 3</td><td class="num">4</td><td class="num">2</td></tr>
+<tr><td>7, 7</td><td class="num">7</td><td class="num">0</td></tr>
+<tr><td>2, 4</td><td class="num">3</td><td class="num">−2</td></tr>
+</tbody></table></div>
+<p>Nothing is lost. From an average <i>m</i> and a difference <i>d</i> the pair comes back as <i>m</i> + <i>d</i>/2 and <i>m</i> − <i>d</i>/2: for the first pair, 7 + (−1) = 6 and 7 − (−1) = 8.</p>
+<p>Now do the same to the four averages (7, 4, 7, 3), and again to the result:</p>
+<div class="card"><table><thead><tr><th>Step</th><th>Averages</th><th>Differences</th><th>Each average is the mean of</th></tr></thead><tbody>
+<tr><td>1</td><td class="mono">7 4 7 3</td><td class="mono">−2 2 0 −2</td><td>2 values</td></tr>
+<tr><td>2</td><td class="mono">5.5 5</td><td class="mono">3 4</td><td>4 values</td></tr>
+<tr><td>3</td><td class="mono">5.25</td><td class="mono">0.5</td><td>all 8 values</td></tr>
+</tbody></table></div>
+<p>The transform is the last average followed by all the differences, coarsest first:</p>
+<div class="card"><p class="mono big"><span class="hl1">5.25</span> &nbsp;|&nbsp; <span class="hl2">0.5</span> &nbsp;|&nbsp; <span class="hl3">3 &nbsp;4</span> &nbsp;|&nbsp; −2 &nbsp;2 &nbsp;0 &nbsp;−2</p>
+<p class="note">Still eight numbers. Read from the left, it gets more detailed the further you read:</p>
+<ul>
+<li>1 number: the mean of all values, 5.25.</li>
+<li>2 numbers: the means of each half, 5.5 and 5.</li>
+<li>4 numbers: the means of each quarter, 7, 4, 7, 3.</li>
+<li>8 numbers: the original values.</li>
+</ul></div>
+<p>That is the whole trick. Any prefix is a coarser version of the data, and the coarse values are exact <b>block means</b>, the same numbers a Cloud-Optimized GeoTIFF stores in its overviews. Here they are not a copy next to the data; they are part of it.</p>
+
+<h2>Why it compresses</h2>
+<p>For smooth data, neighbours are similar, so most differences are close to zero, and runs of small numbers compress very well. Three quarters of all the numbers are the finest differences, so that is where the savings are.
+In one ERA5 temperature chunk coded this way (lossy, max error 10⁻³ of the range), the finest differences take 155 KB, the coarse average map 264 bytes, and the whole chunk 232 KB out of 2.9 MB raw.</p>
+
+<h2>A grid of numbers</h2>
+<p>In two dimensions the pairs become 2 × 2 squares. One step keeps four numbers per square: the average and three differences.</p>
+<div class="card">
+<div class="grid2">
+<div><p class="note">4 × 4 values, four 2 × 2 squares</p>
+<table class="mat"><tbody>
+<tr><td class="q1">10</td><td class="q1">12</td><td class="q2">20</td><td class="q2">22</td></tr>
+<tr><td class="q1">14</td><td class="q1">16</td><td class="q2">24</td><td class="q2">26</td></tr>
+<tr><td class="q3">30</td><td class="q3">30</td><td class="q4">40</td><td class="q4">44</td></tr>
+<tr><td class="q3">30</td><td class="q3">30</td><td class="q4">40</td><td class="q4">40</td></tr>
+</tbody></table></div>
+<div><p class="note">After one step</p>
+<table><thead><tr><th>Square</th><th class="num">Average</th><th class="num">Left − right</th><th class="num">Top − bottom</th><th class="num">Diagonal</th></tr></thead><tbody>
+<tr><td>top left</td><td class="num">13</td><td class="num">−2</td><td class="num">−4</td><td class="num">0</td></tr>
+<tr><td>top right</td><td class="num">23</td><td class="num">−2</td><td class="num">−4</td><td class="num">0</td></tr>
+<tr><td>bottom left</td><td class="num">30</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr>
+<tr><td>bottom right</td><td class="num">41</td><td class="num">−2</td><td class="num">2</td><td class="num">−4</td></tr>
+</tbody></table></div>
+</div>
+<p class="note">"Left − right" is the average of the two row differences, "top − bottom" the difference of the two row averages, and "diagonal" the difference of the two row differences (left column minus right column, top row minus bottom row).
+For the top-left square: ((10 − 12) + (14 − 16)) / 2 = −2; (10 + 12)/2 − (14 + 16)/2 = −4; (10 − 12) − (14 − 16) = 0.</p>
+</div>
+<p>The four averages form a 2 × 2 map, the half-resolution overview. The next step turns that map into one average (26.75, the mean of all sixteen values) and three more differences.
+In <code>co-wavelet</code> this is repeated six times, so the first section holds a map 64 times coarser than the chunk, and every following section refines it by a factor of two.</p>
+<p>The three kinds of difference are usually stored as three separate small images per step. Wavelet papers call them the HL, LH and HH bands, and the map of averages the LL band: see <a href="appendix-wavelets.html">wavelets in general</a>.</p>
+
+<h2>Whole numbers only: the S-transform</h2>
+<p>Averages of whole numbers are not always whole (the average of 7 and 4 is 5.5), and lossless coders work on whole numbers. The fix is to round the average down and keep the exact difference:</p>
+<div class="card">
+<p><i>l</i> = ⌊(<i>a</i> + <i>b</i>) / 2⌋, &nbsp; <i>h</i> = <i>a</i> − <i>b</i></p>
+<p>and to undo it:</p>
+<p><i>a</i> = <i>l</i> + ⌊(<i>h</i> + 1) / 2⌋, &nbsp; <i>b</i> = <i>a</i> − <i>h</i></p>
+<p class="note">For the pair (7, 4): <i>l</i> = ⌊11/2⌋ = 5 and <i>h</i> = 3. Back: <i>a</i> = 5 + ⌊4/2⌋ = 7, <i>b</i> = 7 − 3 = 4. The rounding cannot lose information, because the difference tells whether the sum was odd.</p>
+</div>
+<p>This version is known as the S-transform, and the trick of doing a transform as a series of small reversible integer steps is called <i>lifting</i>. The price is that each stored average may be off by half a unit.
+<code>co-wavelet</code> rounds down along rows and up along columns, so these small errors cancel instead of piling up over six levels. In the results, the 8× overview was within 2 × 10⁻⁴ of the range of the exact block means.</p>
+
+<h2>Mean and variance for free</h2>
+<ul>
+<li><b>Mean.</b> The first section (the coarsest map) averages to the mean of the whole chunk. In this experiment the mean came from 0.12% of the bytes, within 6 × 10⁻⁶ of the range.</li>
+<li><b>Variance.</b> The variance needs the mean of the squared values, which no average map contains. An encoder has every level in hand anyway, so <code>co-wavelet</code> writes each level's sum of squares into the table of contents (a few numbers).
+Variance = mean of squares − mean². The same sums at the coarser levels tell how much of the variance sits at scales smaller than each block size.</li>
+</ul>
+<p class="note" style="margin-top:40px">Other appendix pages: <a href="appendix-wavelets.html">Wavelets in general</a> · <a href="appendix-pyramids.html">Pyramids with and without redundancy</a> · <a href="appendix-prediction.html">Prediction and error bounds</a> · <a href="appendix-dct.html">The discrete cosine transform</a></p>
+</main>
+<div id="tip" role="tooltip"></div>
+<script type="module" src="/src/appendix.js"></script>
+</body>
+</html>

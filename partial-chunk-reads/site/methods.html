@@ -7,7 +7,7 @@
 </head>
 <body>
 <main>
-<nav class="pages"><a href="./">Partial reads of compressed chunks</a><a href="methods.html">How the new formats work</a><a href="precision.html">Pyramids by precision and rank</a><a href="pyramid.html">Overviews as predictors</a></nav>
+<nav class="pages"><a href="./">Partial reads of compressed chunks</a><a href="methods.html">How the new formats work</a><a href="precision.html">Pyramids by precision and rank</a><a href="pyramid.html">Overviews as predictors</a><a href="appendix.html">Appendix</a></nav>
 <h1>How the new formats work</h1>
 <p class="lede">Five chunk formats were written for this experiment <span class="mine">mine</span>. None of them uses a new compression idea. Each one takes the idea
 behind a familiar codec and changes only the order of the bytes, so the useful parts of a chunk can be read on their own.</p>
@@ -62,6 +62,7 @@ The missing bytes are filled with the middle of their possible range, so the est
 <p><b>Costs.</b> Files are about 22% larger than the best stock lossless codec, because a byte plane cannot exploit patterns that run across byte boundaries. The decode is fast.
 <b>Limit:</b> the planes are spent on relative precision. For a usable map you need 2 of 4 bytes, which is already 17–23% of the file.</p>
 
+<p class="note">More: <a href="appendix-prediction.html">prediction and error bounds</a> explains the lossy mode used by all five formats.</p>
 <h2 id="s-hist">co-hist: a histogram at the front</h2>
 <p><b>Borrows from:</b> pcodec's binning, and dictionary encoding as in Parquet. <b>Good for:</b> statistics and "does this value occur?".</p>
 <p>The values are sorted into up to 256 bins of roughly equal count. Each value is then stored as two parts: <i>which bin</i> it is in, and <i>where inside the bin</i> it sits.
@@ -132,6 +133,7 @@ These are <b>exactly</b> the values the full decode would give at those points, 
 <p><b>Costs.</b> In lossy mode, 3% larger than SZ3, and the overviews are almost free. In lossless mode, about 9% larger than the best stock codec.
 <b>Limit:</b> an overview made of every eighth point is a <i>sample</i>, not an average. Against the block averages that a COG overview stores, it is off by about 5% of the range on steep gradients.</p>
 
+<p class="note">More: <a href="appendix-prediction.html">prediction and error bounds</a>, step by step.</p>
 <h2 id="s-wavelet">co-wavelet: averages and differences</h2>
 <p><b>Borrows from:</b> JPEG 2000 and other wavelet coders. <b>Good for:</b> overviews that are true block averages, the mean and variance, and small files.</p>
 <p>Take a 2 × 2 square of values. Keep their average, plus three differences: left vs right, top vs bottom, and diagonal. From these four numbers the original four come back exactly.
@@ -151,6 +153,7 @@ There is also a <b>5/3</b> variant, the transform of lossless JPEG 2000. It comp
 <div class="card"><div class="legend lg"></div><div id="m-wavelet"></div></div>
 <p><b>Costs.</b> Lossless: 8% (Haar) and 4% (5/3) larger than the best stock codec. Lossy at 10⁻³: 35% and 22% larger than SZ3. Decoding everything is slower than pcodec in this Python/numba implementation, about as slow as OpenJPEG.</p>
 
+<p class="note">More: <a href="appendix-haar.html">the Haar transform</a>, <a href="appendix-wavelets.html">wavelets in general</a>, <a href="appendix-pyramids.html">pyramids with and without redundancy</a>.</p>
 <h2 id="s-compare">Side by side</h2>
 <div class="card"><div id="m-compare"></div></div>
 <p class="note">Sizes are medians over the large chunks, relative to the best stock codec of the same kind (lossless: best of pcodec, shuffle + zstd and JPEG 2000; lossy: SZ3 at the same error).

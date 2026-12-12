@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Appendix</title>
+</head>
+<body>
+<main>
+<nav class="pages"><a href="./">Partial reads of compressed chunks</a><a href="methods.html">How the new formats work</a><a href="precision.html">Pyramids by precision and rank</a><a href="pyramid.html">Overviews as predictors</a><a href="appendix.html">Appendix</a></nav>
+<p class="note"><a href="appendix.html">Appendix</a></p>
+<h1>Appendix</h1>
+<p class="lede">Background for the trickier ideas used on the other pages, explained from scratch with small worked examples. Every number in the examples can be checked by hand.</p>
+<ul class="cards">
+<li><a href="appendix-haar.html"><b>The Haar transform</b></a><br><span class="note">Averages and differences, step by step; why the coarse values are exact block means; the integer version.</span></li>
+<li><a href="appendix-wavelets.html"><b>Wavelets in general</b></a><br><span class="note">Low-pass and high-pass halves, lifting, the 5/3 wavelet of JPEG 2000, sub-bands, and why some overviews are shifted.</span></li>
+<li><a href="appendix-pyramids.html"><b>Pyramids with and without redundancy</b></a><br><span class="note">Why a COG or a Laplacian pyramid stores a third more numbers than the image, and how wavelets avoid that.</span></li>
+<li><a href="appendix-prediction.html"><b>Prediction and error bounds</b></a><br><span class="note">How SZ3-style coders guess each value from coarser ones, and why rounding the guess error guarantees a maximum error.</span></li>
+<li><a href="appendix-dct.html"><b>The discrete cosine transform</b></a><br><span class="note">A fixed set of cosines as an alternative to EOFs, with an interactive example on a real temperature series.</span></li>
+</ul>
+<p class="note">Assumed knowledge, not covered here: principal components / EOFs, how floats are stored, entropy coding (Huffman, zstd), HTTP range requests, and computing means and standard deviations from summaries.</p>
+<p class="note" style="margin-top:40px">Other appendix pages: <a href="appendix-haar.html">The Haar transform</a> · <a href="appendix-wavelets.html">Wavelets in general</a> · <a href="appendix-pyramids.html">Pyramids with and without redundancy</a> · <a href="appendix-prediction.html">Prediction and error bounds</a> · <a href="appendix-dct.html">The discrete cosine transform</a></p>
+</main>
+<div id="tip" role="tooltip"></div>
+<script type="module" src="/src/appendix.js"></script>
+</body>
+</html>

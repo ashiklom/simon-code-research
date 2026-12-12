@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pyramids with and without redundancy</title>
+</head>
+<body>
+<main>
+<nav class="pages"><a href="./">Partial reads of compressed chunks</a><a href="methods.html">How the new formats work</a><a href="precision.html">Pyramids by precision and rank</a><a href="pyramid.html">Overviews as predictors</a><a href="appendix.html">Appendix</a></nav>
+<p class="note"><a href="appendix.html">Appendix</a></p>
+<h1>Pyramids with and without redundancy</h1>
+<p class="lede">An image plus all its overviews holds a third more numbers than the image alone. Storing each level as differences from the next coarser one does not change that count. Wavelets do: they hold exactly as many numbers as the image.</p>
+<p>This page backs <a href="pyramid.html">overviews as predictors</a>.</p>
+
+<h2>Counting numbers</h2>
+<p>Take an 8 × 8 image and overviews at 2×, 4× and 8×:</p>
+<div class="card"><table><thead><tr><th>Layout</th><th>What is stored</th><th class="num">Numbers</th></tr></thead><tbody>
+<tr><td>Image only</td><td>8 × 8</td><td class="num">64</td></tr>
+<tr><td>COG</td><td>8 × 8 image, plus 4 × 4, 2 × 2 and 1 × 1 overviews</td><td class="num">64 + 16 + 4 + 1 = 85</td></tr>
+<tr><td>Laplacian pyramid</td><td>1 × 1 overview, then for each finer level the difference from the coarser level blown up</td><td class="num">1 + 4 + 16 + 64 = 85</td></tr>
+<tr><td>Haar / wavelet</td><td>1 × 1 average, then 3 differences per square at each level</td><td class="num">1 + 3 + 12 + 48 = 64</td></tr>
+<tr><td>Interpolation pyramid</td><td>every 8th pixel, then only the pixels each finer level adds</td><td class="num">1 + 3 + 12 + 48 = 64</td></tr>
+</tbody></table>
+<p class="note">With more levels the COG and Laplacian totals approach 1 + ¼ + ¹⁄₁₆ + … = 4⁄3 of the image.</p></div>
+<p>A layout that holds exactly as many numbers as the image is called <b>critically sampled</b>. More numbers does not automatically mean a bigger file, because small differences compress well, but the extra numbers are a handicap the coder has to overcome.</p>
+
+<h2>The idea as asked: differences from the blown-up overview</h2>
+<p>Store the coarsest overview. For each finer level, blow up the level above (each pixel becomes a 2 × 2 square of the same value) and store only the difference from the real level. Most differences are small. This is a <b>Laplacian pyramid</b>, a standard tool in image processing.</p>
+<p>Take one 2 × 2 square and its overview value, the average:</p>
+<div class="card"><div class="grid2">
+<div><p class="note">Values</p><table class="mat"><tbody><tr><td>10</td><td>12</td></tr><tr><td>14</td><td>16</td></tr></tbody></table><p class="note">Average 13</p></div>
+<div><p class="note">Differences from the average</p><table class="mat"><tbody><tr><td>−3</td><td>−1</td></tr><tr><td>1</td><td>3</td></tr></tbody></table><p class="note">Sum: −3 − 1 + 1 + 3 = 0</p></div>
+</div></div>
+<p>The four differences always add up to zero, because the overview is their average. So one of them is redundant: given three, the fourth follows. Dropping it gives one overview value plus three numbers per square: the <a href="appendix-haar.html">Haar transform</a>.
+The Laplacian pyramid is the redundant form of the same idea, and Haar is the non-redundant one.</p>
+<p>A smarter blow-up (bilinear interpolation between neighbouring overview pixels instead of copying) predicts better, but the four differences then no longer add up to zero, so none can be dropped. You trade redundancy for better prediction. The 5/3 wavelet gets both: a two-sided prediction and no redundancy (see <a href="appendix-wavelets.html">wavelets</a>).</p>
+
+<h2>What the experiment found</h2>
+<p>File size relative to the image alone, same coder (pcodec), median over chunks:</p>
+<div class="card"><table><thead><tr><th>Layout</th><th class="num">Whole numbers</th><th class="num">Floats rounded to 10⁻³</th><th class="num">Floats, exact bits</th></tr></thead><tbody>
+<tr><td>COG: image + independent overviews</td><td class="num">1.33×</td><td class="num">1.47×</td><td class="num">1.38×</td></tr>
+<tr><td>Laplacian, copy blow-up</td><td class="num">1.23×</td><td class="num">1.45×</td><td class="num">1.44×</td></tr>
+<tr><td>Laplacian, bilinear blow-up</td><td class="num">1.23×</td><td class="num">1.20×</td><td class="num">1.54×</td></tr>
+<tr><td>Haar</td><td class="num">0.97×</td><td class="num">1.11×</td><td class="num">1.07×</td></tr>
+<tr><td>5/3 wavelet</td><td class="num">0.94×</td><td class="num">0.95×</td><td class="num">1.13×</td></tr>
+<tr><td>Interpolation pyramid</td><td class="num">0.95×</td><td class="num">0.93×</td><td class="num">1.12×</td></tr>
+</tbody></table>
+<p class="note">Six integer chunks, nine float chunks. Other coders give a similar ranking; see the <a href="pyramid.html">pyramid page</a> for all of them.</p></div>
+<ul>
+<li>Independent overviews cost more than the third that the count suggests, because coarse images are rougher and compress worse.</li>
+<li>The Laplacian pyramid recovers some of that, but stays clearly above the image alone.</li>
+<li>The critically sampled layouts end up within about 10% of the image alone, either way. A good coder for the image alone already predicts each pixel from its neighbours, so the pyramid has little left to win.</li>
+</ul>
+
+<h2>The cost: reading the full resolution</h2>
+<p>With a COG, the full-resolution image can be read on its own. With a Laplacian or wavelet pyramid it cannot: every finer level is meaningless without the coarser ones. In a single chunk this costs no extra requests (the coarse levels are the first few hundred bytes of the same object), only CPU for undoing the transform.
+In a tiled layout, where each level is a separate set of tiles, a full-resolution read would also need the matching tiles of every coarser level. That case was not measured.</p>
+<p class="note" style="margin-top:40px">Other appendix pages: <a href="appendix-haar.html">The Haar transform</a> · <a href="appendix-wavelets.html">Wavelets in general</a> · <a href="appendix-prediction.html">Prediction and error bounds</a> · <a href="appendix-dct.html">The discrete cosine transform</a></p>
+</main>
+<div id="tip" role="tooltip"></div>
+<script type="module" src="/src/appendix.js"></script>
+</body>
+</html>

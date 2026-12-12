@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The discrete cosine transform</title>
+</head>
+<body>
+<main>
+<nav class="pages"><a href="./">Partial reads of compressed chunks</a><a href="methods.html">How the new formats work</a><a href="precision.html">Pyramids by precision and rank</a><a href="pyramid.html">Overviews as predictors</a><a href="appendix.html">Appendix</a></nav>
+<p class="note"><a href="appendix.html">Appendix</a></p>
+<h1>The discrete cosine transform</h1>
+<p class="lede">The discrete cosine transform (DCT) writes a series of numbers as a sum of cosine waves. Like principal components, a few large terms often carry most of the signal. Unlike principal components, the waves are fixed in advance, so nothing about them has to be stored.</p>
+<p>It is used on the <a href="precision.html#s-rank">rank layers</a> section, as the alternative to EOFs. JPEG uses the same transform on 8 × 8 pixel blocks.</p>
+
+<h2>Cosine waves as building blocks</h2>
+<p>For a series of <i>N</i> values the DCT uses <i>N</i> cosine waves. Wave number <i>k</i> makes <i>k</i>/2 full cycles over the length of the series: wave 0 is flat, wave 1 is half a cycle (one slow rise or fall), wave 2 one full cycle, and so on up to the fastest, which flips sign almost every step.</p>
+<div class="card"><div class="legend" id="basis-legend"></div><div id="basis"></div></div>
+<p>Any series of <i>N</i> values is exactly a weighted sum of these <i>N</i> waves. The DCT computes the weights (<i>coefficients</i>):</p>
+<div class="card"><p><i>X<sub>k</sub></i> = <i>c<sub>k</sub></i> Σ<sub><i>n</i>=0…<i>N</i>−1</sub> <i>x<sub>n</sub></i> cos( π <i>k</i> (<i>n</i> + ½) / <i>N</i> )</p>
+<p class="note"><i>c<sub>k</sub></i> is a scale factor that makes the transform keep the sum of squares (√(1/<i>N</i>) for <i>k</i> = 0, √(2/<i>N</i>) otherwise). Then the share of the variance in each wave is simply its squared coefficient over the total, as with principal components.</p></div>
+<p>Keeping only some of the coefficients and setting the rest to zero gives an approximation. If the kept ones are the largest, the approximation is the best one possible with that many waves.</p>
+
+<h2>Try it on a real series</h2>
+<p>Two months of 6-hourly 2 m temperature (240 values) at one ERA5 grid point, <span id="dct-where"></span>, chosen for its strong daily cycle. The mean is removed first; the chart shows the series and its approximation from a few waves.</p>
+<div id="dct-demo"></div>
+<ul>
+<li><b>Largest first:</b> one wave, number 120, carries 83% of the variance. 120 half-cycles over 60 days is one cycle per day: it is the daily cycle. With 10 waves the error is 1.6 K out of a standard deviation of 7.1 K.</li>
+<li><b>Slowest first:</b> the first 40 waves carry 7%. The daily cycle only enters at wave 120. This is why, on the rank-layers section, the DCT terms are ordered by their size and not by frequency.</li>
+</ul>
+
+<h2>Why cosines</h2>
+<p>A Fourier series uses sines and cosines that repeat the record end to end. If the series ends higher than it starts, that repeat has a jump, and a jump needs many waves to draw. The DCT's cosines behave as if the record were followed by its mirror image, which has no jump at the ends.
+That is why the DCT needs fewer large terms for typical data, and why JPEG uses it.</p>
+
+<h2>DCT vs principal components</h2>
+<div class="card"><table><thead><tr><th></th><th>EOFs / principal components</th><th>DCT</th></tr></thead><tbody>
+<tr><td>Basis</td><td>learned from the data</td><td>fixed cosines</td></tr>
+<tr><td>Must be stored</td><td>the basis (a score series per mode, in the rank layers here)</td><td>nothing: the reader knows the waves</td></tr>
+<tr><td>Fewest terms for a given error</td><td>yes, for the data it was fitted on</td><td>close, if the data's correlation looks the same everywhere in time</td></tr>
+<tr><td>Cost to compute</td><td>a singular value decomposition</td><td>a fast transform (like the FFT)</td></tr>
+</tbody></table></div>
+<p>For a stack of maps, the DCT is applied along time at every grid point, and each wave gives a map of coefficients. On the 240-step ERA5 temperature stack, the 8 largest DCT waves explained 73% of the variance against 86% for 8 EOFs, but needed slightly fewer bytes each,
+so modes + residual came out within a few percent of each other. See <a href="precision.html#s-rank">rank layers</a>.</p>
+<p class="note" style="margin-top:40px">Other appendix pages: <a href="appendix-haar.html">The Haar transform</a> · <a href="appendix-wavelets.html">Wavelets in general</a> · <a href="appendix-pyramids.html">Pyramids with and without redundancy</a> · <a href="appendix-prediction.html">Prediction and error bounds</a></p>
+</main>
+<div id="tip" role="tooltip"></div>
+<script type="module" src="/src/appendix.js"></script>
+</body>
+</html>
