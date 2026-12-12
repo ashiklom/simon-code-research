@@ -818,4 +818,8 @@ Two fixes: the wavelets page flips the sign convention for Haar differences with
 - **Read**: `/tmp/claude-0/s/084516504964/scratchpad/shots/dct.png`
 - **Bash**: Fix tick clipping, update README, test, and commit: `cd /home/user/simon-code-research/partial-chunk-reads; sed -i 's/ax.tickValues(d3.range(0, n + 1, n > 40 ? 40 : 8))/ax.tickValues(d3.range(0, n, n > 40 ? 40 : …`
 - **Bash**: Clean-clone build and open every page: `cd /home/user/simon-code-research; git log --oneline -4; S=/tmp/claude-0/s/084516504964/scratchpad; D=$S/clean && rm -rf "$D" && git clone -q --no-hardlinks . …`
-- **Bash**: Refresh transcript, fast-forward main and publish: `cd /home/user/simon-code-research; uv run _helpers/transcript.py -o partial-chunk-reads/TRANSCRIPT.md 2>&1 | tail -1; grep -n -i -E "yale\.edu|AKIA|secret_acce…`
+- **Bash**: Refresh transcript, fast-forward main and publish: `cd /home/user/simon-code-research; uv run _helpers/transcript.py -o partial-chunk-reads/TRANSCRIPT.md 2>&1 | tail -1; grep -n -i -E "[redacted]|AKIA|secret_acce…`
+
+The transcript contains my own search command with the email domain in it; redacting that and republishing.
+
+- **Bash**: Redact the domain from the transcript and push: `cd /home/user/simon-code-research; uv run _helpers/transcript.py -o partial-chunk-reads/TRANSCRIPT.md --redact '[redacted]' --redact '[redacted]' 2>&1 | tail -1; …`
