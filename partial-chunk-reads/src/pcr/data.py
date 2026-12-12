@@ -224,14 +224,27 @@ def build(names=None, force=False):
 def load(name, size="large"):
     a = np.load(DATA / f"{name}.npy")
     if size == "small":
-        y0, x0 = (a.shape[0] - 1024) // 2 // 64 * 64, (a.shape[1] - 1024) // 2 // 64 * 64
-        if a.shape[0] <= 1024 or a.shape[1] <= 1024:
-            y0 = x0 = 0
-            a = a[: min(a.shape[0], 1024), : min(a.shape[1], 1024)]
-        else:
-            a = a[y0 : y0 + 1024, x0 : x0 + 1024]
-        a = np.ascontiguousarray(a)
+        n = 1024
+        if a.shape[0] <= n or a.shape[1] <= n:
+            return np.ascontiguousarray(a[: min(a.shape[0], n), : min(a.shape[1], n)])
+        y0, x0 = (a.shape[0] - n) // 2 // 64 * 64, (a.shape[1] - n) // 2 // 64 * 64
+        if a.dtype.kind == "f" and np.isnan(a[y0 : y0 + n, x0 : x0 + n]).mean() > 0.9:
+            # centre window is (almost) all NaN: take the window on a 512 grid whose valid fraction is closest to 70%
+            best = None
+            for yy in range(0, a.shape[0] - n + 1, 512):
+                for xx in range(0, a.shape[1] - n + 1, 512):
+                    d = abs(np.isfinite(a[yy : yy + n, xx : xx + n]).mean() - 0.7)
+                    if best is None or d < best[0]:
+                        best = (d, yy, xx)
+            _, y0, x0 = best
+        a = np.ascontiguousarray(a[y0 : y0 + n, x0 : x0 + n])
     return a
+
+
+def tiles(name, n=512):
+    """The large array cut into n x n tiles (each one chunk), row-major."""
+    a = np.load(DATA / f"{name}.npy")
+    return [np.ascontiguousarray(a[y : y + n, x : x + n]) for y in range(0, a.shape[0] - n + 1, n) for x in range(0, a.shape[1] - n + 1, n)]
 
 
 def meta(name):
