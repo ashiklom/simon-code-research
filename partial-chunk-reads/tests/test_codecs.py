@@ -279,3 +279,54 @@ def test_all_nan_chunk():
         assert d.shape == a.shape and np.isnan(d).all(), mod.__name__
     f = block.value_filter(Reader(RangeStore(block.encode(a, eb=0.01))))
     assert f(-1e30, 1e30) in (True, False)
+
+
+def test_zarr_codec_strided_read_is_partial():
+    import zarr
+    from zarr.storage import MemoryStore
+
+    from pcr.zarr_codec import CoLevelsCodec
+
+    got = []
+
+    class S(MemoryStore):
+        async def get(self, key, prototype, byte_range=None):
+            r = await super().get(key, prototype, byte_range)
+            if r is not None and not key.endswith("zarr.json"):
+                got.append(len(r))
+            return r
+
+    rs = np.random.default_rng(0)
+    a = np.cumsum(np.cumsum(rs.normal(size=(512, 512)), 0), 1).astype(np.float32)
+    z = zarr.create_array(S(), shape=a.shape, chunks=(256, 256), dtype=a.dtype, serializer=CoLevelsCodec(eb=0.5), compressors=None, filters=None)
+    z[:] = a
+    got.clear()
+    full = z[:]
+    nfull = sum(got)
+    assert np.abs(full - a).max() <= 0.5 * (1 + 1e-6)
+    got.clear()
+    assert np.array_equal(z[::8, ::8], full[::8, ::8])
+    assert sum(got) < 0.5 * nfull
+    assert np.array_equal(z[5:100:3, 7:9], full[5:100:3, 7:9])  # anything else falls back to a full read
+
+
+def test_block_constant_chunk_and_partial_blocks():
+    from pcr.co import block
+    from pcr.store import RangeStore, Reader
+
+    for a, eb in ((np.zeros((64, 64), np.float32), 0.01), (np.full((64, 64), 7, np.uint16), 0.0), (np.zeros((64, 64), np.float32), 0.0)):
+        d = block.decode(Reader(RangeStore(block.encode(a, eb))))
+        assert np.array_equal(d, a)
+    a = np.zeros((64, 64), np.uint16)
+    a[:8, :8] = np.arange(64).reshape(8, 8)
+    r = Reader(RangeStore(block.encode(a)))
+    assert np.array_equal(block.window(r, 0, 0, 64, 64), a)
+
+
+def test_lerc_nan_roundtrip():
+    from pcr.encodings import E
+
+    a = np.linspace(0, 1, 64 * 64, dtype=np.float32).reshape(64, 64)
+    a[:20] = np.nan
+    d = E["lerc-eb"].decode(E["lerc-eb"].encode(a, 1e-3), a)
+    assert np.array_equal(np.isnan(d), np.isnan(a)) and np.nanmax(np.abs(d - a)) <= 1e-3

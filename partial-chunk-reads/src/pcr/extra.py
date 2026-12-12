@@ -18,7 +18,7 @@ from .bench import FIRST, R, blosc_values, block_mean, err_array, frange, grib_s
 from .co import block, hist, levels, planes, wavelet
 from .encodings import E
 from .probes import bloscfmt, bytestream as bs, others, pcofmt, zstdfmt
-from .store import RangeStore, Reader, model_time
+from .store import PROFILES, RangeStore, Reader, model_time
 from .util import Container
 
 RES = Path(__file__).resolve().parents[2] / "results"
@@ -340,6 +340,23 @@ def zfp_window(a, rate=8):
                 note="the DC (block mean) coefficient's bits are spread over the block's bit planes, so a DC-only read is not a byte range")
 
 
+def literal_tables(a):
+    """U3 on 1-byte categorical data: which values can occur, from entropy tables alone."""
+    actual = set(np.unique(a).tolist())
+    zb = bs.enc_zstd(a)
+    s = RangeStore(zb)
+    st, blocks = bs.zstd_literal_set(R(s))
+    out = dict(n_values=len(actual), zstd=dict(bytes=len(zb), requests=s.requests, rounds=s.rounds, frac=s.bytes_read / len(zb), t_remote=model_time(s.log, "remote"),
+                                              t_remote_full=PROFILES["remote"]["rtt"] + len(zb) / PROFILES["remote"]["bps"], blocks=blocks, reported=len(st),
+                                              missed=len(actual - set(st)), extra=len(set(st) - actual)))
+    db = bs.enc_deflate(a)
+    s = RangeStore(db)
+    st, _ = bs.deflate_first_block(R(s))
+    out["deflate_first_block"] = dict(bytes=len(db), requests=s.requests, frac=s.bytes_read / len(db), reported=None if st is None else len(st),
+                                      missed=None if st is None else len(actual - set(st)), extra=None if st is None else len(set(st) - actual))
+    return out
+
+
 def extra():
     out = {}
 
@@ -364,7 +381,14 @@ def extra():
     for name, size in (("real_era5_t2m_f32", "small"), ("real_dem_f32", "small"), ("real_dem_f32", "large")):
         a = data.load(name, size)
         run(f"zfp_window/{name}.{size}", lambda: zfp_window(a))
+    for name in ("real_s2_scl_u8", "sim_landcover_u8"):
+        for size in ("small", "large"):
+            a = data.load(name, size)
+            run(f"literal_tables/{name}.{size}", lambda: literal_tables(a))
     run("blosc2_special", blosc2_special)
+    from . import zarr_codec
+
+    run("zarr_codec", zarr_codec.demo)
     return out
 
 

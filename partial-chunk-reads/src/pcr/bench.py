@@ -427,7 +427,18 @@ def run_tiles(name, n=512):
         if not e.accepts(tiles[0]):
             continue
         try:
-            enc[key] = [e.encode(t, eb) for t in tiles]
+            blobs = [e.encode(t, eb) for t in tiles]
+            for t, b in zip(tiles, blobs):  # the filters are scored against the decoded tiles, so the decode must be right
+                d = e.decode(b, t)
+                if e.lossy:
+                    with warnings.catch_warnings():
+                        warnings.simplefilter("ignore")
+                        good = np.array_equal(np.isnan(d), np.isnan(t)) and not (np.abs(d.astype(np.float64) - t.astype(np.float64)) > eb * (1 + 1e-6)).any()
+                else:
+                    good = np.array_equal(d, t, equal_nan=True)
+                if not good:
+                    raise ValueError("round trip failed on a tile")
+            enc[key] = blobs
         except Exception as ex:  # noqa: BLE001
             out.rec(kind="tile_error", codec=key, error=str(ex)[:200])
 

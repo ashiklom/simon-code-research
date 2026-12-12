@@ -93,6 +93,14 @@ def _pco8(a, one_chunk=False, classic_nodelta=False):
 
 
 def _lerc_dec(b, a):
+    import imagecodecs
+
+    if a.dtype.kind == "f":  # LERC stores NaN as invalid pixels (a mask); ask for it and put the NaNs back
+        d, valid = imagecodecs.lerc_decode(b, masks=True)
+        d = np.asarray(d).astype(a.dtype).reshape(a.shape)
+        if valid is not None:  # None: every pixel is valid
+            d[~np.broadcast_to(np.asarray(valid, bool), d.shape)] = np.nan
+        return d
     d = others.lerc_decode(b)
     return np.asarray(d[0] if isinstance(d, tuple) else d).astype(a.dtype, copy=False).reshape(a.shape)
 

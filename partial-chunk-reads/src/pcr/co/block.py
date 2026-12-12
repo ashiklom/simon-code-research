@@ -193,6 +193,7 @@ class Front:
         out = np.empty((sel.size, BS * BS), np.uint64)
         if sel.size == 0:
             return out
+        out[:] = self.mins[sel][:, None]  # constant blocks (width 0) have no bytes in the body
         ranges = [(self.body0 + int(self.offs[b]), int(self.offs[b + 1] - self.offs[b])) for b in sel if self.width[b]]
         self.c.r.fetch_many(ranges)
         # decode group by group of cached segments
@@ -251,8 +252,11 @@ def stats(reader, means=True):
     mlo, mhi = float((lo[ok] * w[ok]).sum() / n), float((hi[ok] * w[ok]).sum() / n)
     ctr = f.block_means()[ok] if means else (lo[ok] + hi[ok]) / 2
     mean = float((ctr * w[ok]).sum() / n)
-    # between-block variance of the block centres + within-block variance assuming a uniform spread over the range
-    var = float((w[ok] * ((ctr - mean) ** 2 + (hi[ok] - lo[ok]) ** 2 / 12)).sum() / n)
+    # between-block variance of the block centres + within-block variance assuming a uniform spread.  With the block
+    # means the spread is taken as 2 (mean - min); without them it is the bit-width range, which for lossless floats
+    # (ordered-integer domain) can be orders of magnitude wider than the data.
+    spread = 2 * (ctr - lo[ok]) if means else hi[ok] - lo[ok]
+    var = float((w[ok] * ((ctr - mean) ** 2 + spread**2 / 12)).sum() / n)
     return dict(n_valid=int(n), mean=mean, mean_lo=mlo, mean_hi=mhi, sd=float(np.sqrt(var)), min=float(lo[ok].min()), max=float(hi[ok].max()), max_hi=float(hi[ok].max()))
 
 
