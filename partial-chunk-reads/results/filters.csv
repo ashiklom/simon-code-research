@@ -17,6 +17,58 @@ real_dem_f32,co-block-eb,"front index (block min, width)",D,exact value,0,392,13
 real_dem_f32,co-block-eb,"front index (block min, width)",D,range (tails),65,327,321,0.9817,0,1.0,0.1276,0
 real_dem_f32,co-planes,top byte plane,D,exact value,13,379,76,0.2005,0,1.0,0.02615,0
 real_dem_f32,co-planes,top byte plane,D,range (tails),65,327,163,0.4985,0,1.0,0.02615,0
+real_era5_t2m_f32,metadata,per-chunk min/max in metadata,B,exact value,58,22,12,0.5455,0,0,0.0,0
+real_era5_t2m_f32,metadata,per-chunk min/max in metadata,B,range (tails),25,55,55,1.0,0,0,0.0,0
+real_era5_t2m_f32,pcodec,bins in chunk metadata,C,exact value,58,22,0,0.0,0,1.0,0.152,160
+real_era5_t2m_f32,pcodec,bins in chunk metadata,C,range (tails),25,55,0,0.0,0,1.0,0.152,160
+real_era5_t2m_f32,pcodec-classic,bins in chunk metadata,C,exact value,58,22,12,0.5455,0,1.0,0.103,0
+real_era5_t2m_f32,pcodec-classic,bins in chunk metadata,C,range (tails),25,55,53,0.9636,0,1.0,0.103,0
+real_era5_t2m_f32,lerc-eb,blob header min/max,C,exact value,9,71,11,0.1549,0,1.0,0.4357,0
+real_era5_t2m_f32,lerc-eb,blob header min/max,C,range (tails),25,55,55,1.0,0,1.0,0.4357,0
+real_era5_t2m_f32,grib-complex-eb,group references and widths,C,exact value,0,80,12,0.15,0,1.0,0.3951,0
+real_era5_t2m_f32,grib-complex-eb,group references and widths,C,range (tails),25,55,48,0.8727,0,1.0,0.3951,0
+real_era5_t2m_f32,co-hist,bin table,D,exact value,58,22,12,0.5455,0,1.0,0.1225,0
+real_era5_t2m_f32,co-hist,bin table,D,range (tails),25,55,55,1.0,0,1.0,0.1225,0
+real_era5_t2m_f32,co-block,"front index (block min, width)",D,exact value,58,22,12,0.5455,0,1.0,0.1163,0
+real_era5_t2m_f32,co-block,"front index (block min, width)",D,range (tails),25,55,44,0.8,0,1.0,0.1163,0
+real_era5_t2m_f32,co-block-eb,"front index (block min, width)",D,exact value,0,80,12,0.15,0,1.0,0.5093,0
+real_era5_t2m_f32,co-block-eb,"front index (block min, width)",D,range (tails),25,55,42,0.7636,0,1.0,0.5093,0
+real_era5_t2m_f32,co-planes,top byte plane,D,exact value,58,22,0,0.0,0,1.0,0.1195,0
+real_era5_t2m_f32,co-planes,top byte plane,D,range (tails),25,55,0,0.0,0,1.0,0.1195,0
+real_era5_tp_f32,metadata,per-chunk min/max in metadata,B,exact value,80,0,0,,0,0,0.0,0
+real_era5_tp_f32,metadata,per-chunk min/max in metadata,B,range (tails),76,4,4,1.0,0,0,0.0,0
+real_era5_tp_f32,pcodec,bins in chunk metadata,C,exact value,80,0,0,,0,1.0,0.2268,80
+real_era5_tp_f32,pcodec,bins in chunk metadata,C,range (tails),76,4,1,0.25,0,1.0,0.2268,80
+real_era5_tp_f32,pcodec-classic,bins in chunk metadata,C,exact value,80,0,0,,0,1.0,0.1901,0
+real_era5_tp_f32,pcodec-classic,bins in chunk metadata,C,range (tails),76,4,2,0.5,0,1.0,0.1901,0
+real_era5_tp_f32,lerc-eb,blob header min/max,C,exact value,80,0,0,,0,1.0,0.8237,0
+real_era5_tp_f32,lerc-eb,blob header min/max,C,range (tails),76,4,4,1.0,0,1.0,0.8237,0
+real_era5_tp_f32,grib-complex-eb,group references and widths,C,exact value,40,40,0,0.0,0,1.0,0.6503,0
+real_era5_tp_f32,grib-complex-eb,group references and widths,C,range (tails),76,4,2,0.5,0,1.0,0.6503,0
+real_era5_tp_f32,co-hist,bin table,D,exact value,80,0,0,,0,1.0,0.201,0
+real_era5_tp_f32,co-hist,bin table,D,range (tails),76,4,4,1.0,0,1.0,0.201,0
+real_era5_tp_f32,co-block,"front index (block min, width)",D,exact value,80,0,0,,0,1.0,0.08292,0
+real_era5_tp_f32,co-block,"front index (block min, width)",D,range (tails),76,4,0,0.0,0,1.0,0.08292,0
+real_era5_tp_f32,co-block-eb,"front index (block min, width)",D,exact value,40,40,0,0.0,0,1.0,0.8897,0
+real_era5_tp_f32,co-block-eb,"front index (block min, width)",D,range (tails),76,4,2,0.5,0,1.0,0.8897,0
+real_era5_tp_f32,co-planes,top byte plane,D,exact value,80,0,0,,0,1.1,0.1915,0
+real_era5_tp_f32,co-planes,top byte plane,D,range (tails),76,4,2,0.5,0,1.1,0.1915,0
+real_goes_rad_i16,metadata,per-chunk min/max in metadata,B,exact value,480,32,18,0.5625,0,0,0.0,0
+real_goes_rad_i16,metadata,per-chunk min/max in metadata,B,range (tails),293,219,219,1.0,0,0,0.0,0
+real_goes_rad_i16,pcodec,bins in chunk metadata,C,exact value,480,32,0,0.0,0,1.0,0.05972,1008
+real_goes_rad_i16,pcodec,bins in chunk metadata,C,range (tails),293,219,0,0.0,0,1.0,0.05972,1008
+real_goes_rad_i16,pcodec-classic,bins in chunk metadata,C,exact value,480,32,16,0.5,0,1.0,0.04893,0
+real_goes_rad_i16,pcodec-classic,bins in chunk metadata,C,range (tails),293,219,191,0.8721,0,1.0,0.04893,0
+real_goes_rad_i16,lerc,blob header min/max,C,exact value,480,32,18,0.5625,0,1.0,0.05153,0
+real_goes_rad_i16,lerc,blob header min/max,C,range (tails),293,219,219,1.0,0,1.0,0.05153,0
+real_goes_rad_i16,grib-complex,group references and widths,C,exact value,480,32,11,0.3438,0,2.0,0.09632,0
+real_goes_rad_i16,grib-complex,group references and widths,C,range (tails),293,219,170,0.7763,0,2.0,0.09632,0
+real_goes_rad_i16,co-hist,bin table,D,exact value,480,32,32,1.0,0,1.0,0.05151,0
+real_goes_rad_i16,co-hist,bin table,D,range (tails),293,219,219,1.0,0,1.0,0.05151,0
+real_goes_rad_i16,co-block,"front index (block min, width)",D,exact value,480,32,11,0.3438,0,1.0,0.053,0
+real_goes_rad_i16,co-block,"front index (block min, width)",D,range (tails),293,219,164,0.7489,0,1.0,0.053,0
+real_goes_rad_i16,co-planes,top byte plane,D,exact value,480,32,16,0.5,0,1.969,0.1718,0
+real_goes_rad_i16,co-planes,top byte plane,D,range (tails),293,219,177,0.8082,0,1.969,0.1718,0
 real_mur_sst_f32,metadata,per-chunk min/max in metadata,B,exact value,49,207,206,0.9952,0,0,0.0,0
 real_mur_sst_f32,metadata,per-chunk min/max in metadata,B,range (tails),39,217,217,1.0,0,0,0.0,0
 real_mur_sst_f32,pcodec,bins in chunk metadata,C,exact value,49,207,0,0.0,0,1.0,0.1319,288
@@ -58,6 +110,15 @@ real_s2_scl_u8,lerc,blob header min/max,C,exact value,465,239,199,0.8326,0,1.0,0
 real_s2_scl_u8,co-hist,bin table,D,exact value,465,239,239,1.0,0,1.0,0.7693,0
 real_s2_scl_u8,co-block,"front index (block min, width)",D,exact value,465,239,135,0.5649,0,1.0,0.4765,0
 real_s2_scl_u8,co-planes,top byte plane,D,exact value,465,239,239,1.0,0,1.891,1.0,0
+sim_landcover_u8,metadata,per-chunk min/max in metadata,B,exact value,406,746,543,0.7279,0,0,0.0,0
+sim_landcover_u8,zstd,literal Huffman tables of every block,C,exact value,406,746,746,1.0,0,1.0,1.0,0
+sim_landcover_u8,deflate,Huffman table of the first block only,C,exact value,406,746,746,1.0,0,1.0,1.0,0
+sim_landcover_u8,pcodec,bins in chunk metadata,C,exact value,406,746,0,0.0,0,1.0,1.0,1152
+sim_landcover_u8,pcodec-classic,bins in chunk metadata,C,exact value,406,746,742,0.9946,0,1.0,0.3064,0
+sim_landcover_u8,lerc,blob header min/max,C,exact value,406,746,543,0.7279,0,1.0,0.947,0
+sim_landcover_u8,co-hist,bin table,D,exact value,406,746,746,1.0,0,1.0,1.0,0
+sim_landcover_u8,co-block,"front index (block min, width)",D,exact value,406,746,302,0.4048,0,1.0,0.9955,0
+sim_landcover_u8,co-planes,top byte plane,D,exact value,406,746,746,1.0,0,1.0,1.0,0
 sim_photon_u16,metadata,per-chunk min/max in metadata,B,exact value,385,127,118,0.9291,0,0,0.0,0
 sim_photon_u16,metadata,per-chunk min/max in metadata,B,range (tails),175,337,337,1.0,0,0,0.0,0
 sim_photon_u16,pcodec,bins in chunk metadata,C,exact value,385,127,17,0.1339,0,1.0,0.09369,896
@@ -74,6 +135,24 @@ sim_photon_u16,co-block,"front index (block min, width)",D,exact value,385,127,1
 sim_photon_u16,co-block,"front index (block min, width)",D,range (tails),175,337,318,0.9436,0,1.0,0.08776,0
 sim_photon_u16,co-planes,top byte plane,D,exact value,385,127,0,0.0,0,1.078,0.08037,0
 sim_photon_u16,co-planes,top byte plane,D,range (tails),175,337,178,0.5282,0,1.078,0.08037,0
+sim_precip_f32,metadata,per-chunk min/max in metadata,B,exact value,194,62,12,0.1935,0,0,0.0,0
+sim_precip_f32,metadata,per-chunk min/max in metadata,B,range (tails),183,73,73,1.0,0,0,0.0,0
+sim_precip_f32,pcodec,bins in chunk metadata,C,exact value,194,62,11,0.1774,0,1.0,0.06372,112
+sim_precip_f32,pcodec,bins in chunk metadata,C,range (tails),183,73,49,0.6712,0,1.0,0.06372,112
+sim_precip_f32,pcodec-classic,bins in chunk metadata,C,exact value,194,62,11,0.1774,0,1.0,0.06222,0
+sim_precip_f32,pcodec-classic,bins in chunk metadata,C,range (tails),183,73,54,0.7397,0,1.0,0.06222,0
+sim_precip_f32,lerc-eb,blob header min/max,C,exact value,192,64,11,0.1719,0,1.0,0.2916,0
+sim_precip_f32,lerc-eb,blob header min/max,C,range (tails),183,73,72,0.9863,0,1.0,0.2916,0
+sim_precip_f32,grib-complex-eb,group references and widths,C,exact value,192,64,12,0.1875,0,1.219,0.296,0
+sim_precip_f32,grib-complex-eb,group references and widths,C,range (tails),183,73,67,0.9178,0,1.219,0.296,0
+sim_precip_f32,co-hist,bin table,D,exact value,194,62,16,0.2581,0,1.0,0.01803,0
+sim_precip_f32,co-hist,bin table,D,range (tails),183,73,73,1.0,0,1.0,0.01803,0
+sim_precip_f32,co-block,"front index (block min, width)",D,exact value,194,62,10,0.1613,0,1.0,0.05114,0
+sim_precip_f32,co-block,"front index (block min, width)",D,range (tails),183,73,20,0.274,0,1.0,0.05114,0
+sim_precip_f32,co-block-eb,"front index (block min, width)",D,exact value,192,64,11,0.1719,0,1.0,0.3278,0
+sim_precip_f32,co-block-eb,"front index (block min, width)",D,range (tails),183,73,65,0.8904,0,1.0,0.3278,0
+sim_precip_f32,co-planes,top byte plane,D,exact value,194,62,11,0.1774,0,1.406,0.08321,0
+sim_precip_f32,co-planes,top byte plane,D,range (tails),183,73,60,0.8219,0,1.406,0.08321,0
 sim_reflectance_u16,metadata,per-chunk min/max in metadata,B,exact value,396,116,110,0.9483,0,0,0.0,0
 sim_reflectance_u16,metadata,per-chunk min/max in metadata,B,range (tails),121,391,391,1.0,0,0,0.0,0
 sim_reflectance_u16,pcodec,bins in chunk metadata,C,exact value,396,116,60,0.5172,0,1.0,0.05378,832
@@ -108,3 +187,55 @@ sim_temp_f32,co-block-eb,"front index (block min, width)",D,exact value,0,256,92
 sim_temp_f32,co-block-eb,"front index (block min, width)",D,range (tails),47,209,201,0.9617,0,1.0,0.1255,0
 sim_temp_f32,co-planes,top byte plane,D,exact value,41,215,0,0.0,0,1.0,0.02949,0
 sim_temp_f32,co-planes,top byte plane,D,range (tails),46,210,0,0.0,0,1.0,0.02949,0
+wc_fronts_f32,metadata,per-chunk min/max in metadata,B,exact value,104,152,69,0.4539,0,0,0.0,0
+wc_fronts_f32,metadata,per-chunk min/max in metadata,B,range (tails),58,198,198,1.0,0,0,0.0,0
+wc_fronts_f32,pcodec,bins in chunk metadata,C,exact value,104,152,0,0.0,0,1.0,0.03582,512
+wc_fronts_f32,pcodec,bins in chunk metadata,C,range (tails),58,198,0,0.0,0,1.0,0.03582,512
+wc_fronts_f32,pcodec-classic,bins in chunk metadata,C,exact value,104,152,56,0.3684,0,1.0,0.02684,0
+wc_fronts_f32,pcodec-classic,bins in chunk metadata,C,range (tails),58,198,156,0.7879,0,1.0,0.02684,0
+wc_fronts_f32,lerc-eb,blob header min/max,C,exact value,0,256,53,0.207,0,1.0,0.8586,0
+wc_fronts_f32,lerc-eb,blob header min/max,C,range (tails),58,198,172,0.8687,0,1.0,0.8586,0
+wc_fronts_f32,grib-complex-eb,group references and widths,C,exact value,0,256,63,0.2461,0,1.969,0.6407,0
+wc_fronts_f32,grib-complex-eb,group references and widths,C,range (tails),59,197,189,0.9594,0,1.969,0.6407,0
+wc_fronts_f32,co-hist,bin table,D,exact value,104,152,69,0.4539,0,1.0,0.03438,0
+wc_fronts_f32,co-hist,bin table,D,range (tails),58,198,198,1.0,0,1.0,0.03438,0
+wc_fronts_f32,co-block,"front index (block min, width)",D,exact value,104,152,55,0.3618,0,1.0,0.032,0
+wc_fronts_f32,co-block,"front index (block min, width)",D,range (tails),58,198,152,0.7677,0,1.0,0.032,0
+wc_fronts_f32,co-block-eb,"front index (block min, width)",D,exact value,0,256,58,0.2266,0,1.0,0.9917,0
+wc_fronts_f32,co-block-eb,"front index (block min, width)",D,range (tails),57,199,183,0.9196,0,1.0,0.9917,0
+wc_fronts_f32,co-planes,top byte plane,D,exact value,104,152,44,0.2895,0,1.0,0.02929,0
+wc_fronts_f32,co-planes,top byte plane,D,range (tails),58,198,148,0.7475,0,1.0,0.02929,0
+wc_nan50_f32,metadata,per-chunk min/max in metadata,B,exact value,48,208,89,0.4279,0,0,0.0,0
+wc_nan50_f32,metadata,per-chunk min/max in metadata,B,range (tails),52,204,204,1.0,0,0,0.0,0
+wc_nan50_f32,pcodec,bins in chunk metadata,C,exact value,48,208,0,0.0,0,1.0,0.04974,0
+wc_nan50_f32,pcodec,bins in chunk metadata,C,range (tails),52,204,0,0.0,0,1.0,0.04974,0
+wc_nan50_f32,pcodec-classic,bins in chunk metadata,C,exact value,48,208,0,0.0,0,1.0,0.04974,0
+wc_nan50_f32,pcodec-classic,bins in chunk metadata,C,range (tails),52,204,0,0.0,0,1.0,0.04974,0
+wc_nan50_f32,lerc-eb,blob header min/max,C,exact value,28,228,89,0.3904,0,1.0,0.1173,0
+wc_nan50_f32,lerc-eb,blob header min/max,C,range (tails),52,204,204,1.0,0,1.0,0.1173,0
+wc_nan50_f32,co-hist,bin table,D,exact value,48,208,89,0.4279,0,1.0,0.04837,0
+wc_nan50_f32,co-hist,bin table,D,range (tails),52,204,204,1.0,0,1.0,0.04837,0
+wc_nan50_f32,co-block,"front index (block min, width)",D,exact value,48,208,89,0.4279,0,1.0,0.02915,0
+wc_nan50_f32,co-block,"front index (block min, width)",D,range (tails),52,204,198,0.9706,0,1.0,0.02915,0
+wc_nan50_f32,co-block-eb,"front index (block min, width)",D,exact value,0,256,88,0.3438,0,1.0,0.08454,0
+wc_nan50_f32,co-block-eb,"front index (block min, width)",D,range (tails),52,204,198,0.9706,0,1.0,0.08454,0
+wc_nan50_f32,co-planes,top byte plane,D,exact value,48,208,0,0.0,0,2.0,0.1037,0
+wc_nan50_f32,co-planes,top byte plane,D,range (tails),52,204,0,0.0,0,2.0,0.1037,0
+wc_noise_f32,metadata,per-chunk min/max in metadata,B,exact value,13,243,0,0.0,0,0,0.0,0
+wc_noise_f32,metadata,per-chunk min/max in metadata,B,range (tails),256,0,0,,0,0,0.0,0
+wc_noise_f32,pcodec,bins in chunk metadata,C,exact value,13,243,0,0.0,0,1.0,0.02003,0
+wc_noise_f32,pcodec,bins in chunk metadata,C,range (tails),256,0,0,,0,1.0,0.02003,0
+wc_noise_f32,pcodec-classic,bins in chunk metadata,C,exact value,13,243,0,0.0,0,1.0,0.02003,0
+wc_noise_f32,pcodec-classic,bins in chunk metadata,C,range (tails),256,0,0,,0,1.0,0.02003,0
+wc_noise_f32,lerc-eb,blob header min/max,C,exact value,3,253,0,0.0,0,1.0,0.05062,0
+wc_noise_f32,lerc-eb,blob header min/max,C,range (tails),256,0,0,,0,1.0,0.05062,0
+wc_noise_f32,grib-complex-eb,group references and widths,C,exact value,0,256,0,0.0,0,1.0,0.04954,0
+wc_noise_f32,grib-complex-eb,group references and widths,C,range (tails),256,0,0,,0,1.0,0.04954,0
+wc_noise_f32,co-hist,bin table,D,exact value,13,243,0,0.0,0,1.0,0.01963,0
+wc_noise_f32,co-hist,bin table,D,range (tails),256,0,0,,0,1.0,0.01963,0
+wc_noise_f32,co-block,"front index (block min, width)",D,exact value,13,243,0,0.0,0,1.969,0.01867,0
+wc_noise_f32,co-block,"front index (block min, width)",D,range (tails),256,0,0,,0,1.969,0.01867,0
+wc_noise_f32,co-block-eb,"front index (block min, width)",D,exact value,0,256,0,0.0,0,1.0,0.05437,0
+wc_noise_f32,co-block-eb,"front index (block min, width)",D,range (tails),224,32,0,0.0,0,1.0,0.05437,0
+wc_noise_f32,co-planes,top byte plane,D,exact value,13,243,0,0.0,0,2.0,0.07332,0
+wc_noise_f32,co-planes,top byte plane,D,range (tails),256,0,0,,0,2.0,0.07332,0
