@@ -1,0 +1,24 @@
+[tools]
+node = "22"
+
+[tasks.site]
+description = "Build the static site into _site (no analysis is re-run)"
+dir = "site"
+run = [
+  "npm ci --no-audit --no-fund",
+  "npx vite build",
+]
+
+# The analysis runs in the pixi environment (pixi.toml); these are shortcuts. CI only runs `site`.
+[tasks.all]
+description = "Build the test chunks, run the benchmark and the extra probes, write results/ and site/public/data/"
+run = [
+  "pixi run pcr data",
+  "pixi run pcr bench",
+  "pixi run pcr extra",
+  "pixi run pcr summarize",
+]
+
+[tasks.test]
+description = "Round-trip, partial-decode and format-parser tests"
+run = "pixi run pytest -q tests"

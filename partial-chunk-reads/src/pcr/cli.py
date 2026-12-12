@@ -14,6 +14,9 @@ def main():
     b.add_argument("--sizes", nargs="*", default=["small", "large", "tiles"])
     b.add_argument("--cpu", type=int, default=None)
     sub.add_parser("summarize")
+    sub.add_parser("extra")
+    n = sub.add_parser("netcheck")
+    n.add_argument("args", nargs="+")
     a = ap.parse_args()
     if a.cmd == "data":
         from . import data
@@ -32,3 +35,12 @@ def main():
         from . import summarize
 
         summarize.main()
+    elif a.cmd == "extra":
+        os.sched_setaffinity(0, {0})
+        from . import extra
+
+        extra.main()
+    elif a.cmd == "netcheck":
+        from . import netcheck
+
+        netcheck.main(a.args)
