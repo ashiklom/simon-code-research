@@ -9,36 +9,107 @@
 <main>
 <nav class="pages"><a href="./">Partial reads of compressed chunks</a><a href="precision.html">Pyramids by precision and rank</a><a href="pyramid.html">Overviews as predictors</a></nav>
 <h1>Can you read part of a compressed chunk?</h1>
-<!--INTRO-->
+<p class="lede">Yes, for some codecs and some questions. A compressed chunk is not always the smallest readable unit, but the codecs that compress best give away the least.</p>
+<p>The conventional wisdom for chunked arrays (Zarr, HDF5, COG) is that you must fetch and decode a whole chunk to learn anything about it. This experiment reads only <i>part</i> of a compressed chunk and uses
+what the codec stores about the data (tables, bins, block headers, low-pass bands, byte planes) for four jobs: <b>overviews</b>, <b>summary statistics</b>, <b>find/filter</b> and <b>reduced precision</b>.
+It first tries stock codecs as they are, then five formats written for this experiment that keep the same algorithms but put the useful bytes at the front <span class="mine">mine</span>. Every partial read is compared with reading and
+decoding the full chunk: bytes fetched, range requests, modelled transfer time, CPU, memory and error.</p>
+<div class="card"><ul>
+<li><b>Overviews work, and well, when the codec is already a pyramid.</b> A stock JPEG 2000 file written with one tile-part per resolution gives an 8× overview from 2% of the bytes in 2 requests:
+14× faster than a full read for a remote client and 26× in-region (median of six integer chunks of 16–32 MB). A Haar pyramid written for this experiment does the same for 8% more storage than the best stock lossless codec,
+where a stored COG-style overview costs about 33–46% more.</li>
+<li><b>Statistics work only when the metadata describes values, not residuals.</b> pcodec's bins are a histogram only with delta coding and its float mode switched off, which makes files 42% larger.
+A histogram header with per-bin sums gives the exact mean and SD from 0.15% of the bytes; a Haar low-pass band gives the mean to 6×10⁻⁶ of the range from 0.12%.</li>
+<li><b>Find/filter works from block minima, bins and headers</b> with no false negatives, and prunes 46–100% of the chunks that do not hold the value. Entropy tables are the wrong tool: zstd's are sound for 8-bit
+data but cost one request per 128 KB block, and DEFLATE's first table misses values.</li>
+<li><b>Reduced precision is the weakest case.</b> Two of four float bytes are 17–23% of the file, for a speed-up under 2×. Three bytes are slower than a full read.</li>
+<li><b>Partial reads pay only on large chunks.</b> At 1–4 MB the same overview read is 1.3–1.5× faster than a full read; at 16–51 MB it is 6–15×.</li>
+<li><b>Chained layouts lose.</b> Reading 4% of the bytes in 127 sequential requests is about 50× slower than reading everything once.</li>
+</ul></div>
+<p class="note">Two related questions have their own pages: <a href="precision.html">pyramids by precision and by rank</a> (low-precision bits or leading principal components as the "overview") and
+<a href="pyramid.html">overviews as predictors</a> (does storing the full resolution as deltas on the overviews make files smaller?).</p>
 <h2 id="s-verdict">1. Does it work at all?</h2>
-<!--VERDICT-->
+<p>One row per format, one column per job. <b>yes</b>: works as the format is normally written. <b>settings</b>: works with stock software but needs non-default encoder settings. <b>chained</b>: works, but each
+step needs its own request. Hover or tap a cell for the reason. Rows marked <span class="mine">mine</span> are the five formats written for this experiment.</p>
 <div class="card"><div id="verdicts"></div></div>
 <details><summary>Not tested, and why</summary><div class="card"><div id="nottested"></div></div></details>
 <h2 id="s-bytes">2. Where the bytes are, and which ones get read</h2>
-<!--BYTES-->
+<p>Each bar is one encoded chunk, drawn to scale and coloured by what the bytes hold. The outline below it shows which bytes a partial read fetched. Stock formats mostly interleave their metadata with the data
+or chain it block to block; the <code>co-*</code> formats put an index and the coarse information first, so one 16 KB first read usually says where everything else is.</p>
 <div id="bytemap"></div>
 <h2 id="s-prog">3. What a partial read looks like</h2>
-<!--PROG-->
+<p>The same 256×256 crop, reconstructed from a growing share of the file. Formats that order their bytes coarse-to-fine give a recognisable field from a few percent; a prefix of a default JPEG XL or SZ3 file gives
+part of the image or nothing.</p>
 <div id="progressive"></div>
 <h2 id="s-compare">4. Partial read vs full read</h2>
-<!--COMPARE-->
+<p>Every method on every chunk. The scatter shows the share of the chunk's bytes that was read against the error of the answer; the bars show how much faster the partial read is than a full read of the best stock codec.
+Pick a use case and a chunk size. Medians over the large chunks:</p>
+<table class="t"><thead><tr><th>Job</th><th>Method</th><th class="num">Bytes read</th><th class="num">Requests</th><th class="num">Speed-up, remote</th><th class="num">in-region</th><th class="num">Error ÷ range</th></tr></thead><tbody>
+<tr><td>8× overview</td><td>stored pcodec pyramid level (B)</td><td class="num">2.0%</td><td class="num">1</td><td class="num">12.7×</td><td class="num">8.6×</td><td class="num">3×10⁻⁷</td></tr>
+<tr><td></td><td>JPEG 2000 tile-parts (C, integers only)</td><td class="num">2.1%</td><td class="num">2</td><td class="num">13.9×</td><td class="num">26×</td><td class="num">0.046</td></tr>
+<tr><td></td><td>co-wavelet, Haar (D)</td><td class="num">1.9%</td><td class="num">2</td><td class="num">15.3×</td><td class="num">36×</td><td class="num">2×10⁻⁴</td></tr>
+<tr><td></td><td>co-block front index (D)</td><td class="num">3.8%</td><td class="num">1</td><td class="num">5.8×</td><td class="num">3.5×</td><td class="num">3×10⁻⁷</td></tr>
+<tr><td>32× overview</td><td>JPEG 2000 / co-wavelet Haar</td><td class="num">0.16%</td><td class="num">2</td><td class="num">21×</td><td class="num">51–54×</td><td class="num">as above</td></tr>
+<tr><td>Mean and SD</td><td>statistics in array metadata (B)</td><td class="num">0</td><td class="num">0</td><td class="num">∞</td><td class="num">∞</td><td class="num">exact</td></tr>
+<tr><td></td><td>pcodec bins, Classic mode, no delta (C)</td><td class="num">0.1%</td><td class="num">1</td><td class="num"></td><td class="num"></td><td class="num">mean 1.3×10⁻³</td></tr>
+<tr><td></td><td>co-hist bins + per-bin sums (D)</td><td class="num">0.15%</td><td class="num">1</td><td class="num">15.9×</td><td class="num">9.7×</td><td class="num">exact</td></tr>
+<tr><td></td><td>co-wavelet Haar, coarsest band (D)</td><td class="num">0.12%</td><td class="num">1</td><td class="num">35×</td><td class="num">91×</td><td class="num">mean 6×10⁻⁶</td></tr>
+<tr><td></td><td>one Blosc block as a sample <span class="mine">mine</span></td><td class="num"></td><td class="num">2</td><td class="num"></td><td class="num"></td><td class="num">mean 0.04</td></tr>
+<tr><td>Top 16 of 32 bits</td><td>big-endian shuffle + zstd, prefix (C)</td><td class="num">17–23%</td><td class="num">3</td><td class="num">1.75×</td><td class="num"></td><td class="num">1×10⁻³</td></tr>
+<tr><td></td><td>co-planes (D)</td><td class="num">17–23%</td><td class="num">2</td><td class="num">1.85×</td><td class="num"></td><td class="num">1×10⁻³</td></tr>
+<tr><td></td><td>Blosc split streams (C)</td><td class="num">17–23%</td><td class="num">126–192</td><td class="num">1.1–1.3×</td><td class="num"></td><td class="num">1×10⁻³</td></tr>
+<tr><td>256×256 window</td><td>Blosc blocks (C)</td><td class="num">12.5%</td><td class="num">2</td><td class="num">3.9×</td><td class="num"></td><td class="num">exact</td></tr>
+<tr><td></td><td>co-block (D)</td><td class="num">3.4%</td><td class="num">34 in 3 rounds</td><td class="num">4.4×</td><td class="num"></td><td class="num">exact</td></tr>
+</tbody></table>
+<ul>
+<li><b>The sidecar is hard to beat on speed, easy to beat on storage.</b> A stored overview level (strategy B) is one small request and a fast decode. Its cost is space: a full 2×…64× pyramid adds 33–46%.
+The pyramid codecs give the same overview from the same bytes that hold the full resolution.</li>
+<li><b>Lossless is where partial reads pay.</b> The lossy variants at 10⁻³ × range are only 1.6–1.8× faster than a full SZ3 read for a remote client, because the SZ3 file is already tiny (30× smaller than raw).</li>
+<li><b>Which overview you get matters.</b> Haar low-pass values are block means (error 2×10⁻⁴ here comes from integer rounding). JPEG 2000's 5/3 wavelet and decimation give samples at the block corner, an error of about
+5% of the range against block means at 8×.</li>
+<li><b>Weak statistics.</b> One byte per float gives a mean wrong by 2% of the range (worst 22%); block minimum + bit width alone is wrong by up to 29× the range on lossless float precipitation; pcodec-classic's SD
+is wrong by up to 3× on one chunk because its bin weights are normalised, not counts.</li>
+</ul>
 <div id="explorer"></div>
 <h2 id="s-filter">5. Find and filter</h2>
-<!--FILTER-->
+<p>Each chunk was cut into tiles, and each tile asked two kinds of question: "does this exact value occur?" and "is anything above (or below) this threshold?", for values that are present and absent.
+A filter may answer "maybe" for an absent value (a wasted full read) but must never answer "no" for a present one. Across 240 filter–dataset combinations there were no false negatives.
+The table gives the share of truly absent queries that each filter rejected without reading the data.</p>
+<ul>
+<li><b>Thresholds are easy.</b> Any min/max does it: per-chunk min/max in metadata, a LERC header or a histogram's outer bins reject 100% of out-of-range queries; block-level minima and widths 85–93%.</li>
+<li><b>Exact values need a histogram or a dictionary.</b> For categorical 8-bit data the entropy tables and the <code>co-hist</code> value list are exact (100%). For continuous data, bins reject 56–70%,
+chunk min/max 59%, block index 46%.</li>
+<li><b>pcodec with default settings rejects 3–6%</b>: its bins are residuals, so the filter has to say "maybe" almost always.</li>
+<li><b>Finding where</b> (the block-level zone map of <code>co-block</code>, then only the candidate blocks) reads 8–13% of a large chunk in 62–112 requests: 2.3–2.9× faster than a full read for a remote client, no faster in-region.</li>
+</ul>
 <div class="card scroll"><div id="filters"></div></div>
 <h2 id="s-regional">6. Regional statistics from many chunks</h2>
-<!--REGIONAL-->
+<p>Do per-chunk errors cancel or add up? Each field was tiled into chunks and the mean and SD of the whole region assembled from per-chunk partial reads only. Errors are relative to the data range (mean) or to the true SD.</p>
+<ul>
+<li>Histogram sums, block means and Haar low-pass bands keep the regional mean exact or within 10⁻⁵; nothing accumulates.</li>
+<li>Bin mid-points (pcodec-classic, <code>co-hist</code> without sums) are unbiased on most fields (median 10⁻⁶–10⁻³) but not on zero-inflated ones: the worst regional SD is off by 57% (<code>co-hist</code>) and 7× (pcodec-classic).</li>
+<li>One byte plane, and block min + width on lossless floats, fail outright on some field (worst cases of 10⁹ are NaN chunks decoded from partial bit patterns).</li>
+</ul>
 <div class="card scroll"><div id="regional"></div></div>
 <h3>Compressed size as a statistic</h3>
-<!--SIZECORR-->
+<p>The compressed length of each chunk is already in the shard or chunk index, so it costs no data request <span class="mine">mine</span>. Across the tiles of one field, its rank correlation with the tile's roughness (mean absolute difference between neighbours) is
+0.76–0.88 (median over fields) and with the tile's SD 0.24–0.68. It is a usable triage signal for "is anything happening in this chunk", not a statistic: on some fields the correlation is negative.</p>
 <div class="card"><div id="sizecorr"></div></div>
 <h2 id="s-cost">7. What the ability costs</h2>
-<!--COST-->
+<p>The price of the ability, for the large chunks: file size relative to the best stock codec of the same class on the same chunk, and encode/decode CPU. Lossless formats are compared with the best of pcodec, shuffle + zstd and JPEG 2000;
+lossy ones with SZ3 at the same error bound.</p>
+<ul>
+<li>Lossless: the wavelet and level-ordered formats are 4–9% larger than the best stock codec, the histogram format 10%, byte planes 22%, the block format 27%. pcodec made readable (Classic, no delta) is 42% larger.</li>
+<li>Lossy: level-ordered SZ3-style coding is 3% larger than SZ3; the Haar pyramid 35% and the block format 73% larger.</li>
+<li>CPU: the pyramid formats decode 10–60× slower than pcodec in this numpy/numba implementation (0.3–1.7 s against 0.03 s per large chunk). OpenJPEG is in the same range (1.7 s), so part of that is the algorithm class and part the implementation.</li>
+</ul>
 <div class="card scroll"><div id="cost"></div></div>
 <h2 id="s-extra">8. Smaller probes</h2>
-<!--EXTRA-->
+<p>Single-purpose checks that do not fit the comparison above.</p>
 <h3>Entropy tables as a value filter (8-bit categorical data)</h3>
-<!--LITERALS-->
+<p>The idea from the original question: a Huffman table lists the symbols that occur, so it can say whether a value can be present. It holds for zstd on 8-bit data (the union of all blocks' literal tables missed no value and added none),
+but a large chunk has 124–127 blocks and each table needs its own request: about 10 s modelled for a remote client against 0.1–0.2 s for reading the whole chunk. DEFLATE blocks carry no length, so only the first block's table is reachable,
+and it missed values that occur later in two of four chunks.</p>
 <div class="card"><div id="x-literals"></div></div>
 <h3>Seekable zstd, one frame per big-endian byte plane</h3><div class="card"><div id="x-seekable"></div></div>
 <h3>JPEG XL: prefix of a lossless file</h3><div class="card"><div id="x-jxl"></div></div>
@@ -46,12 +117,14 @@
 <h3>bitshuffle + LZ4</h3><div class="card"><div id="x-bitshuffle"></div></div>
 <h3>ZFP fixed-rate: window read</h3><div class="card"><div id="x-zfp"></div></div>
 <h3>A Zarr v3 codec with partial decoding</h3>
-<!--ZARR-->
+<p>A sketch <span class="mine">mine</span>: <code>co-levels</code> as a zarr-python v3 array-to-bytes codec that implements the partial-decode hook. A strided read such as <code>z[::8, ::8]</code> is answered from a prefix of each chunk.
+On a 3072² DEM in 1024² chunks, <code>z[::2, ::2]</code> fetched 53% of the bytes and <code>z[::8, ::8]</code> 11.5%; the floor is the 16 KB first read per chunk. zarr-python skips this hook whenever a bytes-to-bytes
+compressor is also in the pipeline, so the codec has to do all the compression itself.</p>
 <div class="card"><div id="x-zarr"></div></div>
 <h3>Blosc2 special chunks</h3><div class="card"><div id="x-blosc2"></div></div>
 <h2 id="s-method">9. How it was measured</h2>
 <ul>
-<li><b>Chunks.</b> Fifteen 2-D fields, each at two sizes: a 1024×1024 crop ("small", 1–4 MB raw) and the whole field ("large", 4–51 MB raw). Six are simulated (smooth temperature, zero-inflated precipitation,
+<li><b>Chunks.</b> Fifteen 2-D fields, each at two sizes: a 1024×1024 crop ("small", 1–4 MB raw) and the whole field ("large", 4–51 MB raw). Eight are simulated (smooth temperature, zero-inflated precipitation,
 reflectance, photon counts, land-cover classes, plus white noise, sharp fronts and 50% NaN as worst cases) and seven are real (ERA5 2 m temperature and precipitation, MUR sea-surface temperature with NaN land,
 Copernicus DEM, Sentinel-2 B04 and scene classification, GOES radiances). Generators and loaders are copied from
 <a href="https://ashiklom.github.io/simon-code-research/compression-exploration/">compression-exploration</a>.</li>
@@ -60,7 +133,7 @@ with ranges closer than 4 KB merged into one request. Requests issued together c
 <li><b>Time.</b> Modelled transfer time = rounds × time-to-first-byte + bytes ÷ throughput, for a client in the same region (20 ms, 100 MB/s) and a remote one (80 ms, 12.5 MB/s), plus measured CPU time.
 "Faster than a full read" compares this total with fetching and decoding the whole chunk, either in the same format or in the best stock codec for that chunk (pcodec, shuffle + zstd or JPEG 2000 for lossless;
 SZ3, ZFP, LERC, GRIB or quantised JPEG 2000 at the same error bound for lossy).</li>
-<li><b>CPU and memory.</b> Each method runs in a forked child on one pinned core: CPU time is the best of three runs, memory is the growth of the child's peak resident set.</li>
+<li><b>CPU and memory.</b> Each method runs in a forked child on one pinned core: CPU time is the best of up to three runs, memory is the growth of the child's peak resident set.</li>
 <li><b>Error.</b> Everything is divided by the chunk's data range. Overviews are scored against the exact block mean at that scale. Lossy formats use a maximum error of 10⁻³ × range.</li>
 <li><b>Strategies.</b> A: full read. B: what practice does today, an explicitly stored pyramid level, statistics in the array metadata, or a per-chunk min/max zone map
 <span class="mine">mine</span>. C: partial read of a stock format. D: partial read of one of five formats written for this experiment <span class="mine">mine</span>, which keep the algorithm class

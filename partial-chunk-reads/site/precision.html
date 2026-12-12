@@ -9,24 +9,66 @@
 <main>
 <nav class="pages"><a href="./">Partial reads of compressed chunks</a><a href="precision.html">Pyramids by precision and rank</a><a href="pyramid.html">Overviews as predictors</a></nav>
 <h1>Pyramids by precision and by rank</h1>
-<!--PR_INTRO-->
+<p class="lede">A pyramid does not have to be spatial. This page tries two other orderings of the same bytes: by <b>precision</b> (coarse values first, refinements after) and by <b>rank</b> (leading principal components first).
+Both work. Precision layers cost 4–18% over a single-shot codec at each level; rank layers are worth it only for stacks that really are low-rank.</p>
+<p>This is separate from the <a href="./">partial-read comparison</a>: nothing here is a stock chunk format, and sizes are the only cost measured (each layer is one contiguous byte range, so a read at level <i>k</i> is one request for a prefix).</p>
 <h2 id="s-precision">1. Precision layers</h2>
-<!--PR_LAYERS-->
+<p>Seven float32 chunks, each turned into an ordered list of layers. Reading the first <i>k</i> layers gives the data at precision <i>k</i>; reading all of them gives back the original bits. Two families:</p>
+<ul>
+<li><b>Bit splits</b> (the idea as asked): the IEEE bit pattern cut into most-significant-first groups (four bytes; 16 + 8 + 8 bits; 8 + 4 + 4 + 4 + 4 + 8 bits), each group compressed separately. Missing bits are filled at their mid-point.</li>
+<li><b>Value-domain residual layers</b> <span class="mine">mine</span>: layer 1 is the field to a maximum error of 10⁻² × range, layer 2 codes what is left to 10⁻³, and so on to 10⁻⁶, then a last layer restores the exact bits. Either plain quantisation + pcodec
+(<i>resid-quant</i>) or SZ3 applied to the remaining error (<i>resid-sz3</i>, the scheme of Magri and Lindstrom).</li>
+</ul>
+<p>The chart shows cumulative size against the maximum error reached, with single-shot SZ3 at each error bound as the reference a progressive scheme cannot beat by much.</p>
+<ul>
+<li><b>The first 8 bits are useless</b> (sign and most of the exponent: maximum error 0.3–0.7 of the range, mean biased by up to 22%). <b>16 bits are a usable overview</b>: 6% of the raw size (median; 2–28%) for a maximum error of 3×10⁻³ of the range.
+24 bits: 27% for 10⁻⁵.</li>
+<li><b>Value-domain layers are 2–4× smaller at the same error</b>, because a bit split spends its bits on relative precision and its top layer cannot use a spatial predictor as well. ERA5 temperature: 16 bits take 2.1% of raw for an error of 8×10⁻³;
+SZ3 layers reach 10⁻² with 1.0% and 10⁻³ with 5.7%.</li>
+<li><b>Getting the exact bits back is the expensive part.</b> All layers together are 6–17% larger than the best lossless codec (median), and the last "exact bits" layer is most of the file. Bit splits are best at this (16/8/8: +6%, worst +21%).
+The residual schemes can be far worse on sparse data: on ERA5 precipitation the layers total 87% of raw against 28% for pcodec, because the lossy layers destroy the exact zeros that a lossless coder exploits.</li>
+</ul>
 <div id="p-controls"></div>
 <div class="card"><div class="legend" id="p-legend"></div><div id="p-chart"></div></div>
 <h3>The cost of being progressive</h3>
-<!--PR_TAX-->
+<p>Cumulative size of the layers up to each error bound, divided by the best single-shot codec at that bound (1.00 = progressive for free). Median and range over the seven chunks.
+SZ3 residual layers cost 4–18%; plain quantisation layers 26–85%, mostly because the first layer has no spatial predictor. Bit splits are far off at loose bounds (20–27× at 10⁻²) because nothing below 16 bits is usable, and converge to about 1.6–1.8× at tight ones. A layer counts as reaching a bound if it was built for it; float32 rounding can leave the measured error a fraction of a percent above.</p>
 <div class="card scroll"><div id="p-tax"></div></div>
 <details><summary>Sizes per chunk (share of the raw size)</summary><div class="card scroll"><div id="p-sizes"></div></div></details>
 <h2 id="s-rank">2. Rank layers: EOFs and a fixed temporal basis</h2>
-<!--PR_RANK-->
+<p>Five (time, y, x) stacks of 240 steps × 256 × 512: ERA5 2 m temperature and precipitation (6-hourly), simulated standing waves (a few oscillating patterns), a simulated advecting field, and white noise.
+Each is stored as time mean, then modes in order of explained variance, then a residual that restores a maximum error of 10⁻³ × range:</p>
+<ul>
+<li><b>EOF</b>: principal components. Each mode is a spatial pattern (an SZ3 map) and a score per time step.</li>
+<li><b>DCT in time</b> <span class="mine">mine</span>: a fixed basis, so there are no scores to store; coefficient fields in order of energy. (Lowest frequency first is a trap: 6-hourly data has its diurnal cycle at the far end.)</li>
+</ul>
+<p>Reading the mean and the first <i>z</i> modes gives a rank-<i>z</i> version of <b>every</b> time step at once. The chart puts that against the obvious alternative for the same bytes: the whole stack with SZ3 at a looser error bound,
+that is, precision as the overview axis instead of rank.</p>
 <div id="e-controls"></div>
 <div class="card"><div class="legend" id="e-legend"></div><div id="e-chart"></div></div>
 <div class="card scroll"><div id="e-table"></div></div>
 <h3>All stacks</h3>
-<!--PR_RANKSUM-->
+<ul>
+<li><b>ERA5 temperature</b>: 8 EOFs are 0.53% of the raw size and explain 86% of the variance (RMSE 1.8% of the range; the area-mean time series is right to 8×10⁻⁴). But SZ3 at a looser bound does better per byte: RMSE 1.1% at 0.75%, with a
+maximum error of 3% where the EOF version has 21%. Rank layers have no error bound until the residual is read.</li>
+<li><b>Standing waves</b>, the low-rank case: 16 EOFs explain 99.9% and reach RMSE 0.5% at 1.1% of raw, half the bytes SZ3 needs for the same RMSE.</li>
+<li><b>Precipitation and advection</b>, the bad cases: 64 modes explain 57% of precipitation variance. A moving feature is not low-rank, however simple it looks.</li>
+<li><b>As compression</b> (modes + residual to the same 10⁻³ bound): 8% smaller than SZ3 per time step on ERA5 temperature (4 modes) and 11% smaller than 3-D SZ3 on the waves (8 modes);
+10–20% larger on advection and precipitation; no effect on noise. More modes always end up larger: each one costs about as much as a compressed map.</li>
+<li><b>Fixed basis</b>: DCT in time needs no basis and is within a few percent of EOFs for total size, but its leading terms explain less (73% against 86% for 8 terms on ERA5 temperature).</li>
+<li><b>Access pattern</b>: a rank read serves "all time steps, roughly", such as an animation, a regional time series or a climatology. One time step at full fidelity needs every mode plus the residual, so it is the wrong layout for time-slice reads.</li>
+</ul>
 <div class="card scroll"><div id="e-summary"></div></div>
-<!--PR_END-->
+<h2 id="s-prior">3. Prior art and what was left out <span class="mine">mine</span></h2>
+<ul>
+<li><b>Precision.</b> Keeping only the meaningful bits is routine (bit rounding / "bit grooming" in NetCDF tooling; Klöwer et al. 2021 on bitwise real information, the basis of xbitinfo), but there the dropped bits are discarded, not stored as a second layer.
+Layered, refinable precision is the subject of Magri and Lindstrom, <a href="https://arxiv.org/abs/2308.11759">"A general framework for progressive data compression and retrieval"</a> (the residual scheme used here);
+Liang et al., <a href="https://doi.org/10.1145/3458817.3476179">progressive MGARD</a> (SC '21), which orders bit planes of multilevel coefficients; <a href="https://arxiv.org/abs/2502.04093">IPComp</a> (HPDC '25) and <a href="https://arxiv.org/abs/2505.00227">HP-MDR</a> (SC '25).
+ZFP and SPERR have embedded bitstreams that can be truncated at any precision; JPEG 2000 quality layers are the same idea for images.</li>
+<li><b>Rank.</b> EOF/PCA truncation is standard in climate science; as compression it appears as PCA/SVD preprocessing in front of error-bounded compressors and as tensor methods (Tucker decomposition in TTHRESH, Ballester-Ripoll et al.; tensor trains).
+Those are the "more sophisticated" relatives and were not run here.</li>
+<li><b>Not tested</b>: learned bases (autoencoders), Tucker/TTHRESH, wavelets in time, combining rank with spatial pyramids, and float64. The bit-rounding, xbitinfo, TTHRESH and JPEG 2000 references are from memory and were not re-checked for this page.</li>
+</ul>
 </main>
 <div id="tip" role="tooltip"></div>
 <script type="module" src="/src/precision.js"></script>

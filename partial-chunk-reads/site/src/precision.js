@@ -24,7 +24,7 @@ const [PR, EOF_] = await Promise.all([get('precision.json'), get('eof.json')])
   // progressive tax: cumulative bytes to reach each target vs the best single shot at that target
   const targets = [1e-2, 1e-3, 1e-4, 1e-5, 1e-6, 0]
   const bestRef = (d, t) => d3.min(d.references.filter((r) => r.target === t), (r) => r.bytes)
-  const need = (d, k, t) => { const s = d.methods[k].steps.find((s) => (t === 0 ? s.maxerr === 0 : s.maxerr <= t * 1.001)); return s ? s.bytes : null }
+  const need = (d, k, t) => { const s = d.methods[k].steps.find((s) => (t === 0 ? s.maxerr === 0 : (s.target ? s.target <= t * 1.001 : s.maxerr <= t * 1.001))); return s ? s.bytes : null }
   table($('#p-tax'), [{ label: 'Layering', get: (k) => NAMES[k] },
     ...targets.map((t) => ({ label: t ? `to reach ${t.toExponential(0)} × range` : 'to reach exact bits', num: 1, get: (k) => { const v = PR.map((d) => { const n = need(d, k, t); return n ? n / bestRef(d, t) : null }).filter((v) => v != null); return v.length === PR.length ? fmtX(d3.median(v)) : v.length ? fmtX(d3.median(v)) + ` (${v.length}/${PR.length})` : '–' } }))], keys)
   table($('#p-sizes'), [{ label: 'Chunk', get: (d) => dsLabel(d.dataset) }, { label: 'Raw', num: 1, get: (d) => fmtBytes(d.raw_bytes) },

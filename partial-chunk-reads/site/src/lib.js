@@ -69,7 +69,7 @@ export function lineChart(box, series, { xLabel, yLabel, xFmt = fmtPct, yFmt = f
   const y = d3.scaleLog([Math.max(yFloor, d3.min(pts, (p) => p.yy)), d3.max(pts, (p) => p.yy)], [H - mg.b, mg.t]).nice()
   const svg = d3.create('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('width', '100%').attr('role', 'img').attr('aria-label', `${yLabel} against ${xLabel}`)
   svg.append('g').attr('transform', `translate(0,${H - mg.b})`).call(d3.axisBottom(x).ticks(6, xFmt).tickSize(-(H - mg.b - mg.t)))
-  svg.append('g').attr('transform', `translate(${mg.l},0)`).call(d3.axisLeft(y).ticks(6).tickFormat((d) => (d <= yFloor ? 'exact' : yFmt(d))).tickSize(-(W - mg.l - mg.r)))
+  svg.append('g').attr('transform', `translate(${mg.l},0)`).call(d3.axisLeft(y).ticks(6).tickFormat((d) => (d <= yFloor ? 'exact' : y.base ? y.tickFormat(5, yFmt)(d) : yFmt(d))).tickSize(-(W - mg.l - mg.r)))
   svg.selectAll('.domain').remove()
   svg.selectAll('.tick text').filter(function () { return !this.textContent }).each(function () { d3.select(this.parentNode).select('line').attr('stroke-opacity', 0.4) })
   svg.append('text').attr('x', (W + mg.l) / 2).attr('y', H - 8).attr('text-anchor', 'middle').text(xLabel)

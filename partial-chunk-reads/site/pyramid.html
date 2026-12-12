@@ -9,19 +9,53 @@
 <main>
 <nav class="pages"><a href="./">Partial reads of compressed chunks</a><a href="precision.html">Pyramids by precision and rank</a><a href="pyramid.html">Overviews as predictors</a></nav>
 <h1>Overviews as predictors</h1>
-<!--PY_INTRO-->
+<p class="lede">If the overviews exist anyway, can the full resolution be stored as deltas on top of them, and is the file smaller? Yes, if the deltas are stored without redundancy: then data plus all overviews take
+about the same space as the data alone (0.93–1.13× depending on the coder), against 1.33–1.49× for a COG-style file. It is not a way to beat a good codec without overviews by much.</p>
+<p>A COG stores each overview as an independent image next to the full resolution. Seven layouts are compared here on the same data with the same three entropy coders, so differences come from the structure:</p>
+<ul>
+<li><b>flat</b>: full resolution only, no overviews. The reference.</li>
+<li><b>cog</b>: full resolution plus independent 2×…64× block-mean overviews.</li>
+<li><b>lap-nn, lap-lin</b>: the idea as asked. Coarsest overview, then each level as the difference from the upsampled coarser level (nearest neighbour or bilinear). This is a Laplacian pyramid: it still stores 1.33× as many numbers as the image has pixels.</li>
+<li><b>haar</b> <span class="mine">mine</span>: the non-redundant form. Per 2×2 block the mean goes to the overview and only three details are kept (S-transform, exact for integers). The overviews are block means.</li>
+<li><b>w53</b> <span class="mine">mine</span>: the reversible 5/3 wavelet of JPEG 2000. The overview is a smoothed subsample.</li>
+<li><b>interp</b> <span class="mine">mine</span>: the overview is a decimated copy; finer samples are predicted by cubic interpolation from the coarser grid (what SZ3 does).</li>
+</ul>
+<p>Coders: byte shuffle + zstd with horizontal differencing (the usual COG setting), pcodec, and a Huffman + zstd coder. Data: the six integer chunks as they are, and the nine float chunks twice: quantised to 10⁻³ × range, and losslessly through their bit patterns.
+Choose a mode and a coder:</p>
 <div id="controls"></div>
 <h2>1. File size</h2>
-<!--PY_SIZE-->
+<p>File size relative to <b>flat</b> with the same coder (below 1 = smaller than storing no overviews at all). Bars are medians over chunks; whiskers show the range.</p>
+<ul>
+<li><b>Independent overviews cost 33–49%</b> (median by mode and coder), more than the 33% that the pixel count suggests, because coarse levels are rougher and compress worse.</li>
+<li><b>Deltas on upsampled overviews recover part of that</b>: 1.0–1.5× flat. They beat flat only where the coder has no good spatial model of its own (float bit patterns with the Huffman coder; smooth quantised fields with zstd).</li>
+<li><b>Non-redundant pyramids are at parity or slightly better</b>: with pcodec, 5/3 and interpolation are 5–6% smaller than flat on integers and on quantised floats, and 12–13% larger on float bit patterns.
+With the Huffman coder on float bit patterns they are 15–18% smaller, but flat pcodec still beats them there.</li>
+<li><b>It depends on the data.</b> Smooth fields gain the most (DEM quantised: 17–24% smaller than flat; ERA5 temperature 6–7%). Categorical maps, sharp fronts, half-NaN fields and sparse precipitation get larger (up to 1.8×),
+because averaging across a class boundary or a NaN mask creates values that were not in the data.</li>
+</ul>
 <div class="card"><div id="size"></div></div>
 <h2>2. What it costs to read</h2>
-<!--PY_COST-->
+<p>The other half of the question: what does reading cost? An 8× overview needs 1.3–4% of the file in every pyramid layout, against all of it for flat. Reading the full resolution from a delta pyramid needs every level, but in a single-chunk
+object they are the same bytes a flat read would fetch, so the extra cost is CPU, not requests: decoding is 2–13× slower than flat here (numpy lifting steps; a compiled wavelet would narrow this, and stock JPEG 2000 shows the same kind of gap against pcodec).
+In a tiled COG the story changes: a full-resolution tile coded as a delta would also need its ancestors' tiles, one extra range per level unless they are stored next to it. That layout was not measured.</p>
+<p class="note">Overview error is against exact block means of the original. haar and the stored overviews are block means; w53 and interp return corner samples (error 1–5% of the range at 8×).</p>
 <div class="card scroll"><div id="cost"></div></div>
 <details><summary>Per chunk: size relative to full resolution only</summary><div class="card scroll"><div id="perds"></div></div></details>
 <h2>3. Against stock codecs</h2>
-<!--PY_BEST-->
+<p>Smallest file per chunk over all layouts and coders, with the stock image codecs for scale (integers up to 16 bits only). JPEG 2000 lossless <i>is</i> a 5/3 pyramid, and lands within a few percent of w53 + pcodec.
+JPEG XL lossless without progression is the smallest on every integer chunk, 10–55% smaller than the best flat coder here; its progressive (Squeeze) mode gives most of that back. For quantised floats the best pyramid beats the best flat
+on five of nine chunks, by 1–18%; for lossless floats on three of nine, by 3–5%.</p>
 <div class="card scroll"><div id="best"></div></div>
-<!--PY_END-->
+<h2>4. Summary</h2>
+<ul>
+<li>Storing the full resolution as deltas on overviews does remove the overview overhead, provided the representation is critically sampled (wavelet or interpolation pyramid). Against data + independent overviews the file is about 30% smaller, and the overviews stay readable from a prefix.</li>
+<li>Against the data alone it is a wash: ±5–10% for most chunks, because a good flat codec already predicts each value from its neighbours and gets the same redundancy.</li>
+<li>The cost is CPU on full-resolution reads, and half-pixel-shifted overviews unless the low-pass is a block mean.</li>
+</ul>
+<h2>5. Prior art <span class="mine">mine</span></h2>
+<p>This is old ground. The Laplacian pyramid is Burt and Adelson (1983); the S-transform and reversible integer wavelets (Said and Pearlman 1996; Calderbank et al. 1998) are its non-redundant form and the basis of JPEG 2000 lossless.
+JPEG's hierarchical mode and JPEG XL's Squeeze transform are the same idea in stock formats; SZ3's interpolation predictor and MGARD's multilevel decomposition are the scientific-data versions. These citations are from memory and were not re-checked for this page.</p>
+<p class="note">Not done: the CDF 9/7 wavelet, 3-D chunks, tiled layouts where levels are separate objects, and any tuning of the per-band coders.</p>
 </main>
 <div id="tip" role="tooltip"></div>
 <script type="module" src="/src/pyramid.js"></script>
