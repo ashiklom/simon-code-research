@@ -52,3 +52,26 @@ Real S3/CloudFront check: upload 50 encoded chunks (603 MB) to `s3://ycgs-use1-p
 No, don't do the S3 tests. Any method that conceivably could get rate limited (or which has to issue many requests) defeats the point.
 
 Add a methods page explaining the new compression formats you created. Keep the language accessible. Add appendix pages with even more detailed and basic explanations of the trickier concepts like Haar measures, wavelets, etc. Suggest some appendix pages and ask me about creating them -- some concepts can be assumed knowledge.
+
+## Claude: questions (AskUserQuestion)
+
+1. **Transforms**: Which appendix pages on transforms should I write for the partial-chunk-reads site? Each would explain the concept from scratch with small worked examples, and link from the methods and results pages. (multiple choice)
+   - Haar / S-transform (Recommended): Averages and differences step by step on a 4×4 grid; why the low-pass band is an exact block mean; integer lifting and rounding so it stays lossless.
+   - Wavelets in general: Sub-bands (LL/LH/HL/HH), the 5/3 wavelet of JPEG 2000, why its overview is a corner-sited smoothed sample, and how sub-band energies give the variance.
+   - Pyramids: redundant vs not: Laplacian pyramid vs critically sampled pyramid: why deltas on upsampled overviews store 1.33× the numbers and wavelets don't (backs the 'overviews as predictors' page).
+   - EOFs / PCA and the DCT: What a principal component is, how the SVD finds it, explained variance, and a fixed basis (DCT) as the alternative (backs the rank-layers section).
+2. **Coding**: Which appendix pages on how numbers are coded should I write? (multiple choice)
+   - Prediction + error bounds (Recommended): How SZ3-style interpolation predicts each point from coarser ones, and why quantising the error with step 2·e guarantees a max error of e.
+   - Float bits and shuffling: IEEE 754 sign/exponent/mantissa, the sortable-integer trick, byte planes, endianness, and why one byte of a float is useless. Could be assumed knowledge.
+   - Entropy coding: Huffman and ANS/FSE in brief, and why a codec's table is not a histogram (normalised weights, per-block tables, residual domain). Could be assumed knowledge.
+   - Bit packing and zone maps: Frame-of-reference coding (min + width per block, as in LERC/GRIB) and how databases use min/max to skip data.
+3. **Reading**: Which appendix pages on reading and statistics should I write? (multiple choice)
+   - Range requests + latency: HTTP range requests, time to first byte vs throughput, rounds, coalescing, and the latency model used for every speed-up number.
+   - Stats from summaries: How mean/SD and guaranteed bounds follow from bins, block minima and sums; why bin mid-points bias skewed data; sampling blocks as the alternative.
+   - None of these: Treat range requests and summary statistics as assumed knowledge.
+
+## Answer
+
+1. Haar / S-transform (Recommended), Wavelets in general, Pyramids: redundant vs not, and (typed) "I know PCA, but DCT is new to me"
+2. Prediction + error bounds (Recommended)
+3. (skipped)
