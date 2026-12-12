@@ -1,0 +1,7 @@
+/data/
+/_site/
+/site/node_modules/
+/.pixi/
+__pycache__/
+*.pyc
+/results/raw/

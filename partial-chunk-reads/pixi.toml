@@ -1,0 +1,48 @@
+[workspace]
+name = "partial-chunk-reads"
+channels = ["conda-forge"]
+platforms = ["linux-64"]
+# conda-mapping.prefix.dev is not reachable from the build sandbox: use a local conda->PyPI name map
+conda-pypi-map = { conda-forge = { location = "conda-pypi-map.json", mapping-mode = "replace" } }
+
+[dependencies]
+python = "3.13.*"
+numpy = ">=2.1"
+scipy = "*"
+pandas = "*"
+xarray = "*"
+zarr = ">=3.1"
+numcodecs = ">=0.16"
+imagecodecs = "*"
+h5py = "*"
+hdf5plugin = "*"
+netcdf4 = "*"
+eccodes = "*"
+python-eccodes = "*"
+numba = "*"
+pywavelets = "*"
+rasterio = "*"
+glymur = "*"
+openjpeg = "*"
+libjxl-tools = "*"
+zstandard = "*"
+python-blosc2 = "*"
+python-blosc = "*"
+bitshuffle = "*"
+gcsfs = "*"
+s3fs = "*"
+fsspec = "*"
+boto3 = "*"
+requests = "*"
+pytest = "*"
+psutil = "*"
+pip = "*"
+
+[pypi-dependencies]
+pcr = { path = ".", editable = true }
+pcodec = "*"
+pysz = "*"
+pyzstd = "*"
+
+[tasks]
+test = "pytest -q tests"
