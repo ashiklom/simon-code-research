@@ -1,0 +1,8 @@
+# Site build + release-asset manifest (see /CLAUDE.md "Publishing").
+# The build only renders committed outputs; it never re-runs the benchmark.
+build = "mise install && mise run site"
+output = "_site"
+
+models = ["claude-fable-5-2"]
+tools = ["python", "pixi", "mise", "numpy", "numba", "numcodecs", "imagecodecs", "pcodec", "zstandard", "pyzstd", "blosc", "blosc2", "bitshuffle", "LERC", "ecCodes", "OpenJPEG",
+         "libjxl", "zfp", "pysz (SZ3)", "pywavelets", "boto3", "pytest", "vite", "d3", "javascript", "playwright"]

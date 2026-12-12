@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Partial reads of compressed chunks</title>
+</head>
+<body>
+<main>
+<h1>Can you read part of a compressed chunk?</h1>
+<!--INTRO-->
+<h2 id="s-verdict">1. Does it work at all?</h2>
+<!--VERDICT-->
+<div class="card"><div id="verdicts"></div></div>
+<details><summary>Not tested, and why</summary><div class="card"><div id="nottested"></div></div></details>
+<h2 id="s-bytes">2. Where the bytes are, and which ones get read</h2>
+<!--BYTES-->
+<div id="bytemap"></div>
+<h2 id="s-prog">3. What a partial read looks like</h2>
+<!--PROG-->
+<div id="progressive"></div>
+<h2 id="s-compare">4. Partial read vs full read</h2>
+<!--COMPARE-->
+<div id="explorer"></div>
+<h2 id="s-filter">5. Find and filter</h2>
+<!--FILTER-->
+<div class="card scroll"><div id="filters"></div></div>
+<h2 id="s-regional">6. Regional statistics from many chunks</h2>
+<!--REGIONAL-->
+<div class="card scroll"><div id="regional"></div></div>
+<h3>Compressed size as a statistic</h3>
+<!--SIZECORR-->
+<div class="card"><div id="sizecorr"></div></div>
+<h2 id="s-cost">7. What the ability costs</h2>
+<!--COST-->
+<div class="card scroll"><div id="cost"></div></div>
+<h2 id="s-extra">8. Smaller probes</h2>
+<!--EXTRA-->
+<h3>Entropy tables as a value filter (8-bit categorical data)</h3>
+<!--LITERALS-->
+<div class="card"><div id="x-literals"></div></div>
+<h3>Seekable zstd, one frame per big-endian byte plane</h3><div class="card"><div id="x-seekable"></div></div>
+<h3>JPEG XL: prefix of a lossless file</h3><div class="card"><div id="x-jxl"></div></div>
+<h3>SZ3: prefix of the payload</h3><div class="card"><div id="x-sz3"></div></div>
+<h3>bitshuffle + LZ4</h3><div class="card"><div id="x-bitshuffle"></div></div>
+<h3>ZFP fixed-rate: window read</h3><div class="card"><div id="x-zfp"></div></div>
+<h3>A Zarr v3 codec with partial decoding</h3>
+<!--ZARR-->
+<div class="card"><div id="x-zarr"></div></div>
+<h3>Blosc2 special chunks</h3><div class="card"><div id="x-blosc2"></div></div>
+<h2 id="s-method">9. How it was measured</h2>
+<ul>
+<li><b>Chunks.</b> Fifteen 2-D fields, each at two sizes: a 1024×1024 crop ("small", 1–4 MB raw) and the whole field ("large", 4–51 MB raw). Six are simulated (smooth temperature, zero-inflated precipitation,
+reflectance, photon counts, land-cover classes, plus white noise, sharp fronts and 50% NaN as worst cases) and seven are real (ERA5 2 m temperature and precipitation, MUR sea-surface temperature with NaN land,
+Copernicus DEM, Sentinel-2 B04 and scene classification, GOES radiances). Generators and loaders are copied from
+<a href="https://ashiklom.github.io/simon-code-research/compression-exploration/">compression-exploration</a>.</li>
+<li><b>Object store.</b> Every encoded chunk is one in-memory object behind a store that logs each range request. The reader's policy is the one COG readers use: a speculative first read of 16 KB, then exact ranges,
+with ranges closer than 4 KB merged into one request. Requests issued together count as one <i>round</i>.</li>
+<li><b>Time.</b> Modelled transfer time = rounds × time-to-first-byte + bytes ÷ throughput, for a client in the same region (20 ms, 100 MB/s) and a remote one (80 ms, 12.5 MB/s), plus measured CPU time.
+"Faster than a full read" compares this total with fetching and decoding the whole chunk, either in the same format or in the best stock codec for that chunk (pcodec, shuffle + zstd or JPEG 2000 for lossless;
+SZ3, ZFP, LERC, GRIB or quantised JPEG 2000 at the same error bound for lossy).</li>
+<li><b>CPU and memory.</b> Each method runs in a forked child on one pinned core: CPU time is the best of three runs, memory is the growth of the child's peak resident set.</li>
+<li><b>Error.</b> Everything is divided by the chunk's data range. Overviews are scored against the exact block mean at that scale. Lossy formats use a maximum error of 10⁻³ × range.</li>
+<li><b>Strategies.</b> A: full read. B: what practice does today, an explicitly stored pyramid level, statistics in the array metadata, or a per-chunk min/max zone map
+<span class="mine">mine</span>. C: partial read of a stock format. D: partial read of one of five formats written for this experiment <span class="mine">mine</span>, which keep the algorithm class
+but reorder the bytes (see the byte maps above).</li>
+</ul>
+<p class="note">The <span class="mine">mine</span> tag marks things that were not in the original question: additions, baselines and the five <code>co-*</code> formats.</p>
+
+<h2 id="s-footguns">10. Foot-guns and dead ends <span class="mine">mine</span></h2>
+<ul>
+<li><b>Prediction hides the values.</b> The codecs that compress best (pcodec with delta, SZ3, JPEG-LS/XL predictors, GRIB spatial differencing) store tables and bins of <i>residuals</i>.
+Their metadata says how compressible the chunk is, not what is in it. Linear statistics survive linear transforms that keep a low-pass term (wavelets); min, max, quantiles and "does this value occur" do not.</li>
+<li><b>Little-endian + shuffle puts the useless bytes first.</b> A prefix of a shuffled little-endian stream is the least-significant byte plane. The same data stored big-endian gives the most significant plane first.</li>
+<li><b>An entropy table is not a histogram, and it is rarely where you can reach it.</b> zstd has a table per ≤128 KB block and most blocks reuse the previous one; finding them means hopping block to block, one request each.
+DEFLATE blocks have no length prefix at all, so only the first table is reachable, and it describes only the first block.</li>
+<li><b>Few bytes can still be many round trips.</b> Chained layouts (zstd blocks, Blosc streams, bitshuffle blocks) need a request per hop. A read of 4% of the bytes in 127 sequential requests is far slower than reading everything once.</li>
+<li><b>Overviews from decimation or 5/3 wavelets are shifted by half a block.</b> Their coarse samples sit at the top-left sample of each block, not at its centre. Against block means this shows up as an error that
+grows with the gradient and with the overview factor. Haar low-pass bands are true block means.</li>
+<li><b>Dropping low bits biases toward zero</b> unless the missing bits are filled at their mid-point; every reduced-precision reader here does that. For floats, the top byte is sign + most of the exponent, so one byte is useless and two bytes are needed for a usable field.</li>
+<li><b>Bit-width bounds are exponentially loose for raw floats.</b> A frame-of-reference block over IEEE bit patterns bounds a value to a power-of-two range of <i>bit patterns</i>, which can span orders of magnitude in value. Mid-range estimates from them fail badly on zero-inflated data such as precipitation.</li>
+<li><b>NaN and fill values</b> need their own count per block (or a mask): a single NaN otherwise poisons a mean or a wavelet block.</li>
+<li><b>Checksums and outer wrappers.</b> A crc32c or an outer compressor over the whole chunk cannot be verified, or blocks access entirely, on a partial read; a Zarr shard adds its own index request.</li>
+<li><b>Small chunks.</b> Below a few hundred KB, one request for everything is as fast as any partial read, and a partial reader can spend more CPU than a full decode.</li>
+<li><b>Partial reads of lossy data do not stack with a tiny file.</b> At 10⁻³ × range SZ3 is so small that fetching and decoding all of it is often as fast as any partial read of a larger format.</li>
+</ul>
+
+<h2 id="s-prior">11. Prior art <span class="mine">mine</span></h2>
+<p>None of the five <code>co-*</code> layouts is a new idea; they are small versions of things that exist elsewhere.</p>
+<ul>
+<li>Resolution- and quality-progressive codestreams: JPEG 2000 (and JPIP for serving them), progressive JPEG, JPEG XL. Sentinel-2 JP2 overviews read through GDAL are the everyday example.</li>
+<li>Progressive retrieval of scientific data: Liang et al., <a href="https://doi.org/10.1145/3458817.3476179">"Error-controlled, progressive, and adaptable retrieval of scientific data with multilevel decomposition"</a> (SC '21, the progressive MGARD);
+Yang et al., <a href="https://arxiv.org/abs/2502.04093">IPComp</a> (HPDC '25), which makes SZ3-style interpolation progressive and is the closest relative of <code>co-levels</code>;
+Magri and Lindstrom, <a href="https://arxiv.org/abs/2308.11759">"A general framework for progressive data compression and retrieval"</a> (IEEE TVCG);
+Li et al., <a href="https://arxiv.org/abs/2505.00227">HP-MDR</a> (SC '25); and SPERR (Li, Lindstrom and Clyne, IPDPS '23), whose embedded bitstream can be truncated.</li>
+<li>Metadata as a synopsis: Parquet column statistics, page indexes, dictionary pages and bloom filters; zone maps and small materialised aggregates in databases;
+Hurst, Lucani and Zhang, <a href="https://www.vldb.org/pvldb/vol17/p1432-hurst.pdf">PairwiseHist</a> (PVLDB 17(6), 2024), which answers approximate queries from histograms built on compressed data.</li>
+<li>Seekable containers: BGZF, seekable zstd, Blosc's block index, Zarr sharding. The Rust <code>zarrs</code> library implements partial decoders per codec.</li>
+</ul>
+<p class="note">Also relevant but not re-checked for this page: compressed-domain analytics on ZFP and SZ data (PyBlaz, HoSZp, SZOps), BtrBlocks and FastLanes. A search during planning found nothing that uses Huffman or FSE tables themselves to answer queries; that is one search, so weak evidence of a gap.</p>
+
+</main>
+<div id="tip" role="tooltip"></div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
