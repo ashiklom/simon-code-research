@@ -259,3 +259,69 @@ if __name__ == "__main__":
     import sys
 
     build(sys.argv[1:] or None)
+
+
+# ------------------------------------------------------------------------------------------------ 3-D stacks (time, y, x)
+# Used only by the "pyramids by rank" part (EOFs need a time axis).
+
+
+def era5_stack(var="2m_temperature", start="2023-06-01T00", steps=240, every=6, region=(100, 356, 496, 1008)):
+    """`steps` fields every `every` hours over a 256 x 512 window (default: 65N-1N, 56W-72E wrapped: Europe/N Africa)."""
+    import pandas as pd
+    import xarray as xr
+
+    ds = xr.open_zarr(ERA5, storage_options={"token": "anon"}, chunks=None, consolidated=True)
+    t = pd.date_range(start, periods=steps, freq=f"{every}h")
+    y0, y1, x0, x1 = region
+    out = np.empty((steps, y1 - y0, x1 - x0), np.float32)
+    v = ds[var]
+    for i, ti in enumerate(t):
+        f = v.sel(time=ti).values
+        out[i] = np.roll(f, 720, axis=1)[y0:y1, x0:x1]  # roll so that 0 E is in the middle
+        if i % 20 == 0:
+            print(var, i, flush=True)
+    return out
+
+
+def sim_stack(kind="waves", T=240, shape=(256, 512), seed=7):
+    """Simulated stacks: 'waves' = a few travelling smooth modes + weak red noise (low rank by construction);
+    'advect' = one rough field translating across the window (full rank for PCA although it is one pattern);
+    'noise' = white noise (worst case)."""
+    rs = np.random.default_rng(seed)
+    H, W = shape
+    if kind == "noise":
+        return rs.normal(280, 5, (T, H, W)).astype(np.float32)
+    if kind == "advect":
+        big = grf((H, W + 2 * T), beta=3.0, seed=seed).astype(np.float64)
+        return np.stack([big[:, 2 * t : 2 * t + W] for t in range(T)]).astype(np.float32) * 8 + 280
+    tt = np.arange(T)[:, None, None]
+    out = np.zeros((T, H, W))
+    for k in range(6):
+        a = grf((H, W), beta=3.5, seed=seed + 10 * k).astype(np.float64)
+        b = grf((H, W), beta=3.5, seed=seed + 10 * k + 1).astype(np.float64)
+        w = 2 * np.pi * (k + 1) / T * 3
+        out += (a * np.cos(w * tt) + b * np.sin(w * tt)) * 6 / (k + 1)
+    out += np.stack([grf((H, W), beta=2.0, seed=1000 + t) for t in range(T)]) * 0.3
+    return (out + 285).astype(np.float32)
+
+
+STACKS = {
+    "real_era5_t2m_stack": lambda: era5_stack("2m_temperature"),
+    "real_era5_tp_stack": lambda: era5_stack("total_precipitation"),
+    "sim_waves_stack": lambda: sim_stack("waves"),
+    "sim_advect_stack": lambda: sim_stack("advect"),
+    "wc_noise_stack": lambda: sim_stack("noise"),
+}
+
+
+def build_stacks(names=None):
+    DATA.mkdir(exist_ok=True)
+    for name in names or STACKS:
+        p = DATA / f"{name}.npy"
+        if not p.exists():
+            np.save(p, STACKS[name]())
+            print(name, "saved", flush=True)
+
+
+def load_stack(name):
+    return np.load(DATA / f"{name}.npy")

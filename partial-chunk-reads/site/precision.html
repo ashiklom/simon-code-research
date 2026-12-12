@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pyramids by precision and rank</title>
+</head>
+<body>
+<main>
+<nav class="pages"><a href="./">Partial reads of compressed chunks</a><a href="precision.html">Pyramids by precision and rank</a><a href="pyramid.html">Overviews as predictors</a></nav>
+<h1>Pyramids by precision and by rank</h1>
+<!--PR_INTRO-->
+<h2 id="s-precision">1. Precision layers</h2>
+<!--PR_LAYERS-->
+<div id="p-controls"></div>
+<div class="card"><div class="legend" id="p-legend"></div><div id="p-chart"></div></div>
+<h3>The cost of being progressive</h3>
+<!--PR_TAX-->
+<div class="card scroll"><div id="p-tax"></div></div>
+<details><summary>Sizes per chunk (share of the raw size)</summary><div class="card scroll"><div id="p-sizes"></div></div></details>
+<h2 id="s-rank">2. Rank layers: EOFs and a fixed temporal basis</h2>
+<!--PR_RANK-->
+<div id="e-controls"></div>
+<div class="card"><div class="legend" id="e-legend"></div><div id="e-chart"></div></div>
+<div class="card scroll"><div id="e-table"></div></div>
+<h3>All stacks</h3>
+<!--PR_RANKSUM-->
+<div class="card scroll"><div id="e-summary"></div></div>
+<!--PR_END-->
+</main>
+<div id="tip" role="tooltip"></div>
+<script type="module" src="/src/precision.js"></script>
+</body>
+</html>

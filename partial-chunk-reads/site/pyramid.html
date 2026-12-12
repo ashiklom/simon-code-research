@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overviews as predictors</title>
+</head>
+<body>
+<main>
+<nav class="pages"><a href="./">Partial reads of compressed chunks</a><a href="precision.html">Pyramids by precision and rank</a><a href="pyramid.html">Overviews as predictors</a></nav>
+<h1>Overviews as predictors</h1>
+<!--PY_INTRO-->
+<div id="controls"></div>
+<h2>1. File size</h2>
+<!--PY_SIZE-->
+<div class="card"><div id="size"></div></div>
+<h2>2. What it costs to read</h2>
+<!--PY_COST-->
+<div class="card scroll"><div id="cost"></div></div>
+<details><summary>Per chunk: size relative to full resolution only</summary><div class="card scroll"><div id="perds"></div></div></details>
+<h2>3. Against stock codecs</h2>
+<!--PY_BEST-->
+<div class="card scroll"><div id="best"></div></div>
+<!--PY_END-->
+</main>
+<div id="tip" role="tooltip"></div>
+<script type="module" src="/src/pyramid.js"></script>
+</body>
+</html>

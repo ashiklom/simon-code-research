@@ -14,6 +14,9 @@ def main():
     b.add_argument("--sizes", nargs="*", default=["small", "large", "tiles"])
     b.add_argument("--cpu", type=int, default=None)
     sub.add_parser("summarize")
+    sub.add_parser("stacks")
+    for name in ("pyramid", "precision", "eof"):
+        sub.add_parser(name)
     sub.add_parser("extra")
     n = sub.add_parser("netcheck")
     n.add_argument("args", nargs="+")
@@ -44,3 +47,12 @@ def main():
         from . import netcheck
 
         netcheck.main(a.args)
+    elif a.cmd == "stacks":
+        from . import data
+
+        data.build_stacks()
+    elif a.cmd in ("pyramid", "precision", "eof"):
+        os.sched_setaffinity(0, {0})
+        import importlib
+
+        importlib.import_module(f"pcr.{a.cmd}").main()

@@ -179,7 +179,7 @@ def main():
     out = dict(profiles=PROFILES, datasets=datasets, encodings=slim(encodings), methods=slim(methods), filters=slim(filters), regional=slim(regional), sizecorr=sizecorr, tiles=tiles,
                headline=slim(headline), errors=[{k: e.get(k) for k in ("dataset", "size", "usecase", "param", "codec", "method", "error")} for e in errors])
     (SITE / "results.json").write_text(json.dumps(out, separators=(",", ":")))
-    for name in ("bytemaps.json", "extra.json"):
+    for name in ("bytemaps.json", "extra.json", "pyramid.json", "precision.json", "eof.json"):
         if (RES / name).exists():
             (SITE / name).write_text(json.dumps(json.loads((RES / name).read_text()), separators=(",", ":")))
     print(f"{len(datasets)} dataset records, {len(encodings)} encodings, {len(methods)} methods, {len(errors)} method errors, {len(filters)} filter rows, {len(regional)} regional rows")
