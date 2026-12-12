@@ -823,3 +823,168 @@ Two fixes: the wavelets page flips the sign convention for Haar differences with
 The transcript contains my own search command with the email domain in it; redacting that and republishing.
 
 - **Bash**: Redact the domain from the transcript and push: `cd /home/user/simon-code-research; uv run _helpers/transcript.py -o partial-chunk-reads/TRANSCRIPT.md --redact '[redacted]' --redact '[redacted]' 2>&1 | tail -1; …`
+- **Bash**: Wait for the Pages deploy and check live pages: `cd /home/user/simon-code-research; for i in $(seq 1 18); do r=$(gh api "repos/ashiklom/simon-code-research/actions/runs?per_page=3" --jq '.workflow_runs[] | "\…`
+- **Bash**: Delete the merged experiment branch locally and on origin: `cd /home/user/simon-code-research; git branch -d exp/partial-chunk-reads 2>&1|tail -1; git push -q origin --delete exp/partial-chunk-reads 2>&1|tail -1; pkill …`
+- **Bash**: Retry deleting the remote experiment branch: `cd /home/user/simon-code-research; for i in 1 2 3; do git push origin --delete exp/partial-chunk-reads 2>&1 | tail -2 && break; sleep 5; done; git ls-remote --…`
+- **Bash**: Delete the remote branch through the GitHub API: `cd /home/user/simon-code-research; gh api -X DELETE repos/ashiklom/simon-code-research/git/refs/heads/exp/partial-chunk-reads 2>&1 | tail -2; git ls-remote --h…`
+
+I added the methods page and five appendix pages, and they're live. I skipped the S3 tests as you asked, and the README now says why they were dropped.
+
+**Methods page** ("How the new formats work", in the top nav) explains the five formats in plain language:
+- It starts with what they share: a small table of contents at the front, one 16 KB first read, then independent sections and never a chain of requests.
+- Each format then gets its own section: which stock codec it borrows from, what it is good for, a worked example, and what it costs in size and speed.
+- The examples use real values from the test chunks:
+  - one temperature as four bytes, and what reading 1, 2, 3 or 4 of them gives;
+  - three real bins from an ERA5 temperature bin table;
+  - one real 8×8 Sentinel-2 block;
+  - a 9-point row for the coarse-to-fine levels;
+  - a 2×2 Haar example.
+- Each format also shows its actual byte layout for a chunk you pick, a table of sections, and the partial reads with their request counts.
+- It ends with a side-by-side table of all ten format variants.
+
+**Appendix pages**, the ones you picked, linked from the methods page and from the relevant places on the results pages:
+- **The Haar transform:** averages and differences on a row of 8 numbers, then a 4×4 grid. It covers why any prefix is an exact block-mean overview, the whole-number version (S-transform), and how the mean and variance come for free.
+- **Wavelets in general:** smooth and detail halves, and building a wavelet from small reversible steps. It shows why 5/3 beats Haar on a ramp but not on rough data, adds a sub-band diagram, and explains why 5/3 overviews sit 3.5 pixels off-centre at 8×.
+- **Pyramids with and without redundancy:** counts the numbers stored (85 vs 64 for an 8×8 image). It shows that the four differences in a 2×2 square always add up to zero, which is why the Laplacian pyramid is the redundant form of Haar, and it summarises the experiment's size results.
+- **Prediction and error bounds:** rounding to steps of 2e, guessing from already-decoded values so errors never pile up, and a 9-point worked table with every error within ±0.25.
+- **The discrete cosine transform:** PCA is assumed known, as you said. It has an interactive demo on two months of real 6-hourly ERA5 temperature at 40° N, 66° E:
+  - One wave, the daily cycle, carries 83% of the variance.
+  - Taking the slowest waves first, the first 40 carry only 7%.
+
+Writing the DCT page turned up an error on the precision page. It said the daily cycle sits "at the far end" of a slowest-first ordering. It is actually wave 120 of 240, halfway down; I corrected the page and a code comment.
+
+Every page loads with no console errors in a build from a clean clone and on the live site.
+
+One loose end: the `exp/partial-chunk-reads` branch is deleted locally, but GitHub still has it. This session's proxy refuses branch deletion, both through git and through the GitHub API, so you'll need to delete it on GitHub yourself. Everything on it is already on `main`.
+
+## User
+
+Add another page: Annotated Bibliography. Do a literature review, based on sources you can access, of the state of the art in this space. If I was to write a paper on these methods, and especially the new compression formats, these would be important papers to cite (or at least consider) in the introduction and discussion. Each paper gets a short 1-2 sentence summary and a short 1-2 sentence statement of relevance to the current work (e.g., similar method but different in X or stops short of partial reads; defines the theory underlying our method). Indicate which papers you had full content access to vs just abstracts vs just titles, and group by relevance (most relevant papers that you're sure are relevant at the top; papers you think might be relevant, or which are less directly relevant further down).
+
+## Claude
+
+I'll record your request, then run the literature search as four parallel topic searches. Each paper's access level will be checked against what was actually fetched.
+
+- **Bash**: Recreate the experiment branch and record the new prompt: `cd /home/user/simon-code-research; git checkout -q -b exp/partial-chunk-reads 2>&1|tail -1; cat >> partial-chunk-reads/PROMPT.md <<'EOF' ## Follow-up 3 Add ano…`
+- **Agent**: Lit review: progressive scientific compression (general-purpose)
+- **Agent**: Lit review: compressed-domain queries (general-purpose)
+- **Agent**: Lit review: cloud formats and codecs (general-purpose)
+- **Agent**: Lit review: transform theory papers (general-purpose)
+
+While the four searches run, I'll build the bibliography page so the results can drop straight in.
+
+- **Bash**: Scaffold the bibliography page, script, styles and nav links: `cd /home/user/simon-code-research/partial-chunk-reads/site; cat > bibliography.html <<'EOF' <!doctype html> <html lang="en"> <head> <meta charset="utf-8"> <met…`
+
+The bibliography page and its script are in place. Four searches are running in the background (progressive/error-bounded compression, querying compressed data, cloud formats and codecs, transform theory); I'll merge, check and publish when they finish.
+
+- **Bash**: Commit the bibliography scaffold and push the branch: `cd /home/user/simon-code-research; git add partial-chunk-reads/site && git commit -qm "partial-chunk-reads: bibliography page scaffold and nav links Co-Authore…`
+
+I've committed and pushed the bibliography page scaffold to `exp/partial-chunk-reads`. It isn't on `main` yet because it has no entries; the four literature searches are still running, and I'll fill it in and publish when they finish.
+
+The query-on-compressed-data search is done (25 sources). It found close precedents for `co-block` (Moerkotte's SMAs, Data Blocks, ORC row indexes, HoSZp) and possibly for `co-hist`/`co-planes` (ALACRITY, which I'll try to verify). Three searches still running.
+
+## User
+
+<task-notification>
+<task-id>a6147cb1bf7f31756</task-id>
+<tool-use-id>toolu_01QkcHrBhHbs1Ptpu9tZfikH</tool-use-id>
+<output-file>/tmp/claude-0/-home-user-simon-code-research/ed3c537d-c687-515a-9e8b-58c6af9a8763/tasks/a6147cb1bf7f31756.output</output-file>
+<status>completed</status>
+<summary>Agent "Lit review: compressed-domain queries" finished</summary>
+<note>A task-notification fires each time this agent stops with no live background children of its own. The user can send it another message and resume it, so the same task-id may notify more than once.</note>
+<result>This agent's report was delivered to you as a message from "a6147cb1bf7f31756" (its SubagentHandback call). Read it there; it is not repeated here.
+</result>
+<usage><subagent_tokens>135018</subagent_tokens><tool_uses>36</tool_uses><duration_ms>351759</duration_ms></usage>
+</task-notification>
+
+## Claude
+
+Cloud formats and codecs is done (30 sources). It found two open Zarr spec issues that are closely related: progressive encoding within a chunk (#80) and partial chunk reads (#59). It also found a 2026 GMD paper, "chunkindex", that reads sub-ranges of DEFLATE chunks over S3. Two searches still running.
+
+## User
+
+<task-notification>
+<task-id>ac1bc4039aab5e0a3</task-id>
+<tool-use-id>toolu_01EUJ5UKsmCxWxoXzZ8Qk8Mt</tool-use-id>
+<output-file>/tmp/claude-0/-home-user-simon-code-research/ed3c537d-c687-515a-9e8b-58c6af9a8763/tasks/ac1bc4039aab5e0a3.output</output-file>
+<status>completed</status>
+<summary>Agent "Lit review: cloud formats and codecs" finished</summary>
+<note>A task-notification fires each time this agent stops with no live background children of its own. The user can send it another message and resume it, so the same task-id may notify more than once.</note>
+<result>This agent's report was delivered to you as a message from "ac1bc4039aab5e0a3" (its SubagentHandback call). Read it there; it is not repeated here.
+</result>
+<usage><subagent_tokens>127749</subagent_tokens><tool_uses>60</tool_uses><duration_ms>367298</duration_ms></usage>
+</task-notification>
+
+## Claude
+
+The progressive-retrieval search is done (21 papers). Its biggest finding is that Hoang et al. 2021 (idx2) already stores wavelet sub-bands and bit planes as indexed chunks, so it can read by resolution and by precision. That combines `co-wavelet` and `co-planes`, but for disk rather than range requests. It also found IPComp and STZ, which store SZ3 interpolation levels coarse-first, as `co-levels` does. No paper it found measures these reads against object storage. One search (transform theory) is still running.
+
+## User
+
+<task-notification>
+<task-id>abc42860897329ccc</task-id>
+<tool-use-id>toolu_01SsYypTcSjrmHjcsGHYcDJu</tool-use-id>
+<output-file>/tmp/claude-0/-home-user-simon-code-research/ed3c537d-c687-515a-9e8b-58c6af9a8763/tasks/abc42860897329ccc.output</output-file>
+<status>completed</status>
+<summary>Agent "Lit review: progressive scientific compression" finished</summary>
+<note>A task-notification fires each time this agent stops with no live background children of its own. The user can send it another message and resume it, so the same task-id may notify more than once.</note>
+<result>This agent's report was delivered to you as a message from "abc42860897329ccc" (its SubagentHandback call). Read it there; it is not repeated here.
+</result>
+<usage><subagent_tokens>127728</subagent_tokens><tool_uses>49</tool_uses><duration_ms>373216</duration_ms></usage>
+</task-notification>
+
+## Claude
+
+All four searches are done, about 100 sources in total. Now merging them and spot-checking the most important claims myself.
+
+- **Bash**: List all collected bibliography entries: `cd /tmp/claude-0/s/084516504964/scratchpad/bib; python3 - <<'EOF' import json for f in ['progressive','queries','cloud','theory']: d=json.load(open(f+'.json'))…`
+- **Bash**: Spot-check recent and key citations against Crossref and arXiv: `cd /tmp; for d in 10.1145/3806645.3807577 10.1145/3774934.3786438 10.5194/gmd-19-1519-2026 10.1145/3712285.3759795 10.1007/978-3-642-41221-9_4 10.1109/TVCG.202…`
+- **Bash**: Retry unresolved DOIs and arXiv IDs: `for d in 10.1145/3806645.3807577 10.1145/2063384.2063425; do curl -s --max-time 30 -o /dev/null -w "%{http_code} " "https://api.crossref.org/works/$d"; curl -s…`
+
+All the spot-checked DOIs and arXiv IDs resolve. ALACRITY may be the closest prior art for `co-hist` + `co-planes`, so I'll try to read it before ranking it.
+
+- **ToolSearch**: `select:WebSearch`
+- **WebSearch**: `ALACRITY analytics-driven lossless data compression in-situ indexing Jenkins pdf binning high-order bytes`
+- **Bash**: Fetch the OSTI record for ALACRITY: `mkdir -p /tmp/claude-0/s/084516504964/scratchpad/dl/alac && cd /tmp/claude-0/s/084516504964/scratchpad/dl/alac && curl -sL --max-time 40 "https://www.osti.gov/…`
+- **Bash**: Inspect the OSTI page content: `cd /tmp/claude-0/s/084516504964/scratchpad/dl/alac && ls -la osti.html && python3 -I -c " import re,html;t=open('osti.html',errors='ignore').read();print(len(t…`
+- **Bash**: Review summaries and relevance text of key entries: `cd /tmp/claude-0/s/084516504964/scratchpad/bib; python3 - <<'EOF' import json for f in ['progressive','queries','cloud','theory']: for e in json.load(open(f+'.…`
+- **Read**: `~/.claude/projects/-home-user-simon-code-research/ed3c537d-c687-515a-9e8b-58c6af9a8763/tool-results/ba43ha8f2.txt`
+- **Bash**: Merge, de-duplicate and tier the bibliography into site data: `cd /tmp/claude-0/s/084516504964/scratchpad/bib; python3 - <<'EOF' import json src={f:json.load(open(f+'.json')) for f in ['progressive','queries','cloud','theo…`
+
+## User
+
+*[Earlier context was compacted]*
+
+## Claude
+
+- **Bash**: Show bibliography page scaffold and script: `cd /home/user/simon-code-research/partial-chunk-reads/site; cat src/bib.js; cat bibliography.html; git status --short`
+- **Bash**: Review tier-1 entries and flag overly long ones: `cd /home/user/simon-code-research/partial-chunk-reads/site; python3 -c " import json;B=json.load(open('public/data/bibliography.json')) for e in B['entries']: …`
+- **Bash**: Trim long entries; show caveats and sort newest first: `cd /home/user/simon-code-research/partial-chunk-reads/site; python3 - <<'EOF' import json;p='public/data/bibliography.json';B=json.load(open(p));E={e['key']:e …`
+
+Now the intro prose.
+
+- **Bash**: Write bibliography intro and summary of findings: `cd /home/user/simon-code-research/partial-chunk-reads/site; python3 - <<'EOF' p='bibliography.html';s=open(p).read() intro='''<p class="lede">Papers, specifica…`
+- **Bash**: Find Vite page inputs and prior-art sections: `cd /home/user/simon-code-research/partial-chunk-reads; grep -n "appendix\|bibliography" site/vite.config.* ; grep -n -i "prior art\|prior work" site/index.html…`
+- **Bash**: Inspect Vite config, prior-art section and README links: `cd /home/user/simon-code-research/partial-chunk-reads; ls site; cat site/vite.config.* 2>/dev/null; sed -n 160,175p site/index.html; grep -n "appendix" README.…`
+- **Bash**: Link bibliography from the prior-art section: `cd /home/user/simon-code-research/partial-chunk-reads; python3 - <<'EOF' p='site/index.html';s=open(p).read() s=s.replace('<p class="note">Also relevant but no…`
+- **Bash**: Add README paragraph and build site: `cd /home/user/simon-code-research/partial-chunk-reads; python3 - <<'EOF' p='README.md';s=open(p).read() s=s.replace(" from scratch.\n\nThings marked"," from sc…`
+- **Bash**: Serve site and check bibliography page in Playwright: `cd /home/user/simon-code-research/partial-chunk-reads/_site && (python3 -m http.server 8765 >/dev/null 2>&1 &) ; sleep 1; cd /tmp/claude-0/s/084516504964/scrat…`
+
+Bibliography page renders all 95 entries with no errors; now checking how it looks.
+
+- **Read**: `/tmp/claude-0/s/084516504964/scratchpad/bib-dark-t1.png`
+- **Read**: `/tmp/claude-0/s/084516504964/scratchpad/bib-light.png`
+
+Looks good in both modes. Committing and publishing.
+
+- **Bash**: Commit bibliography page and links: `pkill -f "http.server 8765"; grep -n models partial-chunk-reads/publish.toml; sed -i 's/models = \["claude-fable-5-2"\]/models = ["claude-fable-5-2", "claude-o…`
+
+The trailers landed in the subject line; redoing those two commits properly.
+
+- **Bash**: Recreate the two commits with proper message trailers: `git reset -q --soft HEAD~2 && git reset -q && F=/tmp/claude-0/s/084516504964/scratchpad/msg && tr=' Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com> Cla…`
+
+Now the transcript, then the clean-clone check.
+
+- **Bash**: Regenerate transcript and scan for sensitive content: `uv run _helpers/transcript.py -o partial-chunk-reads/TRANSCRIPT.md --redact '[redacted]' --redact '[redacted]' 2>&1 | tail -2; grep -n -i -c "[redacted]\|[redacted]" …`
+- **Bash**: Locate remaining sensitive match: `grep -n -i "[redacted]\|[redacted]" partial-chunk-reads/TRANSCRIPT.md | cut -c1-200`
+- **Bash**: Regenerate transcript with broader redaction and verify: `uv run _helpers/transcript.py -o partial-chunk-reads/TRANSCRIPT.md --redact '[redacted]' --redact '[redacted]' --redact '[redacted]' --redact '[redacted]' 2>/dev/null…`
