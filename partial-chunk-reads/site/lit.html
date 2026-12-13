@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ideas from the literature</title>
+</head>
+<body>
+<main>
+<nav class="pages"><a href="./">Partial reads of compressed chunks</a><a href="methods.html">How the new formats work</a><a href="precision.html">Pyramids by precision and rank</a><a href="pyramid.html">Overviews as predictors</a><a href="lit.html">Ideas from the literature</a><a href="appendix.html">Appendix</a><a href="bibliography.html">Bibliography</a></nav>
+<h1>Ideas from the literature</h1>
+<!--LIT_INTRO-->
+<h2 id="s-formats">1. Four more formats</h2>
+<!--LIT_FORMATS-->
+<div class="card scroll"><div id="fmt-size"></div></div>
+<details><summary>Per chunk: compression ratio</summary><div class="card scroll"><div id="fmt-perds"></div></div></details>
+
+<h2 id="s-agg">2. Aggregates with a predicate</h2>
+<!--LIT_AGG-->
+<div id="agg-controls"></div>
+<div class="card"><div id="agg-chart"></div></div>
+<div class="card scroll"><div id="agg-table"></div></div>
+<details><summary>Class queries on the categorical chunks</summary><div class="card scroll"><div id="agg-class"></div></div></details>
+
+<h2 id="s-zpyr">3. A min/max pyramid for value filters</h2>
+<!--LIT_ZPYR-->
+<div id="zp-controls"></div>
+<div class="card"><div id="zp-chart"></div></div>
+<div class="card scroll"><div id="zp-table"></div></div>
+
+<h2 id="s-zlib">4. Windows from a stock zlib chunk</h2>
+<!--LIT_ZLIB-->
+<div id="zl-controls"></div>
+<div class="card scroll"><div id="zl-table"></div></div>
+
+<h2 id="s-plan">5. Planning a read for a target error</h2>
+<!--LIT_PLAN-->
+<div id="pl-controls"></div>
+<div class="card"><div id="pl-chart"></div><div id="pl-legend" class="legend"></div></div>
+<div class="card scroll"><div id="pl-table"></div></div>
+
+<h2 id="s-tasks">6. Precision or resolution? It depends on the task</h2>
+<!--LIT_TASKS-->
+<div id="tk-controls"></div>
+<div class="card"><div id="tk-chart"></div><div id="tk-legend" class="legend"></div></div>
+<div class="card scroll"><div id="tk-table"></div></div>
+
+<h2 id="s-place">7. Where the table of contents goes</h2>
+<!--LIT_PLACE-->
+<div id="ip-controls"></div>
+<div class="card"><div id="ip-chart"></div></div>
+<div class="card scroll"><div id="ip-table"></div></div>
+
+<h2 id="s-sum">8. Summary</h2>
+<!--LIT_SUM-->
+</main>
+<div id="tip" role="tooltip"></div>
+<script type="module" src="/src/lit.js"></script>
+</body>
+</html>
