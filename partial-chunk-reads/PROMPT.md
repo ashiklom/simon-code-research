@@ -79,3 +79,25 @@ Add a methods page explaining the new compression formats you created. Keep the 
 ## Follow-up 3
 
 Add another page: Annotated Bibliography. Do a literature review, based on sources you can access, of the state of the art in this space. If I was to write a paper on these methods, and especially the new compression formats, these would be important papers to cite (or at least consider) in the introduction and discussion. Each paper gets a short 1-2 sentence summary and a short 1-2 sentence statement of relevance to the current work (e.g., similar method but different in X or stops short of partial reads; defines the theory underlying our method). Indicate which papers you had full content access to vs just abstracts vs just titles, and group by relevance (most relevant papers that you're sure are relevant at the top; papers you think might be relevant, or which are less directly relevant further down).
+
+## Follow-up 4
+
+Based on the lit review and revised prior art, suggest some additional algorithms to try or analyses to add to this experiment. Suggest options, I'll pick, then you add them to the analysis.
+
+## Claude: questions (AskUserQuestion)
+
+1. **Algorithms**: Which new algorithms (format variants inspired by the lit review) should I add to the partial-chunk-reads experiment? (multiple choice)
+   - co-msb (ALACRITY/PSMA): Bin values by their leading byte(s) instead of quantiles. The header holds unique high-byte values, counts and sums, and an inverted index to positions, so filters can say where matches are. Compared with co-hist and co-planes.
+   - Wavelet x bit planes (idx2): co-wavelet with each subband split into MSB-first bit planes, so a reader picks any resolution and precision cut. Gives a rate-distortion curve showing which cut is cheapest for each target error.
+   - Min/max pyramid (idx2/SMA): Add a small hierarchy of block min/max (8x8, 32x32, whole chunk) to the co-block header. Value filters get no false negatives at several scales; measures how much localisation it buys per header byte.
+   - Sub-chunk index on stock zlib: The Penard et al. approach as a baseline: a sidecar index of DEFLATE restart points (full flush) in a stock zlib chunk, for reading a window. Shows what stock codecs can do for regions of interest without a new format.
+2. **Analyses**: Which new analyses should I add? (multiple choice)
+   - Error-target planner (PMGARD): Given a target max or RMS error, use only header metadata (band energies, plane errors, bin widths) to choose which sections to read. Score whether the predicted error holds and how many bytes it saves compared with fixed choices.
+   - Aggregates with predicates: Queries like mean(T) where T > 300 K, or count in a range, answered from co-hist bins and co-block headers. Moerkotte's qualifying/ambivalent/disqualifying split, with exact bounds and the fraction of data that must still be read.
+   - Task-based precision vs resolution: From Hoang et al. 2019: for several tasks (histogram, gradient magnitude, contour at a threshold, regional mean), which costs fewer bytes at equal task error, a coarser overview or fewer bit planes?
+   - Index placement: front vs footer: Model requests and latency when the table of contents sits at the front (co-*), at the end (Parquet, seekable zstd), or in a separate sidecar file (chunkindex), across chunk sizes and both latency profiles.
+
+## Answer
+
+1. co-msb (ALACRITY/PSMA), Wavelet x bit planes (idx2), Min/max pyramid (idx2/SMA), Sub-chunk index on stock zlib
+2. Error-target planner (PMGARD), Aggregates with predicates, Task-based precision vs resolution, Index placement: front vs footer
