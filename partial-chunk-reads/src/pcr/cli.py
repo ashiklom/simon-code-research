@@ -18,6 +18,7 @@ def main():
     for name in ("pyramid", "precision", "eof"):
         sub.add_parser(name)
     sub.add_parser("extra")
+    sub.add_parser("lit")
     n = sub.add_parser("netcheck")
     n.add_argument("args", nargs="+")
     a = ap.parse_args()
@@ -43,6 +44,11 @@ def main():
         from . import extra
 
         extra.main()
+    elif a.cmd == "lit":
+        os.sched_setaffinity(0, {0})
+        from . import lit
+
+        lit.main()
     elif a.cmd == "netcheck":
         from . import netcheck
 

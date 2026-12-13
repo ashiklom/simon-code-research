@@ -11,7 +11,7 @@ run = [
 
 # The analysis runs in the pixi environment (pixi.toml); these are shortcuts. CI only runs `site`.
 [tasks.all]
-description = "Build the test chunks, run the benchmark, the extra probes and the pyramid / precision / rank experiments, write results/ and site/public/data/"
+description = "Build the test chunks, run the benchmark, the extra probes and the pyramid / precision / rank experiments and the literature-inspired additions, write results/ and site/public/data/"
 run = [
   "pixi run pcr data",
   "pixi run pcr bench",
@@ -20,6 +20,7 @@ run = [
   "pixi run pcr pyramid",
   "pixi run pcr precision",
   "pixi run pcr eof",
+  "pixi run pcr lit",
   "pixi run pcr summarize",
 ]
 
