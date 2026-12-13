@@ -9,50 +9,109 @@
 <main>
 <nav class="pages"><a href="./">Partial reads of compressed chunks</a><a href="methods.html">How the new formats work</a><a href="precision.html">Pyramids by precision and rank</a><a href="pyramid.html">Overviews as predictors</a><a href="lit.html">Ideas from the literature</a><a href="appendix.html">Appendix</a><a href="bibliography.html">Bibliography</a></nav>
 <h1>Ideas from the literature</h1>
-<!--LIT_INTRO-->
+<p class="lede">The <a href="bibliography.html">literature review</a> found prior art for every ingredient of the five <code>co-*</code> formats. This page tries four more formats and four more analyses taken from that literature, on the same chunks and with the same instrumented range reader as the main report.</p>
+<ul>
+<li><b>co-msb</b> (after ALACRITY, Jenkins et al. 2013, and the positional SMAs of HyPer's Data Blocks): bins on the leading bits of each value, an inverted index of positions per bin, and the remaining low bits per bin.</li>
+<li><b>co-wbp</b> (after idx2, Hoang et al. 2021, and progressive MGARD, Liang et al. 2021): the co-wavelet transform with every level's coefficients split into bit planes, most significant first, and an error table in the header.</li>
+<li><b>co-zpyr</b> (after idx2's max hierarchy and small materialized aggregates, Moerkotte 1998): co-block with exact block minima <i>and</i> maxima, a tile level above the blocks, and each tile's metadata and data stored together.</li>
+<li><b>zlib with restart points</b> (in the spirit of the netCDF-4 sub-chunk index of Penard et al. 2026): an ordinary zlib stream with a full flush every few rows, plus a small sidecar listing where each restart point is.</li>
+</ul>
+<p>The analyses: aggregates with a predicate (sum where value &gt; x), value filters that drill down a min/max pyramid, a planner that picks what to read for a target error from header metadata only, task error against bytes for precision-first and resolution-first reads (Hoang et al. 2019), and where the table of contents should sit. Bytes are always <b>bytes fetched ÷ uncompressed chunk</b>, from the request log; times come from the same latency model as the main report (round trips × latency + bytes ÷ throughput). Nothing here was run against a real object store.</p>
+<p class="note">Code: <code>src/pcr/co/msb.py</code>, <code>wbp.py</code>, <code>zpyr.py</code>, <code>src/pcr/probes/zlibidx.py</code> and <code>src/pcr/lit.py</code> (run with <code>pixi run pcr lit</code>). Small chunks are 1024 × 1024 crops (1–4 MB); large chunks are the full 4–32 MB arrays.</p>
 <h2 id="s-formats">1. Four more formats</h2>
-<!--LIT_FORMATS-->
+<p>All four are exact: lossless for any numeric type (co-wbp and co-zpyr also have a max-error mode for floats), checked by round trip on every chunk. What the extra ability costs in size:</p>
+<ul>
+<li><b>co-msb</b> is 18% larger than co-hist at the median (64 bins; 0.45–1.7× across chunks), and 24% larger with 256 bins. The inverted index costs about log₂(bins) + 1.4 bits per value whatever the data, where co-hist's index stream costs the entropy of the bin numbers. That is why ALACRITY-style layouts used few bins; more bins than ~256 made files bigger on every chunk tried.</li>
+<li><b>co-zpyr</b> costs 0.3% (128 × 128 tiles) to 2% (32 × 32 tiles) over co-block at the median. Small tiles cost more on chunks that compress very well, where per-tile overhead is a larger share.</li>
+<li><b>co-wbp</b> is within 1% of co-wavelet at the median (0.96–1.13×): splitting into bit planes and compressing each plane with plain zstd costs almost nothing against co-wavelet's integer coder.</li>
+<li><b>zlib restart points</b> every 64 rows cost 0.1% (small chunks) or 0.03% (large); every 16 rows 1% or 0.1%. The sidecar is 35–310 bytes. The stream stays a standard zlib stream.</li>
+</ul>
 <div class="card scroll"><div id="fmt-size"></div></div>
 <details><summary>Per chunk: compression ratio</summary><div class="card scroll"><div id="fmt-perds"></div></div></details>
 
 <h2 id="s-agg">2. Aggregates with a predicate</h2>
-<!--LIT_AGG-->
+<p>The question: how much must be read to answer "count, sum or mean of the values in a range" exactly, or within guaranteed bounds? Each format's summaries split the data into parts that are wholly inside the range (answered from the summary), wholly outside (skipped), or straddling it (must be read). This is the qualifying / disqualifying / ambivalent split of small materialized aggregates. Five predicates, at quantiles of each chunk; floats and 16-bit integers on small chunks.</p>
+<ul>
+<li><b>Bounds from the summary alone</b> cost one 16 KB request (0.4% of the chunk) for co-hist and co-msb, and 2% (two rounds) for co-block's front index. They are tight in the middle of the distribution and loose in the tails: the count interval is 0.8% of the true count for the interquartile range with co-hist, but 4× the true count above the 99.9th percentile, because co-hist's quantile bins are widest in the tails. co-msb's fixed-precision bins do better there (1.8×); co-block's are loosest (15×).</li>
+<li><b>co-msb answers exactly from the table and the low bits of the edge bins</b>: 0.7–1.9% of the chunk for the tail predicates and 5% for the interquartile range, in two rounds. With 256 bins it is 0.6–1.5%. co-block, which must decode every straddling 8 × 8 block, reads 4–47%. A full read is 51–56%.</li>
+<li><b>Where the matches are</b> (positions) costs co-msb 0.9% above the 99.9th percentile and 18% for the interquartile range: the inverted index pays off when matches are rare.</li>
+<li>co-block's sums use the block means from its front index for the blocks wholly inside the range; the largest relative error of the sum is 6 × 10⁻⁵.</li>
+</ul>
 <div id="agg-controls"></div>
 <div class="card"><div id="agg-chart"></div></div>
 <div class="card scroll"><div id="agg-table"></div></div>
 <details><summary>Class queries on the categorical chunks</summary><div class="card scroll"><div id="agg-class"></div></div></details>
 
 <h2 id="s-zpyr">3. A min/max pyramid for value filters</h2>
-<!--LIT_ZPYR-->
+<p>An exact count of values in a range. co-block has one flat index of block minima and widths, so its upper bound per block is min + 2<sup>width</sup> − 1, and the whole index is read every time. co-zpyr stores exact block maxima, tile minima and maxima above them, and tile-major data, so a filter reads the tile table, then the block metadata of candidate tiles only, then the straddling blocks.</p>
+<ul>
+<li><b>For rare values in large chunks the pyramid helps most</b>: above the 99.9th percentile, 0.6% of the chunk with 128 × 128 tiles against 4.0% for co-block, in the same three rounds (modelled remote time 0.27 s against 0.33 s). Above the 99th percentile, 2.2% against 6.7%.</li>
+<li><b>Most of the gain on skewed data is the exact maximum</b>, not the hierarchy: on ERA5 precipitation co-block's loose bound makes it read 88% of a small chunk to count values above the 99.9th percentile, co-zpyr 5%. A flat index with exact maxima gets part of the way (2.8% at the median on large chunks).</li>
+<li><b>For the lower tail it is worse</b> (4–7% against 3%): co-block's loose upper bound does no harm there, co-zpyr's metadata is larger, and the reader's coalescing of nearby ranges (gaps under 4 KB) pulls in more of each candidate tile in exchange for fewer requests.</li>
+<li>Tile size matters little; 32 × 32 tiles add a round on large chunks because the tile table no longer fits in the first read.</li>
+</ul>
 <div id="zp-controls"></div>
 <div class="card"><div id="zp-chart"></div></div>
 <div class="card scroll"><div id="zp-table"></div></div>
 
 <h2 id="s-zlib">4. Windows from a stock zlib chunk</h2>
-<!--LIT_ZLIB-->
+<p>Can a stock codec give sub-chunk windows without a new format? With full-flush restart points and a sidecar, yes, for row bands. The table shows the window read with the sidecar not yet cached (one request for the sidecar, one range for the covering segments).</p>
+<ul>
+<li>A <b>128 × 128 window</b> from a small chunk reads 9% (restarts every 16 or 64 rows) against 2.3% for co-block and 59% for a full zlib read. Row bands cover the full width, so a square window drags in the whole band. On large chunks: 2.5% against 1.3%.</li>
+<li>A <b>64-row band</b> (full width) is where restart points shine: 4.7% on small chunks, 1.2% on large, slightly <i>less</i> than co-block (4.8% and 2.2%), with less metadata.</li>
+<li><b>In time it is at least as fast as co-block</b> (0.18 s against 0.25 s remote, small chunks): two rounds, where co-block needs three (first read, rest of the front index, blocks).</li>
+<li>The no-re-encoding alternative, zran / indexed_gzip (store the 32 KB window before each access point), needs a sidecar of 13% of the chunk at one point per 64 rows on small chunks, 6% on large; 52% / 25% at one per 16 rows. Restart points need re-encoding but almost no sidecar.</li>
+<li>Shuffling each segment's bytes before zlib (as Blosc does per block) makes files 14% smaller, with the same window reads.</li>
+</ul>
 <div id="zl-controls"></div>
 <div class="card scroll"><div id="zl-table"></div></div>
 
 <h2 id="s-plan">5. Planning a read for a target error</h2>
-<!--LIT_PLAN-->
+<p>co-wbp's header holds, per level and bit plane, the error that skipping those planes would cause (as progressive MGARD's error matrix does), and the synthesis weights of the wavelet. A greedy planner adds the section with the largest predicted error drop per byte until the predicted error meets the target, then reads exactly those sections in one round. Ten chunks (floats quantised at 10⁻⁵ × range; integers lossless), six RMS targets and five maximum-error targets.</p>
+<ul>
+<li><b>The maximum-error prediction is a guarantee</b>: met for every chunk and target (100 / 100), with the actual maximum about 0.7–0.8 (Haar) or 0.4 (5/3) of the predicted bound.</li>
+<li><b>The RMS prediction is an estimate, and a good one for Haar</b>: actual / predicted is 1.00 at the median and at most 1.18, so 56 of 60 targets are met and the misses are by at most 17.5%. For 5/3 the prediction is 2–6% low at the median and misses are up to 21% (45 of 60 met); a safety margin of ~1.2 would cover it. The early version of this page had a bug here: the error table took the signed maximum, and mid-point reconstruction can overshoot, so the bound failed on sharp fronts. It is fixed and tested.</li>
+<li><b>The planner reads less than either pure strategy</b>: for RMS error 10⁻² × range it reads 2.5% of the chunk (Haar), where the best resolution-only cut needs 11% and the best precision-only cut 4.6% (both chosen with hindsight). For 10⁻³ it reads 12%, the best precision-only cut 12%, and no overview gets there without reading everything (31%).</li>
+</ul>
+<p class="note">Chart: each dot is one chunk at one target; on or below the dashed line means the target was met.</p>
 <div id="pl-controls"></div>
 <div class="card"><div id="pl-chart"></div><div id="pl-legend" class="legend"></div></div>
 <div class="card scroll"><div id="pl-table"></div></div>
 
 <h2 id="s-tasks">6. Precision or resolution? It depends on the task</h2>
-<!--LIT_TASKS-->
+<p>Hoang et al. (2019) found that the best order for reading data (coarse resolution first, or high-order bits first) depends on the analysis. The same test here, on ten chunks. Four ways of reading less: <b>resolution only</b> (co-wbp's overview, every finer level skipped), <b>precision only</b> (the same number of low planes skipped at every level), <b>mixed</b> (the planner's order for RMS error), and the low bits of the raw values (<b>co-planes</b>, 4-bit planes). Each reconstruction is scored on five tasks.</p>
+<ul>
+<li><b>Regional means and histograms want resolution</b>: 32 × 32 regional means to 10⁻³ × range need 0.1% of the chunk from an overview against 9% with precision only; a histogram within 1% total variation needs 2% against 6%.</li>
+<li><b>Gradients and the values themselves want precision</b>: gradient magnitude within 10% needs 12% of the chunk with precision only; overviews only get there when nearly everything is read (31%).</li>
+<li><b>A contour</b> (which side of the median each pixel is on, within 1% of pixels) costs 14–18% whichever way, because it depends on fine detail near the threshold only.</li>
+<li><b>The planner's mixed order is close to the better pure order</b> for values, gradients and histograms (within 1.2–1.3×), but 2.7× worse than an overview for regional means, because it is planned for RMS error, not for the task. A planner that targets the task error would do better.</li>
+<li>Dropping low bits of the raw values (co-planes) costs more than dropping wavelet planes for every task except the contour (13–25% of the chunk): the wavelet concentrates the information that matters into fewer bits.</li>
+</ul>
 <div id="tk-controls"></div>
 <div class="card"><div id="tk-chart"></div><div id="tk-legend" class="legend"></div></div>
 <div class="card scroll"><div id="tk-table"></div></div>
 
 <h2 id="s-place">7. Where the table of contents goes</h2>
-<!--LIT_PLACE-->
+<p>Every <code>co-*</code> file starts with its table of contents, so the reader's first 16 KB request returns the index and, usually, the summary sections right after it. Parquet and seekable zstd put their index at the end; chunk indexes such as Penard et al.'s sit in a separate file. Each read in the main report was replayed with the same sections and the index moved, on six chunks at both sizes (60 reads per size):</p>
+<ul>
+<li><b>Front or end makes no difference if the summaries sit next to the index</b>: a footer with the summary sections just before it (Parquet-like) needs exactly the same rounds as the front layout in all 120 replays. A suffix range request (<code>bytes=-16384</code>) does not need the object size.</li>
+<li><b>A footer with the summaries far from it costs a round</b> in 50 of 120 reads (time up to 2×; for statistics from co-hist or co-wavelet, 0.08 s becomes 0.16 s remote).</li>
+<li><b>A sidecar index costs the same extra round when it is not cached</b>, and saves one when it is (median time 0.68× small, 0.79× large). It pays off when one index serves many chunks, as a Zarr shard index or a virtual-reference file does, not per chunk.</li>
+</ul>
 <div id="ip-controls"></div>
 <div class="card"><div id="ip-chart"></div></div>
 <div class="card scroll"><div id="ip-table"></div></div>
 
 <h2 id="s-sum">8. Summary</h2>
-<!--LIT_SUM-->
+<ul>
+<li><b>Exact range aggregates</b> from a fraction of a chunk are possible with leading-bit bins (co-msb: 1–5% for count and sum), at a size cost of ~18% against co-hist. With quantile bins (co-hist) the summary alone gives tight bounds except in the tails.</li>
+<li><b>Exact block maxima</b> matter more than a hierarchy for value filters; a tile level helps for rare values in large chunks (0.6% against 4% read).</li>
+<li><b>A stock codec gets row-band windows almost for free</b> with restart points and a 100-byte sidecar; square windows still favour a block format.</li>
+<li><b>Header error tables make reads plannable</b>: the max-error bound held everywhere, the RMS estimate within ~20%, and planned reads beat both pure resolution and pure precision cuts.</li>
+<li><b>Precision or resolution depends on the task</b>, as Hoang et al. found: means and histograms want overviews, gradients and values want bit planes. A format that offers both (co-wbp, idx2, JPEG 2000) lets the reader choose.</li>
+<li><b>Index placement</b> matters only through adjacency: put the summaries next to the table of contents, wherever that is.</li>
+</ul>
+<p class="note">Not done: CPU and memory of the new readers (only bytes, requests and modelled time were recorded); a task-aware planner; co-msb on large chunks; 3-D chunks; real object-store timing.</p>
 </main>
 <div id="tip" role="tooltip"></div>
 <script type="module" src="/src/lit.js"></script>

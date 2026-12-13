@@ -29,6 +29,16 @@ co-levels, idx2 and PMGARD for co-wavelet and co-planes, small materialized aggr
 PairwiseHist and ALACRITY for co-hist). None of the sources found measures partial reads inside a compressed chunk
 in terms of object-storage requests and latency.
 
+[Ideas from the literature](https://ashiklom.github.io/simon-code-research/partial-chunk-reads/lit.html) adds four
+formats and four analyses suggested by the review (`pixi run pcr lit`). Leading-bit bins with an inverted index
+(co-msb, after ALACRITY) answer an exact count and sum over a value range from 1-5% of a chunk, at ~18% more size than
+co-hist. Exact block maxima plus a tile level (co-zpyr) cut an exact count of rare values in large chunks from 4% to
+0.6% of the chunk read. Restart points in stock zlib cost ~0.1% and give row-band windows from 1-5% of a chunk. A
+planner over a header error table (co-wbp, after progressive MGARD) always met its maximum-error target and met RMS
+targets within ~20%, reading less than pure resolution or pure precision cuts. Overviews win for regional means and
+histograms, bit planes for gradients and values (as Hoang et al. 2019 found), and the table of contents can sit at
+the front or the end as long as the summaries sit next to it.
+
 Things marked *(mine)* were not in the original question: baselines, extensions, foot-guns and prior art added by
 Claude.
 
@@ -121,12 +131,12 @@ Requirements: [pixi](https://pixi.sh) and [mise](https://mise.jdx.dev); network 
 the real datasets (downloaded to the git-ignored `data/`).
 
 ```sh
-mise run all     # data, benchmark (hours on 3 cores), extra probes, stacks, pyramid, precision, EOF, summaries
+mise run all     # data, benchmark (hours on 3 cores), extra probes, stacks, pyramid, precision, EOF, literature additions (~1 h), summaries
 mise run test    # round-trip, partial-decode and parser tests
 mise run site    # build the site into _site/ from committed outputs
 ```
 
-Individual steps: `pixi run pcr {data,bench,extra,stacks,pyramid,precision,eof,summarize,netcheck}`. Summaries are in
+Individual steps: `pixi run pcr {data,bench,extra,stacks,pyramid,precision,eof,lit,summarize,netcheck}` (`pcr lit --only plan` re-runs one section). Summaries are in
 `results/` (CSV/JSON); raw per-method records (`results/raw/`) are git-ignored.
 
 Code layout: `src/pcr/probes/` (partial readers for stock formats), `src/pcr/co/` (the five front-indexed formats),

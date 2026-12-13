@@ -149,7 +149,7 @@ function strip(box, rows, { xLabel, fmt = fmtPct, domain }) {
       ...ds.map((d, i) => ({ label: dsLabel(d), color: SERIES[i % 6], markersOnly: true, points: rows.filter((r) => r.dataset === d).map((r) => ({ x: r.target, y: r.actual, name: `target ${fmtG(r.target)}`,
         tip: [['target', fmtG(r.target)], ['predicted from the header', fmtG(r.pred)], ['actual', fmtG(r.actual)], ['bytes read ÷ uncompressed', fmtPct(r.read)]] })) })),
       { label: 'actual = target', color: 'var(--ink2)', dash: true, points: [...new Set(rows.map((r) => r.target))].sort(d3.ascending).map((t) => ({ x: t, y: t, tip: [] })) },
-    ], { xLabel: `target ${kS.value === 'rmse' ? 'RMS' : 'maximum'} error ÷ range`, yLabel: 'achieved error ÷ range', xFmt: fmtG })
+    ], { xLabel: `target ${kS.value === 'rmse' ? 'RMS' : 'maximum'} error ÷ range`, yLabel: 'achieved error ÷ range', xFmt: fmtG, yFloor: 1e-6 })
     legend($('#pl-legend'), [...ds.map((d, i) => ({ label: dsLabel(d), color: SERIES[i % 6], dot: true })), { label: 'achieved = target', color: 'var(--ink2)', dash: true }])
     const ts = [...new Set(rows.map((r) => r.target))].sort(d3.descending)
     table($('#pl-table'), [{ label: 'Target ÷ range', num: 1, get: (t) => fmtG(t) },
