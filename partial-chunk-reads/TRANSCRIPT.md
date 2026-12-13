@@ -988,3 +988,428 @@ Now the transcript, then the clean-clone check.
 - **Bash**: Regenerate transcript and scan for sensitive content: `uv run _helpers/transcript.py -o partial-chunk-reads/TRANSCRIPT.md --redact '[redacted]' --redact '[redacted]' 2>&1 | tail -2; grep -n -i -c "[redacted]\|[redacted]" …`
 - **Bash**: Locate remaining sensitive match: `grep -n -i "[redacted]\|[redacted]" partial-chunk-reads/TRANSCRIPT.md | cut -c1-200`
 - **Bash**: Regenerate transcript with broader redaction and verify: `uv run _helpers/transcript.py -o partial-chunk-reads/TRANSCRIPT.md --redact '[redacted]' --redact '[redacted]' --redact '[redacted]' --redact '[redacted]' 2>/dev/null…`
+- **Bash**: Commit transcript, push, and build from a clean clone: `printf '%s\n\n%s\n%s\n' "partial-chunk-reads: update TRANSCRIPT.md" "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" "Claude-Session: https://claude.a…`
+- **Bash**: Check every page of the clean-clone build: `cd /tmp/claude-0/s/084516504964/scratchpad/clean/_site/partial-chunk-reads && (python3 -m http.server 8766 >/dev/null 2>&1 &); sleep 1; cd /tmp/claude-0/s/0845…`
+
+All 11 pages are clean. Fast-forwarding main and publishing.
+
+- **Bash**: Rebase, fast-forward main, push, delete local branch: `git fetch -q origin main && git rebase -q origin/main && git checkout -q main && git merge -q --ff-only exp/partial-chunk-reads && git push -q origin main 2>&1…`
+- **Bash**: Wait for the Pages deploy to finish: `for i in $(seq 1 30); do r=$(gh api "repos/ashiklom/simon-code-research/actions/runs?head_sha=$(git rev-parse HEAD)&per_page=5" --jq '.workflow_runs[] | "\(.na…`
+- **Bash**: Check the live bibliography and index pages: `cd /tmp/claude-0/s/084516504964/scratchpad && sleep 30; node allcheck.js https://ashiklom.github.io/simon-code-research/partial-chunk-reads/ 2>&1 | grep -E "in…`
+
+I've added the annotated bibliography page and published it. It's live at https://ashiklom.github.io/simon-code-research/partial-chunk-reads/bibliography.html, and all 11 pages loaded with no console errors or 404s, both from a clean clone and on the live site.
+
+**What's on it:** 95 sources (papers, specifications and design discussions). Each has a 1–2 sentence summary, a 1–2 sentence statement of how it relates to this work, and a badge for how much I read:
+- **Full text:** 47 sources. Three of them (IPComp, STZ and Zarr issue #80) were read through a web fetch that returns a summary rather than the exact text, and their entries carry a caveat saying so.
+- **Abstract only:** 39 sources.
+- **Title only:** 9 sources. Read these before citing them.
+
+You can filter by theme and by read level, and search.
+
+**Grouped by relevance:**
+1. **Closest prior work (19):** work that already does part of what one of the new formats does.
+2. **Related approaches (24):** neighbouring methods worth discussing.
+3. **Foundations (30):** the theory and codec specifications the formats are built from.
+4. **Background and possibly relevant (22):** surveys and recent work I couldn't judge well.
+
+**What the literature says, briefly:**
+- **Every part of the new formats has prior art:**
+  - co-levels: IPComp and STZ.
+  - co-wavelet and co-planes: idx2, the progressive version of MGARD, and JPEG 2000.
+  - co-block: small materialized aggregates, HyPer's Data Blocks format, ORC and HoSZp.
+  - co-hist: PairwiseHist and ALACRITY.
+- **The setting is what's new.** None of the sources I found measures partial reads inside a compressed chunk in terms of object-storage requests and latency.
+- **Closest in setting:** Penard et al. (2026) read sub-regions of DEFLATE-compressed netCDF chunks over S3, but through a separate index file and without overviews or statistics.
+- **Zarr:** the discussions on progressive encoding (#80) and partial chunk reads (#59) have been open since 2020 with no spec change.
+
+The page says that "nothing found" is not "does not exist": the list comes from four topic searches, not a systematic review. I checked every DOI and arXiv ID against Crossref, doi.org or arXiv, and they all resolve. For ALACRITY I read the abstract myself on its [OSTI record](https://www.osti.gov/biblio/1567532-alacrity-analytics-driven-lossless-data-compression-rapid-situ-indexing-storing-querying-transactions-large-scale-data-knowledge-centered-systems-lecture-notes-computer-science-vol); the full text is paywalled.
+
+The report's prior-art section and the README now link to the page, `publish.toml` lists both models used, and `TRANSCRIPT.md` is regenerated with your email redacted. Everything is on `main`. The proxy here won't let me delete the remote `exp/partial-chunk-reads` branch, so you'll need to delete it yourself.
+
+## User
+
+Based on the lit review and revised prior art, suggest some additional algorithms to try or analyses to add to this experiment. Suggest options, I'll pick, then you add them to the analysis.
+
+## Claude
+
+*Asked:*
+
+> **Algorithms:** Which new algorithms (format variants inspired by the lit review) should I add to the partial-chunk-reads experiment?
+> - *co-msb (ALACRITY/PSMA)*: Bin values by their leading byte(s) instead of quantiles. The header holds unique high-byte values, counts and sums, and an inverted index to positions, so filters can say where matches are. Compared with co-hist and co-planes.
+> - *Wavelet x bit planes (idx2)*: co-wavelet with each subband split into MSB-first bit planes, so a reader picks any resolution and precision cut. Gives a rate-distortion curve showing which cut is cheapest for each target error.
+> - *Min/max pyramid (idx2/SMA)*: Add a small hierarchy of block min/max (8x8, 32x32, whole chunk) to the co-block header. Value filters get no false negatives at several scales; measures how much localisation it buys per header byte.
+> - *Sub-chunk index on stock zlib*: The Penard et al. approach as a baseline: a sidecar index of DEFLATE restart points (full flush) in a stock zlib chunk, for reading a window. Shows what stock codecs can do for regions of interest without a new format.
+>
+> **Analyses:** Which new analyses should I add?
+> - *Error-target planner (PMGARD)*: Given a target max or RMS error, use only header metadata (band energies, plane errors, bin widths) to choose which sections to read. Score whether the predicted error holds and how many bytes it saves compared with fixed choices.
+> - *Aggregates with predicates*: Queries like mean(T) where T > 300 K, or count in a range, answered from co-hist bins and co-block headers. Moerkotte's qualifying/ambivalent/disqualifying split, with exact bounds and the fraction of data that must still be read.
+> - *Task-based precision vs resolution*: From Hoang et al. 2019: for several tasks (histogram, gradient magnitude, contour at a threshold, regional mean), which costs fewer bytes at equal task error, a coarser overview or fewer bit planes?
+> - *Index placement: front vs footer*: Model requests and latency when the table of contents sits at the front (co-*), at the end (Parquet, seekable zstd), or in a separate sidecar file (chunkindex), across chunk sizes and both latency profiles.
+
+## User
+
+*Answered:*
+
+- Which new algorithms (format variants inspired by the lit review) should I add to the partial-chunk-reads experiment?
+  → **['co-msb (ALACRITY/PSMA)', 'Wavelet x bit planes (idx2)', 'Min/max pyramid (idx2/SMA)', 'Sub-chunk index on stock zlib']**
+- Which new analyses should I add?
+  → **['Error-target planner (PMGARD)', 'Aggregates with predicates', 'Task-based precision vs resolution', 'Index placement: front vs footer']**
+
+## Claude
+
+- **MarkChapter**: `{"title": "Follow-up 4: new algorithms", "summary": "Add co-msb, wavelet bit planes, min/max pyramid, zlib sub-chunk index, and four analyses"}`
+- **Bash**: Create working branch and view end of PROMPT.md: `git checkout -q -b exp/partial-chunk-reads && tail -30 partial-chunk-reads/PROMPT.md`
+- **Bash**: Record follow-up 4 in PROMPT.md and survey code layout: `cat >> partial-chunk-reads/PROMPT.md <<'EOF' ## Follow-up 4 Based on the lit review and revised prior art, suggest some additional algorithms to try or analyse…`
+- **Bash**: Read util, store and CLI modules: `cat src/pcr/util.py src/pcr/store.py src/pcr/cli.py`
+- **Bash**: Read co-block and co-hist implementations: `cat src/pcr/co/block.py src/pcr/co/hist.py`
+- **Bash**: Read co-wavelet, co-planes and data module head: `cat src/pcr/co/wavelet.py src/pcr/co/planes.py; sed -n 1,80p src/pcr/data.py`
+
+Reading the existing benchmark and extra-analysis code so the new variants plug into the same harness.
+
+- **Bash**: List functions in data, bench, extra, precision, summarize: `sed -n 80,327p src/pcr/data.py | grep -n "^def \|^ return\|DATASETS\|def available\|def load" | head -40; grep -n "^def \|^ def \|^[A-Z_]* = " src/pcr/bench.py…`
+- **Bash**: Check data availability, pixi, data loader and measure helper: `ls data | head -40; which pixi; sed -n 100,170p src/pcr/data.py | sed -n 8,70p; cat src/pcr/measure.py | sed -n 1,63p`
+- **Bash**: Find pixi, see bench dataset loop, tiles queries and site lib: `ls ~/.pixi/bin 2>/dev/null; ls /home/user/simon-code-research/partial-chunk-reads/.pixi/envs/default/bin/python; cd /home/user/simon-code-research/partial-chun…`
+- **Bash**: Read rest of site lib and a sample secondary page: `cd /home/user/simon-code-research/partial-chunk-reads/site && sed -n 40,200p src/lib.js; head -60 pyramid.html; head -80 src/pyramid.js`
+- **Write**: `partial-chunk-reads/src/pcr/co/msb.py`
+
+Storing the exact per-bin range instead of the width, so the bin's highest value is exact rather than a loose bound.
+
+- **Bash**: Store exact bin ranges and test co-msb round trip and queries: `cd /home/user/simon-code-research/partial-chunk-reads && python3 - <<'EOF' p='src/pcr/co/msb.py';s=open(p).read() s=s.replace("""pack_ints(lo_low.view(np.int64…`
+- **Bash**: Measure co-msb compression ratio versus bin cap: `sed -i 's/^def encode(a):/def encode(a, maxb=MAXB):/; s/ hb = _choose_hb(u, W)/ hb = _choose_hb(u, W, maxb)/; s/^def _choose_hb(u, W):/def _choose_hb(u, W, max…`
+
+A cap of 64 bins compresses best on most chunks; I'll make that the default and also report 256. Next, co-wbp (wavelet × bit planes).
+
+- **Bash**: Set co-msb default bin cap to 64: `sed -i 's/^MAXB = 4096/MAXB = 64 # 16-256 compress best; more bins filter more sharply but the inverted index costs ~log2(bins) bits per value/' src/pcr/co/msb…`
+- **Write**: `partial-chunk-reads/src/pcr/co/wbp.py`
+- **Bash**: Test co-wbp round trip, planner predictions and compression: `cat > /tmp/claude-0/s/084516504964/scratchpad/t_wbp.py <<'EOF' import numpy as np, time from pcr import data from pcr.store import RangeStore, Reader from pcr.…`
+- **Bash**: Fix dict merge and rerun co-wbp test: `sed -i 's/ trial = dict(cut, \*\*{k: cut\[k\] - 1})/ trial = {**cut, k: cut[k] - 1}/' src/pcr/co/wbp.py && .pixi/envs/default/bin/python /tmp/claude-0/s/084516…`
+- **Write**: `partial-chunk-reads/src/pcr/co/zpyr.py`
+- **Bash**: Test co-zpyr round trip and exact range counts against co-block: `python3 - <<'EOF' p='src/pcr/co/zpyr.py';s=open(p).read() s=s.replace(""" if z.m["eb"] == 0: x = x.astype(z.dt) else: x = x.astype(z.dt) """,""" x = x.astype(z…`
+- **Bash**: List probe modules: `ls src/pcr/probes && head -30 src/pcr/probes/deflate.py 2>/dev/null`
+- **Write**: `partial-chunk-reads/src/pcr/probes/zlibidx.py`
+- **Bash**: Test zlib restart-point index round trip and window reads: `sed -i 's/^from ..util import pack_ints, unpack_ints, zc, zd/from ..util import pack_ints, unpack_ints/' src/pcr/probes/zlibidx.py && cat > /tmp/claude-0/s/084…`
+
+Restart points cost almost nothing (≤1% for unshuffled data, ≤2.5% with shuffle). Now the analysis driver. First, checking the encoder registry I'll reuse for the index-placement replay.
+
+- **Bash**: Inspect encoder registry and co-* reader calls in bench: `grep -n "co-\|^def \|^class \|^E = \|E\[" src/pcr/encodings.py | head -50; grep -n "co.*overview\|co.*stats\|co_\|\"co-" src/pcr/bench.py | head -60`
+
+Now the driver module that runs all eight additions and writes `results/lit.json`. First a small change so the planner records the cut at each step.
+
+- **Bash**: Record cuts in planner steps and add a byte-count helper: `python3 - <<'EOF' p='src/pcr/co/wbp.py';s=open(p).read() s=s.replace(""" error meets the target. Returns (cut, list of steps (bytes, predicted rmse, predicted …`
+- **Write**: `partial-chunk-reads/src/pcr/lit.py`
+- **Bash**: Smoke-test the literature analyses on three datasets: `python3 - <<'EOF' p='src/pcr/lit.py';s=open(p).read() s=s.replace(''' txt = json.dumps(out, separators=(",", ":"), default=lambda v: None if isinstance(v, floa…`
+- **Bash**: Skip tile sizes that do not divide the chunk and rerun smoke test: `python3 - <<'EOF' p='src/pcr/lit.py';s=open(p).read() s=s.replace(''' blobs = {"co-block": block.encode(a, 0.0)} for tile in (32, 64, 128):''',''' blobs = {"co…`
+
+NaN ≠ NaN in that equality check; using `equal_nan`.
+
+- **Bash**: Fix NaN comparison and rerun smoke test: `sed -i 's/ assert np.array_equal(xw, a\[y0 : y0 + h\])/ assert np.array_equal(xw, a[y0 : y0 + h], equal_nan=a.dtype.kind == "f")/' src/pcr/lit.py && .pixi/envs…`
+
+The table-only sum bounds wrongly assumed every edge-bin value falls inside the range. Fixing that (each edge value may or may not count).
+
+- **Bash**: Fix table-only sum bounds: `python3 - <<'EOF' p='src/pcr/lit.py';s=open(p).read() old='''s_lo=s0 + float(np.minimum(ne * elo, ne * ehi).sum()), s_hi=s0 + float(np.maximum(ne * elo, ne * e…`
+
+Adding bound checks to the run itself, unit tests, and the CLI command.
+
+- **Bash**: Add bound assertions, CLI command, mise step; view test style: `python3 - <<'EOF' p='src/pcr/lit.py';s=open(p).read() old=''' r, m = run(blobs[key], lambda rd, fn=fn: fn(rd, lo, hi)) rec("table only (bounds + estimate)", ke…`
+- **Write**: `partial-chunk-reads/tests/test_lit.py`
+- **Bash**: Run the new tests: `timeout 1200 .pixi/envs/default/bin/python -m pytest -q -x tests/test_lit.py 2>&1 | tail -15`
+
+All 64 new tests pass. Committing the formats and the driver, then starting the full run in the background.
+
+- **Bash**: Commit new formats, tests and driver; push: `sed -i '/^INT_OR_NOGAP/d' tests/test_lit.py && cd .. && M=/tmp/claude-0/s/084516504964/scratchpad/msg && tr() { printf '%s\n\n%s\n\n%s\n%s\n' "$1" "$2" "Co-Aut…`
+- **Bash**: Run the full literature-inspired analysis: `.pixi/envs/default/bin/pcr lit > /tmp/claude-0/s/084516504964/scratchpad/lit.log 2>&1`
+
+While the full run goes, I'll build the site page. It gets a new nav entry, "Ideas from the literature", backed by `lit.json`.
+
+- **Write**: `partial-chunk-reads/site/src/lit.js`
+- **Bash**: Tidy lit.js and check run progress: `cd /home/user/simon-code-research/partial-chunk-reads && python3 - <<'EOF' p='site/src/lit.js';s=open(p).read() s=s.replace(""" s.append('text').attr('x', W - …`
+
+The run is slow on the large chunks (still on the first dataset). While it runs, here's the page skeleton.
+
+- **Write**: `partial-chunk-reads/site/lit.html`
+- **Bash**: Add nav link to all pages and check run progress: `cd /home/user/simon-code-research/partial-chunk-reads/site && grep -n "class=\"legend\"\|\.legend" src/style.css | head -3; for f in *.html; do [ "$f" = lit.ht…`
+- **Bash**: Sync appendix generator nav; inspect run process: `sed -i 's|<a href="pyramid.html">Overviews as predictors</a><a href="appendix.html">|<a href="pyramid.html">Overviews as predictors</a><a href="lit.html">Ideas…`
+- **ToolSearch**: `select:Monitor`
+- **Monitor**: `{"command": "tail -n +1 -f /tmp/claude-0/s/084516504964/scratchpad/lit.log | grep -E --line-buffered \"^[a-z_0-9]+$|wrote|Traceback|Error|assert\"", "descripti…`
+
+The run is going; I'll write the prose once results arrive.
+
+- **Bash**: Check run progress: `cat /tmp/claude-0/s/084516504964/scratchpad/lit.log; ps aux | grep "pcr lit" | grep -v grep | awk '{print $10}'`
+
+CPU time is barely moving. Checking whether the process is stuck.
+
+- **Bash**: Inspect run process state and memory: `ps -o pid,stat,etime,time,rss,pcpu -p 763; free -m | head -2; cat /proc/763/wchan; echo; nproc`
+
+It's fine: only 2 minutes have elapsed. I'll commit the page scaffold while it runs.
+
+- **Bash**: Commit page scaffold and nav links: `cd /home/user/simon-code-research && printf '%s\n\n%s\n%s\n' "partial-chunk-reads: scaffold for the 'Ideas from the literature' page" "Co-Authored-By: Claude O…`
+
+The full analysis run (`pcr lit`) is in progress: this turn ends while it runs, and its progress alerts will bring me back. Here is what's done so far:
+
+- **Four new formats, all exact or within their stated error bound, with 64 new tests passing:**
+  - **co-msb** (leading-bit bins plus an inverted index, after ALACRITY): a count or sum over a value range is exact from the bin table plus the low bits of at most two edge bins. On a small test, the ERA5 precipitation sum read about 6% of the chunk. The cost is size: compression is about 5–35% worse than co-hist on most chunks (worst on 16-bit integers), slightly better on ERA5 precipitation.
+  - **co-wbp** (wavelet × bit planes, after idx2 and progressive MGARD): compresses as well as co-wavelet. With Haar, the RMS error predicted from the header matches the actual to within about 3%; with 5/3 it underpredicts by up to about 20%. The maximum-error bound has held in every test so far.
+  - **co-zpyr** (co-block plus a min/max pyramid): 0–5% larger than co-block. On ERA5 precipitation, an exact count of values above the 99.9th percentile reads 5% of the chunk, where co-block reads 88%.
+  - **Stock zlib with restart points** (after Penard et al.): adding restart points costs at most about 2.5% in size. A 100-row read from a 1024-row chunk fetches about 11% of it.
+- **The four analyses:** aggregates with predicates, the zone-map pyramid, the error-target planner, and task error against bytes read are all in one new module that writes `results/lit.json`. Index placement (front, footer, or sidecar) is modelled from the logged requests, not measured on a network.
+- **The new "Ideas from the literature" page** has its charts and tables wired up, and every other page's nav links to it. Its explanatory text is still empty because I'll write it from the final numbers.
+
+**Still to do:** finish the run, write the page text and README update, rerun the full test suite, check every page from a clean clone in a browser, then publish to `main` as before.
+
+## User
+
+<task-notification>
+<task-id>bmiuqerku</task-id>
+<summary>Monitor event: "pcr lit progress (dataset names, completion, errors)"</summary>
+<event>sim_precip_f32</event>
+</task-notification>
+
+## Claude
+
+About 4 minutes per dataset, so roughly an hour for all 15. I'll keep waiting for the run to finish.
+
+## User
+
+<task-notification>
+<task-id>bmiuqerku</task-id>
+<summary>Monitor event: "pcr lit progress (dataset names, completion, errors)"</summary>
+<event>sim_reflectance_u16</event>
+</task-notification>
+
+## Claude
+
+Still running: 3 of 15 chunks done so far, about an hour in total.
+
+## User
+
+<task-notification>
+<task-id>bmiuqerku</task-id>
+<summary>Monitor event: "pcr lit progress (dataset names, completion, errors)"</summary>
+<event>sim_photon_u16</event>
+</task-notification>
+
+## Claude
+
+Still running: 4 of 15 chunks done.
+
+## User
+
+<task-notification>
+<task-id>bmiuqerku</task-id>
+<summary>Monitor event: "pcr lit progress (dataset names, completion, errors)"</summary>
+<event>sim_landcover_u8</event>
+</task-notification>
+
+## Claude
+
+Still running: 5 of 15 chunks done.
+
+## User
+
+<task-notification>
+<task-id>bmiuqerku</task-id>
+<summary>Monitor event: "pcr lit progress (dataset names, completion, errors)"</summary>
+<event>wc_noise_f32</event>
+</task-notification>
+
+## Claude
+
+Still running: 6 of 15 chunks done.
+
+## User
+
+<task-notification>
+<task-id>bmiuqerku</task-id>
+<summary>Monitor event: "pcr lit progress (dataset names, completion, errors)"</summary>
+<event>wc_fronts_f32</event>
+</task-notification>
+
+## Claude
+
+Still running: 7 of 15 chunks done.
+
+## User
+
+<task-notification>
+<task-id>bmiuqerku</task-id>
+<summary>Monitor event: "pcr lit progress (dataset names, completion, errors)"</summary>
+<event>wc_nan50_f32</event>
+</task-notification>
+
+## Claude
+
+Still running: 8 of 15 chunks done.
+
+## User
+
+<task-notification>
+<task-id>bmiuqerku</task-id>
+<summary>Monitor event: "pcr lit progress (dataset names, completion, errors)"</summary>
+<event>real_era5_t2m_f32</event>
+</task-notification>
+
+## Claude
+
+Still running: 9 of 15 chunks done.
+
+## User
+
+<task-notification>
+<task-id>bmiuqerku</task-id>
+<summary>Monitor event: "pcr lit progress (dataset names, completion, errors)"</summary>
+<event>real_era5_tp_f32</event>
+</task-notification>
+
+## Claude
+
+Still running: 10 of 15 chunks done.
+
+## User
+
+<task-notification>
+<task-id>bmiuqerku</task-id>
+<summary>Monitor event: "pcr lit progress (dataset names, completion, errors)"</summary>
+<event>real_mur_sst_f32</event>
+</task-notification>
+
+## Claude
+
+Still running: 11 of 15 chunks done.
+
+## User
+
+<task-notification>
+<task-id>bmiuqerku</task-id>
+<summary>Monitor event: "pcr lit progress (dataset names, completion, errors)"</summary>
+<event>real_dem_f32</event>
+</task-notification>
+
+## Claude
+
+Still running: 12 of 15 chunks done.
+
+## User
+
+<task-notification>
+<task-id>bmiuqerku</task-id>
+<summary>Monitor event: "pcr lit progress (dataset names, completion, errors)"</summary>
+<event>real_s2_b04_u16</event>
+</task-notification>
+
+## Claude
+
+Still running: 13 of 15 chunks done.
+
+## User
+
+<task-notification>
+<task-id>bmiuqerku</task-id>
+<summary>Monitor event: "pcr lit progress (dataset names, completion, errors)"</summary>
+<event>real_s2_scl_u8</event>
+</task-notification>
+
+## Claude
+
+Still running: 14 of 15 chunks done.
+
+## User
+
+<task-notification>
+<task-id>bmiuqerku</task-id>
+<summary>Monitor event: "pcr lit progress (dataset names, completion, errors)"</summary>
+<event>real_goes_rad_i16</event>
+</task-notification>
+
+## Claude
+
+The last chunk is running now.
+
+## User
+
+<task-notification>
+<task-id>bmiuqerku</task-id>
+<summary>Monitor event: "pcr lit progress (dataset names, completion, errors)"</summary>
+<event>wrote /home/user/simon-code-research/partial-chunk-reads/results/lit.json 1141 KB</event>
+</task-notification>
+
+## Claude
+
+The run finished. Pulling the headline numbers.
+
+- **Bash**: Summarize formats, aggregates, pyramid, zlib and planner results: `cd /home/user/simon-code-research/partial-chunk-reads && cat > /tmp/claude-0/s/084516504964/scratchpad/sum.py <<'EOF' import json, numpy as np, collections as …`
+
+Done. Before writing anything up, I'll finish the summary: guard the planner's zero prediction, then the task and placement numbers, and check why co-zpyr reads more on lower-tail queries.
+
+- **Bash**: Summarize planner, task ladders and index placement: `cd /home/user/simon-code-research/partial-chunk-reads && cat > /tmp/claude-0/s/084516504964/scratchpad/sum2.py <<'EOF' import json, numpy as np, collections as…`
+- **Bash**: Investigate max-bound violation on the fronts chunk: `cat > /tmp/claude-0/s/084516504964/scratchpad/t_fr.py <<'EOF' import numpy as np from pcr import data from pcr.store import RangeStore, Reader from pcr.co impo…`
+
+The bound holds when only one level is truncated, but fails when several are. Testing truncation combinations to isolate the cause.
+
+- **Bash**: Isolate which truncated level breaks the bound: `cat > /tmp/claude-0/s/084516504964/scratchpad/t_fr2.py <<'EOF' import numpy as np from pcr import data from pcr.store import RangeStore, Reader from pcr.co imp…`
+
+Truncating only level 1 already breaks the bound. Comparing the decoder's reconstructed coefficients with the encoder's directly.
+
+- **Bash**: Debug coefficient versus pixel error at level 1: `cat > /tmp/claude-0/s/084516504964/scratchpad/t_fr3.py <<'EOF' import numpy as np from pcr import data from pcr.co import wbp from pcr.co.wavelet import _fwd2,…`
+- **Bash**: Fix max-error table, add rounding term, add --only rerun option, retest: `python3 - <<'EOF' p='src/pcr/co/wbp.py';s=open(p).read() old=" maxe[k].append([int(x.max()) if x.size else 0 for x in e])" assert old in s s=s.replace(old," ma…`
+
+The bound now holds on every cut. Adding a regression test with a sharp-front array, which the smooth test arrays missed, then rerunning the planner and placement sections.
+
+- **Bash**: Add fronts regression test; confirm it fails on the old code: `python3 - <<'EOF' p='tests/test_lit.py';s=open(p).read() old='''@pytest.mark.parametrize("k", ["f32", "f64", "f32neg", "zeros", "u16", "i16", "noise"]) @pytest…`
+- **Bash**: Commit fix and rerun planner and placement sections: `cd /home/user/simon-code-research && printf '%s\n\n%s\n\n%s\n%s\n' "partial-chunk-reads: co-wbp max-error table uses absolute error; rounding term; pcr lit --o…`
+
+While that runs: on lower-tail queries co-zpyr reads more than co-block. Checking whether its metadata is simply larger.
+
+- **Bash**: Compare metadata sizes of co-block and co-zpyr: `cat > /tmp/claude-0/s/084516504964/scratchpad/t_meta.py <<'EOF' import numpy as np from pcr import data from pcr.store import RangeStore, Reader from pcr.co im…`
+- **Bash**: Wait for the planner rerun to finish: `until ! pgrep -f "pcr lit --only" >/dev/null; do sleep 5; done; tail -3 /tmp/claude-0/s/084516504964/scratchpad/lit2.log`
+
+The planner and placement sections are rerunning with the fix; I'll write the page text once they finish.
+
+- **Bash**: Commit current results and push: `cd /home/user/simon-code-research && ls -la partial-chunk-reads/results/lit.json && printf '%s\n\n%s\n%s\n' "partial-chunk-reads: lit.json (first full run; pla…`
+
+I've committed and pushed the results from the first full run. The planner and placement sections are rerunning in the background after a bug fix. Once they finish I'll write up the new page and publish everything to `main`, which isn't done yet.
+
+The bug: co-wbp's guaranteed maximum-error bound failed on the sharp-fronts chunk, where the read error came out up to 38× over target. The encoder had recorded the largest *signed* coefficient error, but filling unread bits with the mid-point can overshoot the true value. With the absolute error recorded, the bound now holds on that chunk. I also added a regression test.
+
+Headline results from the first run (bytes as a fraction of the uncompressed chunk, medians):
+- **Range aggregates:** co-msb gives an exact count and sum of the values in a range by reading 0.7–1.9% of the chunk. On these queries co-block reads 4–47% and a full read 51–56%. The cost is that co-msb files are about 18% larger than co-hist.
+- **Min/max pyramid:** on large chunks, an exact count of values above the 99.9th percentile reads 0.6% with co-zpyr against 4.0% with co-block, in the same number of round trips. It's worse on lower-tail queries, where co-block's loose upper bounds don't hurt and co-zpyr reads more bytes in exchange for fewer requests.
+- **Stock zlib with restart points:** restart points every 64 rows cost about 0.1% in size, and a 128 × 128 window then reads 2.5–9%. co-block reads less (1.3–2.3%), but the zlib route is slightly faster in modelled time because it needs fewer round trips.
+- **Precision or resolution depends on the task:**
+  - For 32 × 32 regional means and histograms, coarse overviews win: 0.1% and 2% of the chunk.
+  - For gradients and full values, dropping low bit planes wins: about 12%, where overviews only meet the target near a full read.
+  - A planner that mixes the two lands close to the better of the two on each task.
+- **Where the table of contents goes:** front and end are equivalent as long as the summary sections sit next to it, as in Parquet. A separate index file costs an extra round trip in about half the cases, and only pays off when it's already cached.
+
+The co-wbp numbers will change slightly with the fix, so I'll confirm them after the rerun.
+
+## User
+
+<task-notification>
+<task-id>buzvpu7cd</task-id>
+<tool-use-id>toolu_01UCXyTgG5r9bHZtGkE6U46b</tool-use-id>
+<output-file>/tmp/claude-0/-home-user-simon-code-research/ed3c537d-c687-515a-9e8b-58c6af9a8763/tasks/buzvpu7cd.output</output-file>
+<status>completed</status>
+<summary>Background command "Commit fix and rerun planner and placement sections" completed (exit code 0)</summary>
+</task-notification>
+
+## Claude
+
+- **Bash**: Re-summarize planner and placement after the fix: `cd /home/user/simon-code-research/partial-chunk-reads && tail -2 /tmp/claude-0/s/084516504964/scratchpad/lit2.log; .pixi/envs/default/bin/python /tmp/claude-0/…`
+- **Bash**: Fill the page text with the measured results: `cat > /tmp/claude-0/s/084516504964/scratchpad/littext.py <<'PYEOF' p='site/lit.html';s=open(p).read() T={} T['INTRO']='''<p class="lede">The <a href="bibliogra…`
+- **Bash**: Fix wording, build site, check the new page in Playwright: `python3 - <<'EOF' p='site/lit.html';s=open(p).read() R=[("misses are up to 21% (40 of 60 met)","misses are up to 21% (45 of 60 met)"), ("<li><b>The planner's m…`
+
+Every chart and table renders with no errors in either mode. Checking the visuals.
+
+- **Read**: `/tmp/claude-0/s/084516504964/scratchpad/lit-light-s-agg.png`
+- **Read**: `/tmp/claude-0/s/084516504964/scratchpad/lit-dark-s-tasks.png`
+- **Read**: `/tmp/claude-0/s/084516504964/scratchpad/lit-light-s-plan.png`
+- **Bash**: Set planner chart floor; link the page from the report and README: ``pkill -f "http.server 8767"; cd /home/user/simon-code-research/partial-chunk-reads && sed -i "s| ], { xLabel: \`target \${kS.value === 'rmse' ? 'RMS' : 'maximu…``
+- **Bash**: Update reproduce note and run full test suite: `sed -i '134s/stacks, pyramid, precision, EOF, summaries/stacks, pyramid, precision, EOF, literature additions (~1 h), summaries/' README.md && sed -n 128,140p …`
+
+All 197 tests pass. Checking that the summary step won't clobber `lit.json`, then committing.
+
+- **Bash**: Commit results and page; push: ``sed -i 's/`pixi run pcr {data,bench,extra,stacks,pyramid,precision,eof,summarize,netcheck}`/`pixi run pcr {data,bench,extra,stacks,pyramid,precision,eof,lit,su…``
+
+Now the transcript, then the clean-clone check of every page.
+
+- **Bash**: Regenerate transcript, commit, clean-clone build and check all pages: `uv run _helpers/transcript.py -o partial-chunk-reads/TRANSCRIPT.md --redact '[redacted]' --redact '[redacted]' --redact '[redacted]' --redact '[redacted]' 2>/dev/null…`
