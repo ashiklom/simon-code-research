@@ -14,7 +14,8 @@ per level and bit plane):
 * the synthesis gains of each band (energy and worst-case L1 weight of its reconstruction functions), from the linear
   version of the transform.
 
-Predicted pixel error: SSE = sum of gain x sse, max <= sum of L1 weight x maxe, plus the quantisation error for floats.
+Predicted pixel error: SSE = sum of gain x sse, max <= sum of L1 weight x maxe, plus a rounding term for the integer
+lifting steps and the quantisation error for floats.
 Floats are quantised with step 2 eb first, so reading everything gives max error eb; integers are lossless.
 """
 
@@ -124,7 +125,7 @@ def encode(a, eb=0.0, kernel="haar"):
             mb = m[bi * n : (bi + 1) * n]
             e = [mb - _recon(mb, t) for t in range(P[k] + 1)]
             sse[k].append([float((x.astype(np.float64) ** 2).sum()) for x in e])
-            maxe[k].append([int(x.max()) if x.size else 0 for x in e])
+            maxe[k].append([int(np.abs(x).max()) if x.size else 0 for x in e])  # mid-point fill can overshoot: absolute error
         if P[k]:
             secs.append((f"s{k}", zc(np.packbits(c < 0).tobytes())))
         for j in range(P[k] - 1, -1, -1):
@@ -173,8 +174,10 @@ class WBP:
                 sse += g[b][0] * self.sse[k][bi][t]
                 mx += g[b][1] * self.maxe[k][bi][t]
         lossy_q = self.m["eb"] > 0
-        rounding = sum(1 for k in range(1, self.K + 1) if cut.get(k, self.P[k]) > 0)  # integer lifting adds < 1 unit per touched level
-        rmse = np.sqrt(sse / self.N) * self.step
+        # integer lifting rounds where the linear model does not: each level with inexact details adds up to 1/2 unit
+        # per 1-D step (2 per level) to the reconstruction; variance about 1/12 per step
+        rounding = sum(1 for k in range(1, self.K + 1) if cut.get(k, self.P[k]) > 0)
+        rmse = np.sqrt(sse / self.N + rounding / 6) * self.step
         if lossy_q:
             rmse = np.sqrt(rmse**2 + self.step**2 / 12)
         return float(rmse), float((mx + rounding) * self.step + (self.m["eb"] if lossy_q else 0.0))

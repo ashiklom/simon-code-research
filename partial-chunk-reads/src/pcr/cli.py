@@ -18,7 +18,8 @@ def main():
     for name in ("pyramid", "precision", "eof"):
         sub.add_parser(name)
     sub.add_parser("extra")
-    sub.add_parser("lit")
+    li = sub.add_parser("lit")
+    li.add_argument("--only", nargs="*", help="sections to re-run: agg zpyr zlib placement plan")
     n = sub.add_parser("netcheck")
     n.add_argument("args", nargs="+")
     a = ap.parse_args()
@@ -48,7 +49,7 @@ def main():
         os.sched_setaffinity(0, {0})
         from . import lit
 
-        lit.main()
+        lit.main(a.only)
     elif a.cmd == "netcheck":
         from . import netcheck
 

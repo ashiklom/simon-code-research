@@ -471,20 +471,32 @@ def clean(o):
     return o
 
 
-def main():
-    out = dict(formats=[], agg=[], zpyr_formats=[], zpyr=[], zlib=[], plan=[], curves=[], placement=[])
+SECTIONS = ("agg", "zpyr", "zlib", "placement", "plan")
+
+
+def main(only=None):
+    """only: subset of SECTIONS to re-run; the other sections are kept from the existing results/lit.json."""
+    only = set(only or SECTIONS)
+    keys = dict(agg=("formats", "agg"), zpyr=("zpyr_formats", "zpyr"), zlib=("zlib",), placement=("placement",), plan=("plan", "curves"))
+    old = json.loads((RES / "lit.json").read_text()) if only != set(SECTIONS) else {}
+    out = {k: ([] if sec in only else old[k]) for sec, ks in keys.items() for k in ks}
     names = data.available()
     for name in names:
         print(name, flush=True)
         a = data.load(name, "small")
-        run_agg(name, a, out["formats"], out["agg"])
+        if "agg" in only:
+            run_agg(name, a, out["formats"], out["agg"])
         for size in ("small", "large"):
+            if not only & {"zpyr", "zlib"} and not (name in PLACE_DS and "placement" in only):
+                continue
             al = a if size == "small" else data.load(name, "large")
-            run_zpyr(name, al, size, out["zpyr_formats"], out["zpyr"])
-            run_zlib(name, al, size, out["zlib"])
-            if name in PLACE_DS:
+            if "zpyr" in only:
+                run_zpyr(name, al, size, out["zpyr_formats"], out["zpyr"])
+            if "zlib" in only:
+                run_zlib(name, al, size, out["zlib"])
+            if name in PLACE_DS and "placement" in only:
                 run_placement(name, al, size, out["placement"])
-        if name in PLAN_DS:
+        if name in PLAN_DS and "plan" in only:
             run_planner(name, a, out["plan"], out["curves"])
     txt = json.dumps(clean(out), separators=(",", ":"))
     (RES / "lit.json").write_text(txt)

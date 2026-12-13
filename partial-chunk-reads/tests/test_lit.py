@@ -41,10 +41,16 @@ def test_msb(k, maxb):
         assert e["n_lo"] <= m.sum() <= e["n_hi"]
 
 
-@pytest.mark.parametrize("k", ["f32", "f64", "f32neg", "zeros", "u16", "i16", "noise"])
+def _fronts():
+    g = A["f64"][:128, :256]
+    rs = np.random.default_rng(3)
+    return (np.where(g > 0, 100.0, 0.0) + np.where(g > 500, 50.0, 0.0) + rs.normal(0, 0.01, g.shape)).astype(np.float32)
+
+
+@pytest.mark.parametrize("k", ["f32", "f64", "f32neg", "zeros", "u16", "i16", "noise", "fronts"])
 @pytest.mark.parametrize("kern", ["haar", "53"])
 def test_wbp(k, kern):
-    a = A[k][:128, :256]
+    a = _fronts() if k == "fronts" else A[k][:128, :256]
     rng = float(np.ptp(a.astype(np.float64)))
     eb = 1e-4 * rng if a.dtype.kind == "f" else 0.0
     b = wbp.encode(a, eb, kern)
@@ -54,7 +60,7 @@ def test_wbp(k, kern):
     else:
         assert np.array_equal(d, a)
     w = wbp.WBP(R(b))
-    for tg in (1e-1, 1e-2, 1e-3):
+    for tg in (1e-1, 3e-2, 1e-2, 3e-3, 1e-3):  # sharp fronts: mid-point fill can overshoot (regression test)
         cut, steps = w.plan(tg * rng, "max")
         x = wbp.WBP(R(b)).decode(cut)
         pr = w.predict(cut)
