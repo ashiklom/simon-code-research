@@ -101,3 +101,7 @@ Based on the lit review and revised prior art, suggest some additional algorithm
 
 1. co-msb (ALACRITY/PSMA), Wavelet x bit planes (idx2), Min/max pyramid (idx2/SMA), Sub-chunk index on stock zlib
 2. Error-target planner (PMGARD), Aggregates with predicates, Task-based precision vs resolution, Index placement: front vs footer
+
+## Follow-up 5
+
+Check the formatting of the site. Most of the pages now look like plain HTML to me with no styling, so I think something broke.
