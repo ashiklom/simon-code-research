@@ -87,7 +87,9 @@ async function main() {
     const values = new Map()
     if (state.ds) {
       for (const row of M.rows) for (const c of cols) {
-        const rs = cellRecs(row.key, c.key).filter((x) => !x.na && !x.err && x.ratio != null && meets(x, T))
+        let rs = cellRecs(row.key, c.key).filter((x) => !x.na && !x.err && x.ratio != null && meets(x, T))
+        // a cell that belongs to an integrated codec shows that codec, not this experiment's re-implementation of it
+        if (nativeCells.has(row.key + '|' + c.key)) rs = rs.filter((x) => !x.control)
         if (!rs.length) continue
         const best = rs.reduce((a, b) => ((b[state.metric] ?? -1) > (a[state.metric] ?? -1) ? b : a))
         values.set(row.key + '|' + c.key, best)
@@ -209,9 +211,9 @@ async function main() {
     h('ul', {},
       h('li', {}, h('b', {}, 'Composable rows'), ' (rounding, casting, scale–offset) output an ordinary array, so any lossless codec can follow them. NCO, netCDF-C, numcodecs/Zarr and HDF5 filter pipelines chain them this way today. ',
         `The lossy rows are benchmarked against a representative set of ${M.chain_cols.length} lossless columns; the remaining columns run only on the lossless (top) row.`),
-      h('li', {}, h('b', {}, 'Integrated rows'), ' (SZ3 prediction, LERC, ZFP, wavelets, DCT, Tucker) exist only inside one codec, which pairs them with its own encoder. The other cells in those rows are combinations that no existing software offers', novelCells.size ? '; this experiment fills them with its own re-implementations of the lossy stages (see ' : '; filling them is the next step of this experiment.', novelCells.size ? h('a', { href: 'novel.html' }, 'New combinations') : '', novelCells.size ? ').' : ''),
+      h('li', {}, h('b', {}, 'Integrated rows'), ' (SZ3 prediction, LERC, ZFP, wavelets, DCT, Tucker) exist only inside one codec, which pairs them with its own encoder. The other cells in those rows are combinations that no existing software offers', novelCells.size ? '; this experiment fills them with its own re-implementations of the lossy stages. A re-implemented stage followed by its own codec\'s encoder only rebuilds that codec; such controls are not shown in the integrated codec\'s cell (see ' : '; filling them is the next step of this experiment.', novelCells.size ? h('a', { href: 'novel.html' }, 'New combinations') : '', novelCells.size ? ').' : ''),
       h('li', {}, h('b', {}, 'Image codecs'), ' need integers of ≤16 bits. Integer data is fed directly (after an offset to unsigned); float data is first quantized to a 16-bit grid (8/12-bit for JPEG), which limits how small the error can get.'),
-      h('li', {}, h('b', {}, 'Speeds'), ' are single-threaded MB/s of uncompressed data for the whole pipeline (lossy + lossless stage). Codecs available only as WebAssembly (SPERR, TTHRESH, EBCC) or pure Python (ALP) are slower than their native builds; see ', h('a', { href: 'methods.html' }, 'Methods'), '.'),
+      h('li', {}, h('b', {}, 'Speeds'), ' are single-threaded MB/s of uncompressed data for the whole pipeline (lossy + lossless stage). Codecs available only as WebAssembly (SPERR, TTHRESH, EBCC) or pure Python (ALP) are slower than their native builds. Cells re-run after the integer and NaN fixes were timed on a CPU about 1.5× faster than the rest; see ', h('a', { href: 'methods.html' }, 'Methods'), '.'),
     ))
 }
 

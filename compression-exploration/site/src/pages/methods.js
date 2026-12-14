@@ -21,6 +21,7 @@ async function main() {
   if (env) {
     c.append(h('h2', { id: 'env' }, 'Machine and versions'),
       h('p', {}, `CPU: ${env.cpu || 'unknown'} (${env.machine}), Python ${env.python}. ${env.timing}.`),
+      env.timing_note ? h('p', { class: 'callout' }, env.timing_note) : '',
       h('details', {}, h('summary', {}, 'package versions'), h('pre', {}, JSON.stringify(env.packages, null, 1))))
   }
   c.append(h('h2', { id: 'impl' }, 'Implementations used'))

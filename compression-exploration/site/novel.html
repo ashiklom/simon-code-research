@@ -15,7 +15,8 @@
 <h1>New combinations: integrated lossy stages × any lossless encoder</h1>
 <p class="lede">SZ3, LERC, SPERR, JPEG and ZFP each pair one lossy stage with one encoder. This page separates the lossy stage, re-implemented,
 from its encoder and pairs it with every lossless codec. It also adds SZ3's encoder (Huffman + zstd) as a standalone codec, so that
-it can follow any integer stage.</p>
+it can follow any integer stage. A re-implemented stage paired with its own codec's encoder simply rebuilds that codec: those pairs are controls
+that check the re-implementation, shown first, not new combinations.</p>
 <div id="content"></div>
 </main>
 <script type="module" src="./src/pages/novel.js"></script>

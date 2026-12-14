@@ -15,7 +15,7 @@ export async function loadResults() {
   const col = Object.fromEntries(raw.columns.map((c, i) => [c, i]))
   const str = (i) => (i < 0 ? null : S[i])
   const num = (x) => (x === 'inf' ? Infinity : x === '-inf' ? -Infinity : x)
-  const recs = raw.rows.map((r) => ({
+  const recs = raw.rows.map((r) => markControl({
     ds: str(r[col.ds]),
     kind: str(r[col.kind]),
     row: str(r[col.row]),
@@ -34,6 +34,26 @@ export async function loadResults() {
     err: str(r[col.err]),
   }))
   return { recs, tols: raw.tols }
+}
+
+// A re-implemented predictor followed by the re-implemented SZ encoder (Huffman + zstd) is the integrated codec rebuilt,
+// not a new combination: it is a control for the port. Mark it and say so in its label.
+// (lossy stage | encoder) -> the integrated codec that the pair rebuilds
+export const CONTROL_OF = {
+  'sz3-pred|huffzstd': 'SZ3',
+  'sz3-lorenzo|huffzstd': 'SZ2-style Lorenzo',
+  'scaleoffset|huffzstd': 'SZ3 without prediction',
+  'lerc-block|lerc0': 'LERC',
+}
+export function isControl(r) {
+  return (r.kind === 'novel' || r.kind === 'chain') && `${r.row}|${r.col}` in CONTROL_OF
+}
+function markControl(r) {
+  if (isControl(r)) {
+    r.control = true
+    r.pipe = `${r.pipe} [re-implementation of ${CONTROL_OF[`${r.row}|${r.col}`]}]`
+  }
+  return r
 }
 
 /** Does record r meet tolerance T (0 = lossless)? */
