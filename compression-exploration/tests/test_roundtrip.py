@@ -178,3 +178,45 @@ def test_novel_unsigned_edges_do_not_wrap(key):
     q, m = r.enc(a, eb)
     d = np.asarray(r.dec(q, m)).reshape(a.shape)
     assert np.max(np.abs(d.astype(np.int64) - a.astype(np.int64))) <= eb
+
+
+def _int_cases():
+    r = np.random.default_rng(7)
+    smooth = np.cumsum(r.integers(-20, 21, (40, 64)), axis=1)
+    return {
+        "u16": (smooth - smooth.min()).astype(np.uint16),
+        "i16": (smooth - 300).astype(np.int16),
+        "i64": (smooth * 1000 + 1_700_000_000_000).astype(np.int64),
+        "u64_full": r.integers(0, np.iinfo(np.uint64).max, (40, 64), dtype=np.uint64, endpoint=True),
+    }
+
+
+@pytest.mark.parametrize("case", ["u16", "i16", "i64", "u64_full"])
+@pytest.mark.parametrize("eb", [0.7, 5.6, 40.3])
+def test_integer_stages_meet_bound_exactly(case, eb):
+    """Integer data at a non-integer bound: the error must stay <= eb (i.e. <= floor(eb)); rounding the reconstruction to
+    an integer must not add to it. Uses the full bound: at eb = 5.6 an error of 5 must actually occur for the quantizers."""
+    a = _int_cases()[case]
+    stages = [("scaleoffset", C.build_lossy()["scaleoffset"])]
+    stages += [(k, V.build_novel()[k]) for k in ("lerc-block",)]
+    if case != "u64_full":  # the predictors work in float64, exact only below 2^53
+        stages += [(k, V.build_novel()[k]) for k in ("sz3-pred", "sz3-lorenzo")]
+    for key, r in stages:
+        q, m = r.enc(a, eb)
+        d = np.asarray(r.dec(q, m)).reshape(a.shape)
+        assert d.dtype == a.dtype, key
+        err = np.abs(d.astype(object) - a.astype(object)).max()
+        assert err <= eb, (key, err)
+        if key in ("scaleoffset", "lerc-block") and eb >= 1:
+            assert err == int(eb), (key, err)  # uses the whole bound: odd step 2*floor(eb)+1
+
+
+def test_native_sz3_masks_nan():
+    a = _field((64, 96), np.float32)
+    a[10:30, 20:50] = np.nan
+    for key in ("sz3", "sz3-lr", "sz3-nopred"):
+        n = NATIVE[key]
+        d = np.asarray(n.dec(n.enc(a, 0.05), a.dtype, a.shape, 0.05)).reshape(a.shape)
+        assert np.array_equal(np.isnan(d), np.isnan(a)), key
+        fin = np.isfinite(a)
+        assert np.max(np.abs(d[fin].astype(np.float64) - a[fin])) <= 0.05, key

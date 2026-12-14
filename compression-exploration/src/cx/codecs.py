@@ -567,6 +567,13 @@ def build_lossy() -> dict[str, Lossy]:
 
     def so_enc(a, eb):
         """Uniform absolute-error quantization to the smallest unsigned int type (CF scale_factor/add_offset, GRIB2 simple packing, FixedScaleOffset)."""
+        if a.dtype.kind in "iu":  # integers: odd integer step 2*floor(eb)+1, exact integer arithmetic (no rounding error on decode)
+            from .novel import _smallest_uint, _to_u, int_bound, int_quantize
+
+            e = int_bound(eb)
+            lo = a.min() if a.size else np.zeros((), a.dtype)
+            q = int_quantize(a, _to_u(lo), e)
+            return q.astype(_smallest_uint(int(q.max()) if q.size else 0)), ("int", lo, e, a.dtype)
         fin = np.isfinite(a)
         lo = float(np.min(a[fin])) if fin.any() else 0.0
         hi = float(np.max(a[fin])) if fin.any() else 0.0
@@ -578,6 +585,11 @@ def build_lossy() -> dict[str, Lossy]:
         return q, (lo, eb, a.dtype, fill)
 
     def so_dec(q, meta):
+        if meta[0] == "int":
+            from .novel import _to_u, int_reconstruct
+
+            _, lo, e, dt = meta
+            return int_reconstruct(q, _to_u(lo), e, dt)
         lo, eb, dt, fill = meta
         out = (lo + q.astype(np.float64) * 2 * eb).astype(dt)
         if dt.kind == "f":
@@ -650,19 +662,34 @@ def build_native() -> dict[str, Native]:
     import pysz
 
     def sz_fns(algo):
+        # SZ3 has no NaN handling, so (as for the re-implemented predictors) NaN is replaced by the mean of the finite values
+        # before compression and restored from a bit mask, which is zstd-compressed and stored in front of the SZ3 stream.
         def enc(a, eb):
             x = a.astype(np.int32) if a.dtype.kind in "iu" and a.itemsize < 4 else a
+            mask = b""
+            if x.dtype.kind == "f":
+                fin = np.isfinite(x)
+                if not fin.all():
+                    mask = ic.zstd_encode(np.packbits(~fin.ravel()).tobytes(), level=3)
+                    x = np.where(fin, x, np.mean(x[fin]) if fin.any() else 0).astype(x.dtype)
             c = pysz.szConfig()
             c.errorBoundMode = pysz.szErrorBoundMode.ABS
             c.absErrorBound = float(eb)
             c.cmprAlgo = getattr(pysz.szAlgorithm, algo)
             comp, _ = pysz.sz.compress(np.ascontiguousarray(x), c)
-            return comp.tobytes()
+            return len(mask).to_bytes(8, "little") + mask + comp.tobytes()
 
         def dec(b, dtype, shape, eb):
+            nm = int.from_bytes(b[:8], "little")
+            mask, b = b[8:8 + nm], b[8 + nm:]
             dt = np.dtype(np.int32) if np.dtype(dtype).kind in "iu" and np.dtype(dtype).itemsize < 4 else np.dtype(dtype)
             d, _ = pysz.sz.decompress(np.frombuffer(b, np.uint8), dt, shape)
             d = np.asarray(d).reshape(shape)
+            if nm:
+                n = int(np.prod(shape))
+                m = np.unpackbits(np.frombuffer(ic.zstd_decode(mask), np.uint8))[:n].astype(bool).reshape(shape)
+                d = d.copy()
+                d[m] = np.nan
             if np.dtype(dtype).kind in "iu" and d.dtype != np.dtype(dtype):
                 # SZ3 works in int32 here; values within eb of the original can leave e.g. uint16's range: clip, don't wrap
                 info = np.iinfo(dtype)
@@ -674,7 +701,8 @@ def build_native() -> dict[str, Native]:
     sz_acc = lambda a: None if a.ndim <= 4 else "≤4-D"
     alts = "imagecodecs sz3, numcodecs-wasm-sz3, hdf5plugin SZ3, H5Z-SZ3"
     e, d = sz_fns("INTERP_LORENZO")
-    add("sz3", "SZ3 (interpolation/Lorenzo, auto)", "sz3-pred", "huffman+zstd", "pysz (official SZ3 3.x bindings)", None, e, d, sz_acc, True, "absolute error", alternatives=alts)
+    add("sz3", "SZ3 (interpolation/Lorenzo, auto)", "sz3-pred", "huffman+zstd", "pysz (official SZ3 3.x bindings)", None, e, d, sz_acc, True, "absolute error", alternatives=alts,
+        note="NaN (unsupported by SZ3) filled with the mean and restored from a zstd-compressed bit mask, counted in the size")
     e, d = sz_fns("LORENZO_REG")
     add("sz3-lr", "SZ3 Lorenzo + regression (SZ2 algorithm)", "sz3-lorenzo", "huffman+zstd", "pysz", None, e, d, sz_acc, True, "absolute error")
     e, d = sz_fns("NOPRED")

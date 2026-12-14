@@ -101,6 +101,55 @@ def _widen(codes):
     return codes.astype(np.int32)
 
 
+# --------------------------------------------------------------------------------------------- integer error bounds
+# For integer data the achievable bound is e = floor(eb). Quantizing with step 2*eb and then rounding the reconstruction
+# to an integer can add up to 0.5 to the error, so integer stages use an odd integer step 2e+1 (exact integer arithmetic),
+# or, for predictors with non-integer predictions, a working bound just under e + 1/2 so that rounding stays within e.
+
+_U_BIAS = np.uint64(1 << 63)
+
+
+def int_bound(eb: float) -> int:
+    return int(math.floor(eb + 1e-9))
+
+
+def pred_eb(dtype, eb: float) -> float:
+    """Working bound for a predictor whose float reconstruction is rounded to an integer dtype."""
+    return int_bound(eb) + 0.5 - 1e-3 if np.dtype(dtype).kind in "iu" else float(eb)
+
+
+def _to_u(x):
+    """Order-preserving map of any integer array to uint64 (so differences never overflow)."""
+    x = np.asarray(x)
+    return x.astype(np.uint64) if x.dtype.kind == "u" else x.astype(np.int64).view(np.uint64) ^ _U_BIAS
+
+
+def _from_u(u, dt):
+    dt = np.dtype(dt)
+    info = np.iinfo(dt)
+    u = np.clip(u, _to_u(np.array(info.min, dt)), _to_u(np.array(info.max, dt)))
+    return u.astype(dt) if dt.kind == "u" else (u ^ _U_BIAS).view(np.int64).astype(dt)
+
+
+def int_quantize(x, lo_u, e: int):
+    """Nearest multiple of the odd step 2e+1 above lo (lo given in the uint64 domain, broadcastable); returns uint64 codes."""
+    step = np.uint64(2 * e + 1)
+    d = _to_u(x) - lo_u
+    q = d // step
+    return q + ((d - q * step) > np.uint64(e)).astype(np.uint64)
+
+
+def int_reconstruct(q, lo_u, e: int, dt):
+    step = np.uint64(2 * e + 1)
+    v = lo_u + np.asarray(q).astype(np.uint64) * step
+    v = np.where(v < lo_u, np.uint64(np.iinfo(np.uint64).max), v)  # wrapped past the top of the range: saturate
+    return _from_u(v, dt)
+
+
+def _smallest_uint(qmax):
+    return np.uint8 if qmax < 256 else np.uint16 if qmax < 65536 else np.uint32 if qmax < 2**32 else np.uint64
+
+
 # --------------------------------------------------------------------------------------------- quantizer (SZ3 LinearQuantizer)
 
 
@@ -260,10 +309,11 @@ def predictive_encode(a, eb, method):
     rec = np.empty_like(data)
     codes = np.zeros(data.size, np.int32)
     f = _sz_interp if method == "interp" else _lorenzo
-    f(rec, codes, data, x3.shape, float(eb), False)
+    ebw = pred_eb(a.dtype, eb)  # integer data: leave room for rounding the reconstruction
+    f(rec, codes, data, x3.shape, ebw, False)
     out_vals = data[codes == OUT32]
     side = _side_pack(mask, out_vals)
-    return _narrow(codes).reshape(a.shape), dict(side=side, eb=float(eb), dtype=str(a.dtype), wd=str(wd), shape3=x3.shape, method=method)
+    return _narrow(codes).reshape(a.shape), dict(side=side, eb=ebw, dtype=str(a.dtype), wd=str(wd), shape3=x3.shape, method=method)
 
 
 def _to_dtype(x, dt):
@@ -296,6 +346,18 @@ def predictive_decode(codes, meta):
 def lerc_block_encode(a, eb, bs=8):
     from .codecs import as_2d
 
+    if a.dtype.kind in "iu":  # exact integer path: odd integer step, no rounding of the reconstruction
+        e = int_bound(eb)
+        x2 = as_2d(np.ascontiguousarray(a))
+        H, W = x2.shape
+        Hp, Wp = -(-H // bs) * bs, -(-W // bs) * bs
+        blk = np.pad(x2, ((0, Hp - H), (0, Wp - W)), mode="edge").reshape(Hp // bs, bs, Wp // bs, bs)
+        mins = blk.min(axis=(1, 3))
+        q = int_quantize(blk, _to_u(mins)[:, None, :, None], e)
+        codes = q.reshape(Hp, Wp)[:H, :W].astype(_smallest_uint(int(q.max()) if q.size else 0))
+        side = _side_pack(None, None, mins.tobytes())
+        return codes.reshape(a.shape) if a.ndim >= 2 else codes.ravel(), dict(side=side, int_e=e, dtype=str(a.dtype), mins_dtype=str(mins.dtype),
+                                                                              bs=bs, hw=(H, W), mins_shape=mins.shape)
     x, mask = _prep(a)
     x2 = as_2d(np.ascontiguousarray(x)).astype(np.float64)
     H, W = x2.shape
@@ -322,6 +384,12 @@ def lerc_block_encode(a, eb, bs=8):
 def lerc_block_decode(codes, meta):
     bs = meta["bs"]
     H, W = meta["hw"]
+    if meta.get("int_e") is not None:
+        _, _, extra = _side_unpack(meta["side"], H * W, np.float64)
+        mins = np.frombuffer(extra, meta["mins_dtype"]).reshape(meta["mins_shape"])
+        lo = np.repeat(np.repeat(_to_u(mins), bs, 0), bs, 1)[:H, :W]
+        out = int_reconstruct(np.asarray(codes).reshape(H, W), lo, meta["int_e"], meta["dtype"])
+        return out.reshape(np.asarray(codes).shape)
     c2 = np.asarray(codes).reshape(H, W).astype(np.float64)
     mask, _, extra = _side_unpack(meta["side"], H * W, np.float64)
     mins = np.frombuffer(extra, meta["mins_dtype"]).reshape(meta["mins_shape"]).astype(np.float64)

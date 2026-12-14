@@ -94,6 +94,11 @@ NOT_TESTED = [
 RAW_BUNDLE = RES / "raw_records.jsonl.gz"  # committed copy of results/raw/*.jsonl (git-ignored working files)
 
 
+
+TIMING_NOTE = (
+    "Most cells were timed on an Intel Xeon @ 2.10 GHz. The cells re-run after the integer-bound and NaN fixes (scale–offset, the re-implemented SZ3 and Lorenzo predictors and LERC-style blocks on the integer datasets, and native SZ3 on the datasets with NaN) were timed later on an Intel Xeon @ 2.30 GHz that runs unchanged codecs about 1.5× faster (1.2–2×). Compare those cells' speeds with others with care; ratios and errors are unaffected."
+)
+
 def _load_raw():
     import gzip
 
@@ -456,6 +461,7 @@ def main(no_novel: bool = False):
     (SITE / "data" / "implementations.json").write_text(json.dumps(dict(impl=impl, not_tested=[dict(algorithm=a, kind=k, reason=r) for a, k, r in NOT_TESTED],
                                                                        notes=C.IMPLEMENTATION_NOTES), indent=0, ensure_ascii=False))
     env = env_info()
+    env["timing_note"] = TIMING_NOTE
     (RES / "env.json").write_text(json.dumps(env, indent=1))
     (SITE / "data" / "env.json").write_text(json.dumps(env, indent=1))
     n_ok = sum(1 for f in flat if f.get("ratio"))
