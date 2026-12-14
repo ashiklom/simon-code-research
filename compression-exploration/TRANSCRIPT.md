@@ -1789,3 +1789,455 @@ Looks good. Adding a line to the README's "What was done", then committing and p
 Regenerating the transcript so it covers this follow-up, then publishing:
 
 - **Bash**: Update transcript, rebase, push branch and main: `cd /home/user/simon-code-research && uv run _helpers/transcript.py -o compression-exploration/TRANSCRIPT.md -s ~/.claude/projects/-home-user-pcodec/85dccc0…`
+- **Bash**: Wait for Pages deploy to finish: `for i in $(seq 1 20); do r=$(gh api "repos/ashiklom/simon-code-research/actions/runs?branch=main&per_page=3" --jq '.workflow_runs[] | select(.head_sha|startswi…`
+- **Bash**: Delete experiment branch and stop preview server: `cd /home/user/simon-code-research && git checkout -q main && git branch -D exp/compression-exploration; git push -q origin --delete exp/compression-exploration…`
+
+I pushed the 6 upstream commits to pcodec `main`, which is now at `7387c94`. I've also rewritten the explainer text and published it; the site deploy at `99b2c38` succeeded.
+
+**The ANS section is rewritten from scratch.** It now builds the idea in four steps:
+1. **Digits in one number.** You can pack decimal digits into a single integer with *x* → 10*x* + *d* and read them back with mod and divide, in reverse order like a stack. Each digit costs the same 3.3 bits.
+2. **Make likely symbols cheaper.** ANS changes the rule so a symbol with probability *p* makes the number about 1/*p* times larger. That costs −log₂ *p* bits, so fractions of bits build up inside the number instead of being rounded up for every symbol.
+3. **The slot table.** The *M* slots are shared out among the symbols in proportion to their frequency. To encode a symbol, the coder writes out low bits until the number is down to one of the symbol's *fₛ* possible values, then that value picks one of the symbol's slots. Going from *M* possibilities to *fₛ* writes about log₂(*M*/*fₛ*) bits, which is exactly the ideal cost.
+4. **Decoding runs it backwards.** The slot tells you the symbol. This is why encoders process the message back to front.
+
+After that come tANS (zstd's FSE, pcodec), rANS, and why ANS is fast. Arithmetic coding is now explained as narrowing an interval.
+
+**The ANS widget is rebuilt** to match the text:
+- A coloured strip shows the table's slots.
+- Hovering a step shows which slot the state starts in and which it moves to.
+- Each step shows the bits it wrote next to its ideal cost.
+- A check at the bottom decodes the message back.
+- On short messages, ANS can come out worse than Huffman in total. A note explains this is the fixed cost of storing ANS's final state once.
+
+I tested the encoder and decoder on 3,000 random messages and all came back exactly.
+
+**The rest of the page got the same treatment.** Each technical term is now explained in plain language where it first appears, and a glossary at the end collects them. Examples:
+- **LZ and DEFLATE:** window, literal, how DEFLATE's two code tables split the work, checksum.
+- **zstd:** repeat offsets and what its sequences are.
+- **Rice coding:** a worked example.
+- **Floats:** exponent and mantissa, bias, mutual information (for xbitinfo).
+- **pcodec:** latents and bins.
+- **SZ3:** what each predictor actually computes.
+- **ZFP:** block floating point, its transform, negabinary, bit planes and embedded coding.
+- **Multiscale and image codecs:** wavelets and SPECK, the Tucker decomposition, the DCT as a sum of 64 patterns, EBCOT, JPEG-LS's edge-aware predictor.
+
+The Huffman and LZ77 sections got only light edits.
+
+I recorded your message in PROMPT.md and updated the README and TRANSCRIPT.md.
+
+The experiment branch `exp/compression-exploration` is still on GitHub. The connection drops whenever I try to delete it, and the API won't let this session do it. It points at the same commit as `main`, so you can safely delete it from the repository's branches page.
+
+- **Bash**: Push pcodec session branch to its remote: `for d in 2 4 8 16; do git push -u origin ccr-82143d58-5xxn24 2>&1 | tail -2 && break; sleep $d; done; git status -sb | head -1`
+
+The 6 upstream commits are already on GitHub, on pcodec's `main`. The stop hook is also asking me to push them to the session branch `ccr-82143d58-5xxn24`, but the permission check blocked that push again, so that branch hasn't been updated on GitHub. Nothing is lost if it stays that way.
+
+Push those same 6 commits to pcodec branch `ccr-82143d58-5xxn24` on GitHub too?
+
+## User
+
+Compression site data was never committed, so matrix and results pages don't work.
+
+## Claude
+
+- **Bash**: Check whether site data files are tracked or ignored: `cd /home/user/simon-code-research && git pull -q --ff-only origin main; git log --oneline -1; ls -la compression-exploration/site/public compression-exploratio…`
+- **Bash**: Anchor the data ignore rule and list newly visible files: `cd /home/user/simon-code-research/compression-exploration && sed -i '1s|^data/$|/data/|' .gitignore && head -1 .gitignore && git status --short --ignored . | g…`
+- **Bash**: Inspect env.json and scan site data for private strings: `cd /home/user/simon-code-research/compression-exploration && cat site/public/data/env.json; echo; grep -ciE "yale|[redacted]|~|/home/user" site/public/data/*.j…`
+
+Clean. Committing, then building from a fresh clone of the commit, the way CI does, before pushing:
+
+- **Bash**: Commit site data and test build from a clean clone: `cd /home/user/simon-code-research && git checkout -q -B exp/compression-exploration main && git add compression-exploration/.gitignore compression-exploration/…`
+- **Bash**: Build the clean clone with a GitHub origin URL: `S=/tmp/claude-0/s/425429158890/scratchpad; cd $S/clean && git remote set-url origin https://github.com/ashiklom/simon-code-research.git && uv run _helpers/buil…`
+
+The clean build includes the data. Checking that each page actually renders from it:
+
+- **Bash**: Load each data page from the clean build and check errors: `S=/tmp/claude-0/s/425429158890/scratchpad; cd $S/clean/_site/compression-exploration && (nohup python3 -m http.server 8124 >/dev/null 2>&1 & echo $! > $S/http2…`
+
+All five pages load their data with no errors or failed requests. Publishing:
+
+- **Bash**: Push fix to main and wait for the Pages deploy: `cd /home/user/simon-code-research && git fetch -q origin main && git rebase origin/main 2>&1 | tail -1; for d in 2 4 8; do git push -q origin exp/compression-e…`
+- **Bash**: Remove local experiment branch and clean clone: `cd /home/user/simon-code-research && git branch -D exp/compression-exploration; rm -rf /tmp/claude-0/s/425429158890/scratchpad/clean; git status -sb | head -1`
+
+You were right: the data behind the matrix, results, datasets, methods and new-combinations pages had never been committed. It's committed and deployed now (`f87ab1b`), and the Pages deploy succeeded.
+
+**Cause:** a line in `compression-exploration/.gitignore` meant to keep the downloaded datasets out of git was written as `data/`. That matches any folder named `data`, so it also excluded `site/public/data/`, where the page data lives. My local previews worked only because the files were on disk here; the published site is built from git, which didn't have them. I changed the rule to `/data/`, which covers only the top-level download folder, and committed the 5 data files (about 2.3 MB in total; the largest, `results.json`, is 2.3 MB, under the 4 MB limit). The downloaded datasets are still ignored.
+
+**Checked:** I built the site from a fresh clone of the commit, the way the deploy does, and loaded all five pages in a browser. Each one loaded its data and showed its tables or charts, with no errors and no missing files. I didn't open the live site, since that's a host this session hasn't used before.
+
+The `exp/compression-exploration` branch I re-created for this fix is still on GitHub, because deleting it fails from here. It points at the same commit as `main`, so you can safely delete it from the repository's branches page.
+
+The pcodec branch `ccr-82143d58-5xxn24` is still unpushed. The permission check blocked that push, and I'm waiting for your answer before trying again. The same 6 commits are already on pcodec's `main`, so leaving this branch unpushed loses nothing.
+
+Push those 6 commits to pcodec branch `ccr-82143d58-5xxn24` on GitHub too?
+
+## User
+
+Add a note about this possible failure mode and how to avoid it to the repo's agent instructions (maybe suggest the rebuild from a clean clone of the commit as you did here as a final test pre-publication)
+
+## Claude
+
+- **Bash**: Find relevant sections in repo agent instructions: `cd /home/user/simon-code-research && git pull -q --ff-only origin main; ls; grep -nE "^#|gitignore|ignore|build_site|Verify|verify|before publish|Publish" CLAU…`
+- **Read**: `CLAUDE.md`
+- **Bash**: See commit subject style for CLAUDE.md changes: `cd /home/user/simon-code-research && git log --oneline -- CLAUDE.md | head -5`
+- **Bash**: Check subject style for repo-wide commits: `cd /home/user/simon-code-research && git log --oneline | grep -viE "^[0-9a-f]+ [a-z0-9-]+: " | head -5; git log --oneline -3 -- README.md _helpers | head`
+
+Adding the note under "Publishing", next to the existing local-preview advice, plus a one-line pointer in "Data and large files" where the ignore rules come up:
+
+- **Edit**: `CLAUDE.md`
+- **Edit**: `CLAUDE.md`
+
+Checking whether other experiments have the same unanchored rule, then committing:
+
+- **Bash**: Scan other experiments for unanchored ignore rules and hidden files: `cd /home/user/simon-code-research && for f in */.gitignore .gitignore; do grep -nHE "^[^/#!][^/]*/$" "$f"; done 2>/dev/null | grep -vE "node_modules/|__pycache…`
+- **Bash**: Look for nested data folders hidden by ignore rules: `cd /home/user/simon-code-research && for d in */; do git status --short --ignored "$d" 2>/dev/null | grep '^!!' | grep -E "/data/$" ; done; find . -path ./_sit…`
+- **Bash**: Commit prompt record and CLAUDE.md note, push main: `cd /home/user/simon-code-research && git checkout -q -b claude-md-clean-build-check && cat >> compression-exploration/PROMPT.md <<'EOF' ## Follow-up 3 Compress…`
+- **Bash**: Confirm the Pages deploy for the push succeeded: `for i in $(seq 1 20); do r=$(gh api "repos/ashiklom/simon-code-research/actions/runs?branch=main&per_page=3" --jq '.workflow_runs[] | select(.head_sha|startswi…`
+
+I added the note to the repo's `CLAUDE.md` and pushed it to `main` (`ccda05b`). The deploy for that push succeeded.
+
+**In "Publishing"**, right after the existing advice to preview locally:
+- **The failure mode:** a local preview reads whatever files are on disk, but CI only sees what's committed. So data that git ignores still works locally and is missing on Pages. The note cites this experiment's unanchored `data/` rule as the example.
+- **How to avoid it:**
+  - Write ignore rules anchored to the folder you mean, as `/data/` rather than `data/`.
+  - Before publishing, run `git status --short --ignored <folder>` to see what git is leaving out.
+  - **As the final test, build from a clean clone of the commit.** The note gives the commands I used here, including pointing the clone's `origin` at GitHub, which `build_site.py` needs. It then says to open every page in a browser and check that the data loads, with no console errors and no 404s. It also says to commit first, since the clone only gets the committed `HEAD`.
+
+**In "Data and large files"**, the rule about ignoring downloaded data now says to anchor that rule, and points to the Publishing note.
+
+I also recorded your last two messages in `compression-exploration/PROMPT.md`.
+
+The other experiments with a `.gitignore` also use the unanchored `data/` rule:
+- air-quality-data-comparison
+- aws-emulator-tofu
+- climate-product-compare
+- l2-swath-geolocation
+- yale-3d-buildings
+
+None of them currently has a nested `data` folder being hidden, so nothing is broken there and I left their `.gitignore` files as they are.
+
+The pcodec branch `ccr-82143d58-5xxn24` is still unpushed, waiting on your answer from earlier.
+
+The 6 commits on pcodec branch `ccr-82143d58-5xxn24` are still unpushed. The permission check blocked that push, so I'm waiting for your answer before trying again. The same 6 commits are already on pcodec's `main`, so nothing is lost if this branch stays unpushed.
+
+Push those 6 commits to pcodec branch `ccr-82143d58-5xxn24` on GitHub too?
+
+## User
+
+Explain the difference between the new sz3-pred + huffzstd vs native sz3 here. Doesn't sz3 already use zstd + Huffman? Is this just an implementation difference?
+
+## Claude
+
+- **MarkChapter**: `{"title": "SZ3 port vs native question"}`
+- **Bash**: Find huffzstd implementation and README mentions: `cd /home/user/simon-code-research/compression-exploration && grep -n "huffzstd\|def huff\|escape\|def _huff\|canonical" src/cx/novel.py | head -40; grep -rn "h…`
+- **Bash**: Read novel module header and predictor port: `cd /home/user/simon-code-research/compression-exploration && sed -n 1,40p src/cx/novel.py; grep -n "def sz3_pred\|def predictive_encode\|interp\|cubic\|level\|…`
+- **Bash**: Check native SZ3 adapter settings and README claims: `cd /home/user/simon-code-research/compression-exploration && grep -n "sz3" src/cx/codecs.py | head -30; grep -n "0.92\|port\b\|port/native\|re-implemented\|huf…`
+- **Bash**: Read README novel findings and SZ3 adapter: `cd /home/user/simon-code-research/compression-exploration && sed -n 70,90p README.md; sed -n 660,690p src/cx/codecs.py`
+
+Pulling the actual numbers for both, per dataset, from the committed results:
+
+- **Bash**: List columns of the records file: `cd /home/user/simon-code-research/compression-exploration && python3 - <<'EOF' import csv, gzip, statistics as st rows=list(csv.DictReader(gzip.open('results/b…`
+- **Bash**: Compare native SZ3 and port+huffzstd at 1e-3 per dataset: `cd /home/user/simon-code-research/compression-exploration && python3 - <<'EOF' import csv, gzip, statistics as st, collections rows=[r for r in csv.DictReader(…`
+- **Bash**: Read port quantizer, integer handling and huffzstd encoder: `cd /home/user/simon-code-research/compression-exploration && sed -n 100,130p src/cx/novel.py; sed -n 252,295p src/cx/novel.py; sed -n 523,557p src/cx/novel.py`
+- **Bash**: Find dataset files and SZ3 adapter details: `cd /home/user/simon-code-research/compression-exploration && ls data | head -40; grep -n "def load\|np.load\|\.npy" src/cx/*.py src/cx/datasets/*.py 2>/dev/nul…`
+- **Bash**: Check NaN handling and error-bound computation: `cd /home/user/simon-code-research/compression-exploration && grep -n "nan\|NaN" src/cx/codecs.py | grep -i "sz\|fill\|_prep\|def " | head; grep -n "def _prep" …`
+- **Bash**: See how the bench derives eb from tolerance: `cd /home/user/simon-code-research/compression-exploration && sed -n 365,385p src/cx/bench.py`
+- **Bash**: Separate predictor and encoder effects for SZ3 vs port: `mkdir -p /tmp/claude-0/s/425429158890/scratchpad/szcmp && cat > /tmp/claude-0/s/425429158890/scratchpad/szcmp/run.py <<'EOF' import sys, numpy as np, pysz sys.…`
+- **Bash**: Check NaN fractions and SZ3's interp/Lorenzo selection code: `cd /home/user/simon-code-research/compression-exploration && pixi run python -c " import numpy as np for n in ['real_mur_sst_f32','real_cmip6_tos_f32','wc_nan5…`
+- **Bash**: Read SZ3's automatic interpolation/Lorenzo selection: `cd /home/user/SZ3/include/SZ3 && grep -n "ALGO_INTERP_LORENZO" -r . | head; grep -n "SZ_compress_Interp_lorenzo" -A 80 api/impl/SZAlgoInterp.hpp | grep -nE "lo…`
+- **Bash**: Read the rest of SZ3's tuning logic: `cd /home/user/SZ3/include/SZ3 && sed -n 195,300p api/impl/SZAlgoInterp.hpp | grep -vE "^\s*//|^\s*$" | head -90`
+- **Bash**: Test native SZ3 with the port's NaN handling: `cat > /tmp/claude-0/s/425429158890/scratchpad/szcmp/nan.py <<'EOF' import sys, numpy as np, pysz, imagecodecs as ic, csv, gzip def native(a, eb): c = pysz.szCo…`
+- **Bash**: Inspect benchmark records for port on integer datasets: `cd /home/user/simon-code-research/compression-exploration && python3 - <<'EOF' import csv, gzip for r in csv.DictReader(gzip.open('results/records.csv.gz','rt'…`
+- **Bash**: Inspect dataset metadata keys: `cd /home/user/simon-code-research/compression-exploration && python3 - <<'EOF' import csv, gzip, json, glob, collections rng={} for p in glob.glob('data/*.json…`
+- **Bash**: Inspect stats keys: `cd /home/user/simon-code-research/compression-exploration && python3 - <<'EOF' import csv, gzip, json, glob, collections meta={} for p in glob.glob('data/*.jso…`
+- **Bash**: Count integer-data records that fell back to a tighter bound: `cd /home/user/simon-code-research/compression-exploration && python3 - <<'EOF' import csv, gzip, json, glob, collections meta={p.split('/')[-1][:-5]: json.load…`
+- **Bash**: Recount clear fallbacks to a tighter tolerance: `cd /home/user/simon-code-research/compression-exploration && python3 - <<'EOF' import csv, gzip, json, glob, collections meta={p.split('/')[-1][:-5]: json.load…`
+- **Bash**: Check scale-offset rounding on integer data: `cd /home/user/simon-code-research/compression-exploration && grep -n "def scaleoffset\|scaleoffset" src/cx/codecs.py | head -5; grep -n "def _so_enc\|def so_en…`
+
+Mostly, yes. `sz3-pred + huffzstd` is my own rewrite of SZ3's whole pipeline: its interpolation predictor and quantizer, followed by its Huffman + zstd encoder. It's not a new algorithm. It's in the matrix as a control: if the rewritten predictor plus a rewritten SZ3 encoder roughly matches real SZ3, then swapping in other encoders (`sz3-pred → pcodec`, `→ JPEG XL`, …) is a fair test of the encoder alone. It only appears under "new combinations" because it's built from the rewritten parts.
+
+Checking it more closely showed that the differences between the two aren't where you'd expect. It also turned up a bug in my results.
+
+**1. The encoder really is the same.** I gave the port's quantization codes directly to SZ3's own Huffman + zstd encoder, using SZ3's no-prediction mode at error bound 0.5, which stores integers exactly. On every dataset I tried, it produced the same size as my `huffzstd`, within 0.5%.
+
+**2. The difference is in the prediction step.** Ratios at 10⁻³:
+
+| dataset | SZ3 auto (benchmarked) | SZ3, interpolation only | port, interpolation | SZ3 encoder on port's codes |
+|---|---|---|---|---|
+| fronts | 1125 | 587 | 409 | 410 |
+| ERA5 t2m | 23.0 | 23.0 | 21.6 | 21.6 |
+| sim temp2d | 15.2 | 14.3 | 13.4 | 13.4 |
+| GOES ACHA | 2.9 | 2.3 | 2.3 | 2.3 |
+| GHCN (1-D) | 4.2 | 3.8 | 3.7 | 3.7 |
+
+There are two reasons:
+- **SZ3's default mode tunes itself on samples of the data** (`SZAlgoInterp.hpp`). It picks linear or cubic interpolation, picks which dimension to process first, and picks how much tighter the error bound is on the coarse levels. For 1-D data only, it also tries the Lorenzo predictor. My port always uses cubic interpolation with the default settings. Cubic interpolation overshoots at sharp edges, which is why the fronts dataset is 2.7× worse.
+- **SZ3 also stores a grid of anchor points and works block by block.** That accounts for the remaining few percent against SZ3's interpolation-only mode.
+
+**3. The port's wins come from NaN handling, not better compression.** The port replaces NaNs with the mean and stores a separate compressed mask of where they were. Native SZ3 is handed the NaNs as they are. When I gave native SZ3 the same treatment, it beats the port:
+
+| dataset | port | SZ3 as benchmarked | SZ3 with mean-fill + mask |
+|---|---|---|---|
+| MUR | 112 | 100 | 125 |
+| CMIP6 | 15.5 | 13.7 | 17.9 |
+| 50% NaN | 3.6 | 2.6 | 3.9 |
+
+So the README's highlight "MUR SST: the port beats native SZ3, 112× vs 100×" is misleading. The real lesson is that SZ3 needs NaNs masked out before compression.
+
+**4. Speed is purely an implementation difference.** The port compresses about 4× slower and decompresses about 3× slower, because it's numba code with bit-packing done in Python.
+
+**The bug: results on integer datasets are understated.**
+- **Cause:** for integer data, my code divides the data into steps of 2·*eb*, then rounds the rebuilt value to the nearest integer. The rounding adds up to 0.5 of extra error. So at a given tolerance the run often failed the tolerance check, and the benchmark fell back to the next tighter tolerance's run. That's 10× tighter, so the ratio is much lower.
+  - GHCN at 10⁻³: the port is recorded at 2.1×, but measures 3.7× at the correct bound.
+  - Reflectance at 10⁻³: recorded 2.0× vs 3.1×.
+- **Affected rows:**
+  - in the benchmark matrix: scale-offset chains (297 of 399 integer records);
+  - in the new combinations: the SZ3 port, the Lorenzo port and LERC-style blocks (about half their integer records).
+  - Ten integer datasets are affected, including the large Sentinel-2.
+- **Not affected:** native SZ3, LERC, JPEG-LS and all float data.
+- **Effect on the README:** the port's 0.5–0.6× on integer images is mostly this bug. Several scale-offset results are also too low, including scale-offset → JPEG XL on the large Sentinel-2, which already wins at 10⁻² with 15.1× and would be higher.
+- **Fix:** for integer output, use a step that keeps the rounded value within the bound, which is what native SZ3 effectively does. Then re-run those rows on the integer datasets.
+
+Should I fix the integer rounding, re-run the affected rows, correct the README (the MUR claim, the port-vs-native comparison and the affected numbers), and republish?
+
+The 6 commits on pcodec branch `ccr-82143d58-5xxn24` are still unpushed. The permission check blocked that push, so I'm waiting for your answer before trying again. The same 6 commits are already on pcodec's `main`, so nothing is lost if this branch stays unpushed.
+
+Push those 6 commits to pcodec branch `ccr-82143d58-5xxn24` on GitHub too?
+
+## User
+
+yes, fix the integer rounding, rerun, and republish.
+
+Also, is my understanding correct then that calling "sz3-pred + huffzstd" as a new combination that beats native sz3 misleading, and that in a fair comparison (correctly/equivalently accounting for integers, NaNs, etc.), native sz3 (which already does zstd + Huffman for encoding) is as good as or better than your implementation because it is more adaptive? If so, modify the results display and framing accordingly. If my understanding is wrong, explain more clearly here and somewhere in the website how native sz3 is different from "sz3-pred + huffzstd" and why the latter sometimes wins.
+
+## Claude
+
+- **MarkChapter**: `{"title": "Integer rounding fix and fair SZ3 framing"}`
+- **Bash**: Review bench CLI options and earlier redo worker script: `cd /home/user/simon-code-research/compression-exploration && git -C .. pull -q --ff-only origin main; sed -n 95,140p src/cx/cli.py; grep -n "def drop_records" …`
+- **Bash**: Recall previous redo scripts and raw results: `S=/tmp/claude-0/s/425429158890/scratchpad; ls $S; cat $S/fix*.sh 2>/dev/null | head -30; ls /home/user/simon-code-research/compression-exploration/results/raw …`
+- **Bash**: Read LERC-block and scale-offset implementations: `cd /home/user/simon-code-research/compression-exploration && sed -n 296,335p src/cx/novel.py; sed -n 566,592p src/cx/codecs.py`
+- **Bash**: Check novel row registry and accept rules: `cd /home/user/simon-code-research/compression-exploration && sed -n 600,640p src/cx/novel.py; grep -n "def ok_float_or_int\|def ok_" -A 6 src/cx/novel.py | hea…`
+- **Bash**: See how native codecs handle NaN today: `cd /home/user/simon-code-research/compression-exploration && grep -n "isfinite\|isnan\|nan_fill\|NaN" src/cx/codecs.py | head -40`
+- **Bash**: Implement exact integer quantization for port, LERC-block and scale-offset: `cd /home/user/simon-code-research/compression-exploration && python3 - <<'EOF' p='src/cx/novel.py'; s=open(p).read() helpers=''' # ----------------------------…`
+
+Now NaN handling for native SZ3. SZ3 has no NaN support, so I'll give it the same treatment the port gets: fill NaN with the mean, store a zstd-compressed mask, and count the mask's size.
+
+- **Bash**: Add NaN mask handling to the native SZ3 adapters: `cd /home/user/simon-code-research/compression-exploration && python3 - <<'EOF' p='src/cx/codecs.py'; s=open(p).read() old = """ def sz_fns(algo): def enc(a, eb…`
+- **Bash**: Check ic availability and native add signature: `cd /home/user/simon-code-research/compression-exploration && grep -n "def sz_fns" -B 8 src/cx/codecs.py | head -12; grep -n "note=" src/cx/codecs.py | grep -n …`
+- **Bash**: Check Native fields and ic scope in native builder: `cd /home/user/simon-code-research/compression-exploration && sed -n 638,656p src/cx/codecs.py; grep -n " ic = \|ic\." src/cx/codecs.py | sed -n 1,3p; awk 'NR>=…`
+- **Bash**: Read existing integer-edge tests for structure: `cd /home/user/simon-code-research/compression-exploration && grep -n "^def test_sz3_unsigned_edges_do_not_wrap\|^def test_novel_unsigned_edges_do_not_wrap" -A …`
+- **Bash**: Add integer-bound and SZ3 NaN tests: `cd /home/user/simon-code-research/compression-exploration && grep -n "^V = \|^from cx import novel\|import novel as V\|^NATIVE\|^LOSSY" tests/test_roundtrip.py…`
+- **Bash**: Run the new integer and NaN tests: `cd /home/user/simon-code-research/compression-exploration && timeout 900 pixi run pytest -q -x tests/test_roundtrip.py -k "integer_stages or masks_nan or unsig…`
+
+Passing. Confirming the new tests fail on the old code:
+
+- **Bash**: Run new tests against the old code: `cd /home/user/simon-code-research/compression-exploration && git stash push -q -- src && timeout 900 pixi run pytest -q tests/test_roundtrip.py -k "integer_sta…`
+
+11 of the new tests fail on the old code and all pass now. Running the full test suite, then working out exactly which benchmark cells to re-run:
+
+- **Bash**: Run full tests and list integer and NaN datasets: `cd /home/user/simon-code-research/compression-exploration && (timeout 3000 pixi run pytest -q 2>&1 | grep -v "^warning\|UV_" | tail -3) ; cat /tmp/claude-0/s/4…`
+- **Bash**: Write the redo script and confirm CLI flags: `S=/tmp/claude-0/s/425429158890/scratchpad; cat > $S/redo_int.sh <<'EOF' #!/bin/bash # integer rounding fix + SZ3 NaN mask: re-run the affected cells cd /home/u…`
+
+Before launching, checking that a large-dataset run skips cells it already has. Otherwise it would redo hours of work:
+
+- **Bash**: Verify the result writer skips existing records: `cd /home/user/simon-code-research/compression-exploration && grep -n "class Writer" -A 30 src/cx/bench.py | grep -nE "done|seen|exists|skip|key" | head; grep -…`
+
+Existing records are skipped, so only the dropped cells will run. Launching in the background on cores 1–3:
+
+- **Bash**: Start the re-run in the background: `S=/tmp/claude-0/s/425429158890/scratchpad; nohup $S/redo_int.sh > $S/redo_int.log 2>&1 & echo $! > $S/redo_int.pid; sleep 60; cat $S/redo_int.log`
+
+While that runs (it'll take a while), I'll work on the framing. First, how the site presents the port today:
+
+- **Bash**: Read the new-combinations page: `cd /home/user/simon-code-research/compression-exploration/site/src && cat pages/novel.js | sed -n 1,133p`
+- **Bash**: Read the new-combinations page HTML: `cd /home/user/simon-code-research/compression-exploration/site && cat novel.html 2>/dev/null | sed -n 1,200p | grep -v "^\s*$" | head -80`
+- **Bash**: Inspect matrix structure for SZ3 cells: `cd /home/user/simon-code-research/compression-exploration && python3 -c " import json; m=json.load(open('site/public/data/matrix.json')); print(m.keys()); cols…`
+
+Native SZ3 and the port + Huffman/zstd share one matrix cell (SZ3 predictor × Huffman+zstd). Checking how the matrix chooses a value for a shared cell:
+
+- **Bash**: Inspect matrix cell selection logic: `cd /home/user/simon-code-research/compression-exploration/site/src && grep -n "novel\|native\|best" pages/matrix.js | head -50`
+- **Bash**: Read matrix value selection and results kinds: `cd /home/user/simon-code-research/compression-exploration/site/src && sed -n 75,100p pages/matrix.js; grep -n "kind\b\|reimpl\|control" lib/results.js | head -…`
+- **Bash**: Read results loading and family labels: `cd /home/user/simon-code-research/compression-exploration/site/src && sed -n 1,90p lib/results.js`
+- **Bash**: Label control pipelines and keep native cells native: `cd /home/user/simon-code-research/compression-exploration/site/src && python3 - <<'EOF' p='lib/results.js'; s=open(p).read() old=""" const recs = raw.rows.map(…`
+
+Checking that no ordinary benchmark pipeline shares a cell with an integrated codec, which the new filter would hide:
+
+- **Bash**: Find non-native records in native matrix cells: `cd /home/user/simon-code-research/compression-exploration && python3 - <<'EOF' import json, collections m=json.load(open('site/public/data/matrix.json')); R=js…`
+- **Bash**: Narrow the control rule and check re-run progress: `cd /home/user/simon-code-research/compression-exploration/site/src && python3 - <<'EOF' p='lib/results.js'; s=open(p).read() old="""export const CONTROL_OF = {…`
+- **Bash**: Restructure the new-combinations page around the control: `cd /home/user/simon-code-research/compression-exploration/site && python3 - <<'EOF' p='src/pages/novel.js'; s=open(p).read() s=s.replace("import { loadJSON, lo…`
+- **Bash**: Check stage list section placement: `cd /home/user/simon-code-research/compression-exploration/site && sed -n 20,40p src/pages/novel.js; grep -n "c.append(h('h2', { id: 'stages' }" src/pages/novel…`
+- **Bash**: Update stage descriptions and matrix note; check progress: `cd /home/user/simon-code-research/compression-exploration/site && python3 - <<'EOF' p='src/pages/novel.js'; s=open(p).read() old="Outputs one signed integer co…`
+
+While the re-run continues, I'll set a monitor to report when it finishes or hits an error:
+
+- **ToolSearch**: `select:Monitor`
+- **Monitor**: `{"description": "integer-fix re-run: section changes, completion, errors", "timeout_ms": 1800000, "command": "tail -n +1 -F /tmp/claude-0/s/425429158890/scratc…`
+
+While it runs, I'll build the site with the current data to catch JavaScript errors in the page changes:
+
+- **Bash**: Build site and load each page for errors: `cd /home/user/simon-code-research && uv run _helpers/build_site.py --only compression-exploration --skip-assets 2>&1 | grep -E "✓ built|rror" | head -3; S=/tmp…`
+
+No errors. Screenshotting the reworked new-combinations page (still on the old data):
+
+- **Bash**: Screenshot the control and encoder-swap sections: `S=/tmp/claude-0/s/425429158890/scratchpad; cat > $S/novelshot.cjs <<'EOF' const { chromium } = require('playwright') ;(async () => { const b = await chromium.l…`
+- **Read**: `/tmp/claude-0/s/425429158890/scratchpad/shots2/novel1.png`
+- **Bash**: Read README top sections: `cd /home/user/simon-code-research/compression-exploration && sed -n 1,72p README.md`
+- **Bash**: Look for earlier README analysis scripts: `S=/tmp/claude-0/s/425429158890/scratchpad; head -20 $S/scchk.py; echo ----; head -20 $S/szchk.py; ls $S/t 2>/dev/null | head`
+
+Nothing reusable, so I'll write one analysis script that recomputes every README figure from `records.csv.gz`. It'll be ready when the re-run finishes.
+
+- **Bash**: Check dataset kinds and record kinds: `cd /home/user/simon-code-research/compression-exploration && python3 -c " import json,glob,collections print(collections.Counter(json.load(open(p))['kind'] for…`
+- **Bash**: Write the README analysis script and test on current data: `cat > /tmp/claude-0/s/425429158890/szcmp/analyze.py <<'EOF' """Recompute the README's headline numbers from results/records.csv.gz.""" import csv, gzip, json, …`
+- **Bash**: Check scratchpad state: `ls -la /tmp/claude-0/s/425429158890/scratchpad/ | head; ls /tmp/claude-0/s/425429158890/ ; tail -3 /tmp/claude-0/s/425429158890/scratchpad/redo_int.log`
+
+Wrong path (I left out `scratchpad/`). Writing it to the right place:
+
+- **Bash**: Write the analysis script and smoke-test on current data: `cat > /tmp/claude-0/s/425429158890/scratchpad/szcmp/analyze.py <<'EOF' """Recompute the README's headline numbers from results/records.csv.gz.""" import csv, g…`
+
+The analysis script works. Even on the old data, the cases where the port beats native SZ3 by more than 5% are only:
+- the three datasets with NaN;
+- two degenerate, exactly regular series (the coordinate grid and the timestamps), where fixed overhead dominates.
+
+The re-run is still going on cores 1–3, and the monitor will wake me when it finishes or hits an error. Then I'll summarize, recompute every README figure, update the text, run the clean-clone check and publish.
+
+The pcodec branch `ccr-82143d58-5xxn24` is still unpushed; the permission check blocked that push. The integer-fix re-run is still going, and I'll pick it back up when it finishes.
+
+Push those 6 commits to pcodec branch `ccr-82143d58-5xxn24` on GitHub too?
+
+## User
+
+<task-notification>
+<task-id>bfeqeiqdq</task-id>
+<summary>Monitor event: "integer-fix re-run: section changes, completion, errors"</summary>
+<event>real_ghcn_tmax_i16: dropped 190 records involving ['lerc-block', 'scaleoffset', 'sz3-lorenzo', 'sz3-pred']
+real_goes_acha_u16: dropped 336 records involving ['lerc-block', 'scaleoffset', 'sz3-lorenzo', 'sz3-pred']
+real_goes_rad_i16: dropped 168 records involving ['lerc-block', 'scaleoffset', 'sz3-lorenzo', 'sz3-pred']
+real_s2_b04_u16: dropped 252 records involving ['lerc-block', 'scaleoffset', 'sz3-lorenzo', 'sz3-pred']
+real_s2_scl_u8: dropped 0 records involving ['lerc-block', 'scaleoffset', 'sz3-lorenzo', 'sz3-pred']
+sim_landcover2d_u8: dropped 0 records involving ['lerc-block', 'scaleoffset', 'sz3-lorenzo', 'sz3-pred']
+sim_photon2d_u16: dropped 168 records involving ['lerc-block', 'scaleoffset', 'sz3-lorenzo', 'sz3-pred']
+sim_reflectance2d_u16: dropped 252 records involving ['lerc-block', 'scaleoffset', 'sz3-lorenzo', 'sz3-pred']
+sim_sensor1d_i16: dropped 190 records involving ['lerc-block', 'scaleoffset', 'sz3-lorenzo', 'sz3-pred']
+sim_timestamps1d_i64: dropped 253 records involving ['lerc-block', 'scaleoffset', 'sz3-lorenzo', 'sz3-pred']
+wc_period_u64: dropped 253 records involving ['lerc-block', 'scaleoffset', 'sz3-lorenzo', 'sz3-pred']
+wc_perm_i32: dropped 253 records involving ['lerc-block', 'scaleoffset', 'sz3-lorenzo', 'sz3-pred']
+== small nan 04:17:22</event>
+</task-notification>
+
+## Claude
+
+- **Bash**: Check small integer re-run timings and errors: `cat /tmp/claude-0/s/425429158890/scratchpad/redo_int.log | grep -v "dropped" | head -30`
+
+The small integer datasets are done, about 8 minutes on 3 cores. The two uint8 datasets are categorical (land-cover classes), so no lossy rows run on them, before or after the fix. The NaN datasets are running now, and the large ones follow.
+
+The pcodec branch `ccr-82143d58-5xxn24` is still unpushed; the permission check blocked that push. The re-run is still going, and I'll continue when it finishes.
+
+Push those 6 commits to pcodec branch `ccr-82143d58-5xxn24` on GitHub too?
+
+## User
+
+<task-notification>
+<task-id>bfeqeiqdq</task-id>
+<summary>Monitor event: "integer-fix re-run: section changes, completion, errors"</summary>
+<event>real_cmip6_tos_f32: dropped 12 records involving ['sz3', 'sz3-lr', 'sz3-nopred']
+real_mur_sst_f32: dropped 12 records involving ['sz3', 'sz3-lr', 'sz3-nopred']
+wc_nan50_f32: dropped 12 records involving ['sz3', 'sz3-lr', 'sz3-nopred']
+== large 04:17:32
+big_s2 117
+big_mur 4</event>
+</task-notification>
+
+## Claude
+
+- **Bash**: Verify NaN-dataset SZ3 records were re-run: `sed -n '/small nan/,/large/p' /tmp/claude-0/s/425429158890/scratchpad/redo_int.log; cd /home/user/simon-code-research/compression-exploration && for d in real_…`
+- **Bash**: Summarize and recompute headline numbers (preview): `cd /home/user/simon-code-research/compression-exploration && timeout 1200 pixi run cx summarize 2>&1 | grep -vE "^warning|UV_" | tail -4 && python3 /tmp/claude…`
+- **Bash**: Check large re-run progress: `tail -5 /tmp/claude-0/s/425429158890/scratchpad/redo_int.log; ps aux | grep -c "[c]x bench"`
+
+While the large runs finish, I'll check the time per dataset before drafting the large-dataset section:
+
+- **Bash**: Read large-dataset README section and record counts: `cd /home/user/simon-code-research/compression-exploration && sed -n 89,108p README.md; grep -c . results/raw/big_s2_u16.jsonl results/raw/big_mur_sst_f32.jsonl`
+- **Bash**: Show lines to be rewritten: `cd /home/user/simon-code-research/compression-exploration && sed -n 29,30p README.md && sed -n 73,88p README.md`
+- **Bash**: Rewrite README new-combinations framing and corrected findings: `cd /home/user/simon-code-research/compression-exploration && python3 - <<'EOF' p='README.md'; s=open(p).read() start=s.index("## Key results (new combinations)…`
+
+Checking the "1.5–2×" claim against the previous committed records before keeping it:
+
+- **Bash**: Compare old vs new best ratios for affected integer rows: `cd /home/user/simon-code-research/compression-exploration && git show HEAD:compression-exploration/results/records.csv.gz > /tmp/claude-0/s/425429158890/scratc…`
+- **Bash**: Fix the improvement claim; check large run progress: `cd /home/user/simon-code-research/compression-exploration && python3 - <<'EOF' p='README.md'; s=open(p).read() old=" Before this fix, integer results for these…`
+- **Bash**: Inspect running large benchmark processes: `ps -eo pid,etime,pcpu,psr,args | grep "[c]x bench" | cut -c1-150; cd /home/user/simon-code-research/compression-exploration && grep -c . results/raw/big_mur_ss…`
+
+Only about two minutes have passed since the large runs started. Large MUR has its 4 SZ3 records back, and its process is just checking that every other cell is already done. The Sentinel-2 tile (460 MB) has about 80 cells left. Its slow encoders (JPEG XL, LZMA) mean this will take a while. The monitor will notify me when it finishes.
+
+The pcodec branch `ccr-82143d58-5xxn24` is still unpushed, because the permission check blocked that push. The large Sentinel-2 re-run is still going.
+
+Push those 6 commits to pcodec branch `ccr-82143d58-5xxn24` on GitHub too?
+
+## User
+
+<task-notification>
+<task-id>bfeqeiqdq</task-id>
+<summary>Monitor event: "integer-fix re-run: section changes, completion, errors"</summary>
+<event>big_mur_sst_f32 131.99005889892578</event>
+</task-notification>
+
+## Claude
+
+Large MUR is finished (132 s). The large Sentinel-2 is still running.
+
+The pcodec branch `ccr-82143d58-5xxn24` is still unpushed, because the permission check blocked that push. The Sentinel-2 re-run is still going.
+
+Push those 6 commits to pcodec branch `ccr-82143d58-5xxn24` on GitHub too?
+
+## User
+
+<task-notification>
+<task-id>bfeqeiqdq</task-id>
+<summary>Monitor event: "integer-fix re-run: section changes, completion, errors"</summary>
+<event>big_s2_u16 1055.4165167808533
+REDO DONE 04:35:08</event>
+</task-notification>
+
+## Claude
+
+- **Bash**: Summarize final results and recompute large-dataset numbers: `cd /home/user/simon-code-research/compression-exploration && grep -iE "Traceback|Error" /tmp/claude-0/s/425429158890/scratchpad/redo_int.log | head; grep -c . …`
+- **Bash**: Check best pipelines on small MUR at 1e-2: `cd /home/user/simon-code-research/compression-exploration && python3 - <<'EOF' import csv,gzip b={} for r in csv.DictReader(gzip.open('results/records.csv.gz',…`
+
+That claim is obsolete too: with NaN masked, SZ3 wins on the small MUR subset as well (440× vs 338×). The earlier result came from SZ3 being handed raw NaNs. Updating the large-dataset section:
+
+- **Bash**: Update the large-dataset table and notes: `cd /home/user/simon-code-research/compression-exploration && python3 - <<'EOF' p='README.md'; s=open(p).read() reps = { "| ERA5 T (4-D) | pcodec 3.1× (124 / 85…`
+- **Bash**: Rebuild site with final data and check pages: `cd /home/user/simon-code-research/compression-exploration && python3 - <<'EOF' p='README.md'; s=open(p).read() old=" SZ3's own back end (Huffman + zstd) is als…`
+- **Read**: `/tmp/claude-0/s/425429158890/scratchpad/shots2/novel2.png`
+
+The tables render. The page counts 31 datasets for the encoder swap, while my README draft said 30 from the preview. Re-running the analysis on the final data to settle every README figure:
+
+- **Bash**: Final README figures at 1e-3 and 1e-2: `cd /home/user/simon-code-research/compression-exploration && python3 /tmp/claude-0/s/425429158890/scratchpad/szcmp/analyze.py 2>&1 | sed -n '/best EXISTING at …`
+
+Everything in the README matches except the swap count. Correcting it to 31, then running the full test suite once more:
+
+- **Bash**: Fix count, run tests, list changes and sizes: `cd /home/user/simon-code-research/compression-exploration && sed -i 's| - the best other encoder gives a median 0.99× at 10⁻³ (30 datasets);| - the best other …`
+
+All 371 tests pass and every file is under 4 MB. Checking why `env.json` changed:
+
+- **Bash**: Inspect env.json diff: `cd /home/user/simon-code-research && git diff compression-exploration/results/env.json | head -20`
+- **Bash**: Compare re-run speeds with the original machine: `cd /home/user/simon-code-research/compression-exploration && python3 - <<'EOF' import csv, gzip, statistics as st def load(p): d={} for r in csv.DictReader(gzi…`
+- **Bash**: Time unchanged codecs now vs recorded speeds: `cd /home/user/simon-code-research/compression-exploration && cat > /tmp/claude-0/s/425429158890/scratchpad/szcmp/speed.py <<'EOF' import csv, gzip, time, numpy…`
+- **Bash**: Find env.json writer and speed notes: `cd /home/user/simon-code-research/compression-exploration && grep -rn "env.json\|\"cpu\"\|'cpu'" src/cx/*.py | head; grep -n "Speeds" site/src/pages/*.js site/…`
+- **Bash**: Read env.json construction and its display: `cd /home/user/simon-code-research/compression-exploration && sed -n 440,462p src/cx/summarize.py; grep -n "env\b\|env\.\|timing" site/src/pages/methods.js | he…`
+
+I'll add a timing note to `env.json` (shown on the Methods page), a short version to the matrix page's Speeds note, and a line in the README's limits list:
+
+- **Bash**: Add timing caveat to env.json, site and README: `cd /home/user/simon-code-research/compression-exploration && python3 - <<'EOF' note = ("Most cells were timed on an Intel Xeon @ 2.10 GHz. The cells re-run aft…`
+
+Two fixes: the caveat should follow both bullets it refers to, and the NaN impact was up to 1.5× (50% NaN: 2.6× → 3.9×), not 1.3×.
+
+- **Bash**: Reorder caveat, fix NaN figure, regenerate env.json: `cd /home/user/simon-code-research/compression-exploration && python3 - <<'EOF' p='README.md'; s=open(p).read() cav=""" - **Timing caveat.** The cells re-run af…`
+
+Committing in logical pieces: the prompt record, the code fix with tests, the site framing, then the results and README.
+
+- **Bash**: Record prompts and commit fix, site and results: `cd /home/user/simon-code-research && git checkout -q -B exp/compression-exploration main && cat >> compression-exploration/PROMPT.md <<'EOF' ## Follow-up 5 Exp…`
+
+Updating the transcript, then running the clean-clone check from CLAUDE.md before publishing:
+
+- **Bash**: Update transcript, rebase, and verify a clean-clone build: `cd /home/user/simon-code-research && uv run _helpers/transcript.py -o compression-exploration/TRANSCRIPT.md -s ~/.claude/projects/-home-user-pcodec/85dccc0…`
+
+The transcript contains 2 matches for personal identifiers. It's committed locally but not pushed, so I'll check it before anything else:
+
+- **Bash**: Show transcript lines with personal identifiers: `cd /home/user/simon-code-research && grep -noiE ".{60}(yale|[redacted]).{60}" compression-exploration/TRANSCRIPT.md`
+- **Bash**: Show the matching transcript lines: `cd /home/user/simon-code-research && grep -niE "yale|[redacted]" compression-exploration/TRANSCRIPT.md | cut -c1-300`
+- **Bash**: Regenerate transcript with the name redacted and amend: `cd /home/user/simon-code-research && uv run _helpers/transcript.py -o compression-exploration/TRANSCRIPT.md -s ~/.claude/projects/-home-user-pcodec/85dccc0…`
