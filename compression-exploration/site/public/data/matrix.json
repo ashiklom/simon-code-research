@@ -464,7 +464,7 @@
 "col": "huffzstd",
 "impl": "pysz (official SZ3 3.x bindings)",
 "param": "absolute error",
-"note": ""
+"note": "NaN (unsupported by SZ3) filled with the mean and restored from a zstd-compressed bit mask, counted in the size"
 },
 {
 "key": "sz3-lr",

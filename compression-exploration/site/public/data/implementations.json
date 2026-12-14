@@ -439,7 +439,7 @@
 "implementation": "pysz (official SZ3 3.x bindings)",
 "levels": "absolute error",
 "alternatives": "imagecodecs sz3, numcodecs-wasm-sz3, hdf5plugin SZ3, H5Z-SZ3",
-"note": ""
+"note": "NaN (unsupported by SZ3) filled with the mean and restored from a zstd-compressed bit mask, counted in the size"
 },
 {
 "stage": "integrated",

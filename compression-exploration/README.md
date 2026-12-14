@@ -26,7 +26,9 @@ everything else in numcodecs, Zarr and `ncks`.
   - a CDF 9/7 wavelet;
   - an 8×8 DCT.
 
-  SZ3's own back end (Huffman + zstd) is also re-implemented as a standalone lossless codec.
+  SZ3's own back end (Huffman + zstd) is also re-implemented as a standalone lossless codec. A re-implemented stage followed by its own
+  codec's encoder (for example the SZ3 predictor + Huffman/zstd) only rebuilds that codec. It is reported as a control for the re-implementation,
+  not as a new combination.
 
 ## Key results (existing software)
 
@@ -46,14 +48,15 @@ everything else in numcodecs, Zarr and `ncks`.
   JPEG-LS and JPEG 2000 reversible. JPEG XL lossless gives 183× on categorical land cover and 18.8× on the Sentinel-2 scene classification,
   vs 4–14× for pcodec.
 - **Lossy, max error ≤ 10⁻³ × range.** No single winner across the 22 realistic and real datasets:
-  - SZ3 is best on 7;
-  - scale–offset integer packing (step 2ε) followed by JPEG XL lossless or pcodec is best on 7;
-  - "quantize to a 16-bit grid + JPEG-LS near-lossless" is best on 5;
-  - lossless JPEG XL/J2K on integer rasters is best on 3.
+  - scale–offset integer packing followed by JPEG XL lossless (9) or pcodec (3) is best on 12. The step is 2ε for floats and the odd integer step
+    2⌊ε⌋+1 for integers;
+  - SZ3 is best on 5, and its Lorenzo/regression mode on 1 more;
+  - lossless JPEG XL/J2K on integer rasters is best on 3, near-lossless JPEG-LS on 1.
 
-  JPEG XL's lossless predictive mode on the integer grid does much of what SZ3's predictor does. On CMIP6 SST it reaches 23× vs SZ3's 14×.
-  At 10⁻² SZ3 wins 15 of 22. Against the best bit-rounding chain on the same float data, SZ3 is a median 1.4× better at 10⁻³ and 3.9× better
-  at 10⁻²; against the best scale–offset chain it is 1.5× better at 10⁻³.
+  JPEG XL's lossless predictive mode on the integer grid does much of what SZ3's predictor does. On CMIP6 SST it reaches 23× vs SZ3's 18×.
+  At 10⁻² SZ3 wins 15 of 22 (11 interpolation, 4 Lorenzo/regression). On the 12 float datasets:
+  - against the best bit-rounding chain, SZ3 is a median 1.5× better at 10⁻³ and 3.9× better at 10⁻²;
+  - against the best scale–offset chain, it is about even at 10⁻³ (1.07×) and 2.1× better at 10⁻².
 - **Encoder after bit rounding.** After BitRound, GBR or DigitRound, pcodec is the best lossless stage on 11 of 12 float datasets, ahead of
   shuffle + zstd. It exploits the zeroed low bits directly.
 - **Worst cases behave as designed:**
@@ -69,22 +72,49 @@ everything else in numcodecs, Zarr and `ncks`.
   - SZ3 on unsigned integers can reconstruct a value just below 0 (or above the maximum). The adapter and the re-implemented stages now clip
     to the type's range instead of wrapping around. Before this fix the affected SZ3 results failed the tolerance check and were left out,
     for example Sentinel-2 at 10⁻².
+  - SZ3 has no NaN support, so NaN is replaced by the mean and restored from a zstd-compressed bit mask whose size is counted. The re-implemented
+    stages do the same. Before this was added, SZ3 was handed the NaNs as they were and looked 1.25–1.5× worse on the three datasets with NaN.
+  - Integer data at a non-integer bound: quantizing with step 2ε and then rounding the result to an integer can add 0.5 to the error. The run then
+    failed the tolerance check, and the benchmark fell back to the 10× tighter one. Scale–offset and LERC-style blocks now use the odd integer step
+    2⌊ε⌋+1 in exact integer arithmetic. The re-implemented predictors use a working bound just under ⌊ε⌋ + ½, the same bin width as native SZ3.
+    The fix raised integer results by a median 1.5× for scale–offset and 1.3× for LERC-style blocks; for the predictor ports the median is
+    unchanged, but individual cells improved by up to 2.5× (8× in one case).
+  - **Timing caveat.** The cells re-run after the two fixes above were timed later on a different CPU (Xeon @ 2.30 GHz vs 2.10 GHz), which runs
+    unchanged codecs about 1.5× faster (1.2–2×). Compare their speeds with other cells with care; ratios and errors are unaffected.
 
 ## Key results (new combinations)
 
-- **The SZ3 port is faithful.** With SZ3's own Huffman + zstd back end it reaches a median 0.92× native SZ3's ratio at 10⁻³ (18 datasets), at the
-  same error bound. It doesn't reproduce SZ3's automatic choice of interpolator and direction.
-- **Swapping the encoder behind a lossy stage rarely beats the existing best.** At 10⁻³ the best new combination beats the best existing pipeline
-  on 4 of 22 realistic and real datasets (median 0.88× of the existing best), and by more than 10% on two:
-  - MUR SST: the SZ3 port + Huffman/zstd gives 112× vs native SZ3's 100×;
-  - an exactly linear coordinate grid: every prediction code is zero, and Brotli shrinks the all-zero code array far further than SZ3's
-    encoder (178,000× vs 17,000×).
-- **Best encoder after each lossy stage (10⁻³):**
-  - Huffman + zstd after the SZ3 and Lorenzo predictors (11 and 10 datasets), pcodec next;
-  - JPEG XL lossless after LERC-style block quantization (11);
-  - pcodec, JPEG XL lossless or Huffman + zstd after the wavelet and DCT.
+- **Controls are not new combinations.** A re-implemented lossy stage followed by its own codec's encoder rebuilds that codec. The main one is
+  the SZ3 interpolation predictor followed by Huffman + zstd, which is SZ3's own pipeline. The site labels these pairs "re-implementation of …".
+  The matrix shows the original codec, not the control, in its cell.
+  - **The encoder is identical.** Given the same quantization codes, SZ3's Huffman + zstd and the re-implemented one produce the same size to within
+    0.5%. This was checked by passing the port's codes through SZ3's no-prediction mode, which stores integers exactly.
+  - **Native SZ3 matches or beats its rebuild.** At 10⁻³ the port reaches a median 0.94× native SZ3's ratio (30 datasets, including the large ones). Integers and NaN are now
+    handled the same way in both: an integer bin width of 2⌊ε⌋+1, and NaN filled with the mean plus a compressed mask. The difference is all in the
+    prediction step. SZ3 tunes itself on a sample of the data: linear or cubic interpolation, the dimension order, how much tighter the error bound is
+    on coarse levels, and Lorenzo for 1-D data. It also uses an anchor grid. The port always uses cubic interpolation with default settings.
+  - **The port is ahead by more than 5% only on the exactly linear coordinate grid.** There every prediction is exact, and the size is almost entirely
+    fixed overhead (77,000× vs 17,000×). On the large ERA5 array it is 4% ahead at 10⁻³: its fixed settings happen to suit that array better than the
+    setting SZ3 picked from its sample.
+  - **An earlier version of this page reported the port beating SZ3 on MUR SST (112× vs 100×).** That came from NaN handling: SZ3 had been given the
+    NaNs as they were. With the same mask, SZ3 gives 125×.
+- **Swapping the encoder behind a fixed predictor rarely helps.** Same re-implemented SZ3 predictor and error bound, Huffman + zstd vs every other
+  lossless codec:
+  - the best other encoder gives a median 0.99× at 10⁻³ (31 datasets);
+  - it wins by more than 5% only on artificially regular data: Brotli on the linear coordinate grid (2.3×) and on repeating 64-bit values (3.4×),
+    and pcodec on regular timestamps (1.08×);
+  - pcodec is the closest competitor on real data, usually within a few percent.
+- **New combinations vs the best existing pipeline.** At 10⁻³, excluding controls, the best new combination beats the best existing pipeline on
+  4 of 22 realistic and real datasets (median 0.91× of the existing best). Three of those wins are within 1%. The fourth is the linear coordinate
+  grid, where every code is zero and Brotli shrinks the all-zero code array far further than SZ3's encoder (178,000× vs 17,000×).
+- **Best encoder after each lossy stage (10⁻³, 22 realistic and real datasets):**
+  - Huffman + zstd after the SZ3 predictor (11), then pcodec (7);
+  - Huffman + zstd after the Lorenzo predictor (10), then pcodec (5) and JPEG 2000 reversible (4);
+  - JPEG XL lossless after LERC-style block quantization (12);
+  - pcodec or JPEG XL lossless after the wavelet (7 and 5);
+  - Huffman + zstd or pcodec after the DCT (5 each).
 
-  General-purpose LZ codecs are never best on prediction codes.
+  General-purpose LZ codecs are never best on prediction codes, except on artificially regular data.
 
 ## Key results (large datasets, ≥ 256 MB)
 
@@ -97,14 +127,16 @@ The conclusions from the 16–64 MB subsets hold at scale:
 
 | Dataset | Lossless best | 10⁻² | 10⁻³ | 10⁻⁴ |
 |---|---|---|---|---|
-| ERA5 T (4-D) | pcodec 3.1× (124 / 859 MB/s) | SPERR 315× (SZ3 169×) | SZ3 port + Huffman/zstd 36× (SZ3 34×) | JPEG-LS near 12× (SZ3 11×) |
-| MUR SST | pcodec 7.8× | SZ3 368× | SZ3 105× | SZ3 29× |
-| Sentinel-2 tile | JPEG XL lossless 2.3× (pcodec 1.9×) | scale–offset → JPEG XL 15× (SZ3 14×) | JPEG-LS near 4.6× (SZ3 3.7×) | JPEG-LS near 2.3× (SZ3 2.0×) |
+| ERA5 T (4-D) | pcodec 3.1× (124 / 859 MB/s) | SPERR 315× (SZ3 169×) | SZ3 34× | JPEG-LS near 12× (SZ3 11×) |
+| MUR SST | pcodec 7.8× | SZ3 555× | SZ3 121× | SZ3 30× |
+| Sentinel-2 tile | JPEG XL lossless 2.3× (pcodec 1.9×) | scale–offset → JPEG XL 15× (SZ3 14×) | scale–offset → JPEG XL 4.9× (SZ3 3.7×) | scale–offset → JPEG XL 2.5× (SZ3 2.0×) |
 
 - **Speed.** SZ3 compresses at about 170–220 MB/s and pcodec at about 125 MB/s on these arrays. SPERR (WebAssembly build) and JPEG XL run at 10–30 MB/s.
 - **Subsets vs full arrays.** Lossless ratios match the subsets of the same sources within a few percent (Sentinel-2: 2.32× vs 2.37× for JPEG XL).
-  Which lossy codec wins can change with the region. On the smaller MUR subset, scale–offset → JPEG XL beat SZ3 at 10⁻²; on the 8192² window SZ3
-  wins at every tolerance.
+  With NaN masked, SZ3 wins on MUR at every tolerance, on both the subset and the 8192² window. An earlier version of this table had
+  scale–offset → JPEG XL beating SZ3 on the subset at 10⁻²; that came from SZ3 being handed the land NaNs as they were.
+- **The SZ3 control at scale.** The re-implemented SZ3 with its own encoder gives 36× vs native SZ3's 34× on ERA5 at 10⁻³ (a tuning case, see above),
+  0.79× native on MUR and 1.0× on Sentinel-2. It is not counted as a winner in the table.
 
 ## Reproduce
 

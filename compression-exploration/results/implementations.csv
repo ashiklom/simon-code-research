@@ -43,7 +43,7 @@ lossy,quantize,Quantize (absolute 2^−n step),rounding,imagecodecs quantize 'sc
 lossy,xbitinfo,xbitinfo (info-preserving BitRound),rounding,xbitinfo (Python impl.) + imagecodecs BitRound,,,parameter: fraction of real information kept; not tolerance-driven
 lossy,half,cast to float16 / bfloat16,cast,numpy,,"numcodecs AsType, imagecodecs bfloat16",
 lossy,scaleoffset,uniform quantization → ints (scale–offset),quantize,numpy (≈ numcodecs FixedScaleOffset),,"numcodecs FixedScaleOffset, CF scale_factor/add_offset (netCDF), HDF5 scale-offset filter, GRIB2 simple-packing quantizer",parameter: absolute error bound; NaN mapped to the integer type's max as a fill value
-integrated,sz3,"SZ3 (interpolation/Lorenzo, auto)",sz3-pred + huffman+zstd,pysz (official SZ3 3.x bindings),absolute error,"imagecodecs sz3, numcodecs-wasm-sz3, hdf5plugin SZ3, H5Z-SZ3",
+integrated,sz3,"SZ3 (interpolation/Lorenzo, auto)",sz3-pred + huffman+zstd,pysz (official SZ3 3.x bindings),absolute error,"imagecodecs sz3, numcodecs-wasm-sz3, hdf5plugin SZ3, H5Z-SZ3","NaN (unsupported by SZ3) filled with the mean and restored from a zstd-compressed bit mask, counted in the size"
 integrated,sz3-lr,SZ3 Lorenzo + regression (SZ2 algorithm),sz3-lorenzo + huffman+zstd,pysz,absolute error,,
 integrated,sz3-nopred,SZ3 no prediction,quantize + huffman+zstd,pysz,absolute error,,"uniform quantization of the values themselves, then SZ3's Huffman + zstd"
 integrated,zfp-acc,ZFP fixed accuracy,zfp + zfp-bitplanes,zfp (imagecodecs),absolute error,"zfpy, numcodecs ZFPY, numcodecs-wasm-zfp, hdf5plugin/H5Z-ZFP",
