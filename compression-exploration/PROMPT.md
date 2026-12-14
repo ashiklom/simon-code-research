@@ -70,3 +70,15 @@ Compression site data was never committed, so matrix and results pages don't wor
 ## Follow-up 4
 
 Add a note about this possible failure mode and how to avoid it to the repo's agent instructions (maybe suggest the rebuild from a clean clone of the commit as you did here as a final test pre-publication)
+
+## Follow-up 5
+
+Explain the difference between the new sz3-pred + huffzstd vs native sz3 here. Doesn't sz3 already use zstd + Huffman? Is this just an implementation difference?
+
+## Follow-up 6
+
+(Sent after Claude found that integer results were understated by a rounding bug and that the port's apparent wins came from NaN handling.)
+
+yes, fix the integer rounding, rerun, and republish.
+
+Also, is my understanding correct then that calling "sz3-pred + huffzstd" as a new combination that beats native sz3 misleading, and that in a fair comparison (correctly/equivalently accounting for integers, NaNs, etc.), native sz3 (which already does zstd + Huffman for encoding) is as good as or better than your implementation because it is more adaptive? If so, modify the results display and framing accordingly. If my understanding is wrong, explain more clearly here and somewhere in the website how native sz3 is different from "sz3-pred + huffzstd" and why the latter sometimes wins.
