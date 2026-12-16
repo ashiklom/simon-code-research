@@ -1,0 +1,742 @@
+{
+ "era5_tp": {
+  "mask": {
+   "cells": 8305920,
+   "value_cells": 5524920,
+   "value_frac": 0.6651785714285714,
+   "h0_bytes": 954949.0092344806,
+   "ctx_space_bytes": 157505.5189187811,
+   "kt_space_bytes": 157560.91796663596,
+   "ctx_spacetime_bytes": 132390.40143559032,
+   "kt_spacetime_bytes": 133291.95078343592
+  },
+  "values": {
+   "values": 5524920,
+   "distinct": 14259,
+   "h0_bytes": 5792835.5584099125,
+   "h0_bytewise_bytes": 11679166.745796278,
+   "raw_bytes": 22099680
+  },
+  "raw_bytes": 33223680
+ },
+ "era5_tp_wet01": {
+  "mask": {
+   "cells": 8305920,
+   "value_cells": 1407364,
+   "value_frac": 0.1694410733549083,
+   "h0_bytes": 681526.26918644,
+   "ctx_space_bytes": 152916.0890347237,
+   "kt_space_bytes": 152971.880935758,
+   "ctx_spacetime_bytes": 135154.49382951084,
+   "kt_spacetime_bytes": 136104.5668597023
+  },
+  "values": {
+   "values": 1407364,
+   "distinct": 14082,
+   "h0_bytes": 1899838.0137332,
+   "h0_bytewise_bytes": 3568417.917359281,
+   "raw_bytes": 5629456
+  },
+  "raw_bytes": 33223680
+ },
+ "goes_acha": {
+  "mask": {
+   "cells": 9600000,
+   "value_cells": 6697529,
+   "value_frac": 0.6976592708333333,
+   "h0_bytes": 1060960.075567361,
+   "ctx_space_bytes": 380111.1651116742,
+   "kt_space_bytes": 380173.7865126819,
+   "ctx_spacetime_bytes": 223147.90404549823,
+   "kt_spacetime_bytes": 224327.28714204085
+  },
+  "values": {
+   "values": 6697529,
+   "distinct": 54385,
+   "h0_bytes": 12884795.760641832,
+   "h0_bytewise_bytes": 12902819.968675835,
+   "raw_bytes": 13395058
+  },
+  "raw_bytes": 19200000
+ },
+ "mrms_rate": {
+  "mask": {
+   "cells": 16777216,
+   "value_cells": 544472,
+   "value_frac": 0.032453060150146484,
+   "h0_bytes": 433163.50240348675,
+   "ctx_space_bytes": 55184.391457624675,
+   "kt_space_bytes": 55233.81137271445,
+   "ctx_spacetime_bytes": 51497.47528387964,
+   "kt_spacetime_bytes": 52150.49175742882
+  },
+  "values": {
+   "values": 544472,
+   "distinct": 1365,
+   "h0_bytes": 439527.09801931266,
+   "h0_bytewise_bytes": 827150.4453525313,
+   "raw_bytes": 2177888
+  },
+  "raw_bytes": 67108864
+ },
+ "sim_precip3d": {
+  "mask": {
+   "cells": 8388608,
+   "value_cells": 1811121,
+   "value_frac": 0.2159024477005005,
+   "h0_bytes": 789173.60253255,
+   "ctx_space_bytes": 376085.913400626,
+   "kt_space_bytes": 376148.5187703056,
+   "ctx_spacetime_bytes": 330240.32345429005,
+   "kt_spacetime_bytes": 331494.86735028593
+  },
+  "values": {
+   "values": 1811121,
+   "distinct": 1781853,
+   "h0_bytes": 4698946.78239044,
+   "h0_bytewise_bytes": 5903229.216359118,
+   "raw_bytes": 7244484
+  },
+  "raw_bytes": 33554432
+ },
+ "sweep_clustered_full_0.5": {
+  "mask": {
+   "cells": 4194304,
+   "value_cells": 2097152,
+   "value_frac": 0.5,
+   "h0_bytes": 524288.0,
+   "ctx_space_bytes": 151924.06725543318,
+   "kt_space_bytes": 151981.47627775138,
+   "ctx_spacetime_bytes": 131525.11947505304,
+   "kt_spacetime_bytes": 132598.4054132473
+  },
+  "values": {
+   "values": 2097152,
+   "distinct": 2054693,
+   "h0_bytes": 5494340.602982623,
+   "h0_bytewise_bytes": 6809765.4611468,
+   "raw_bytes": 8388608
+  },
+  "raw_bytes": 16777216
+ },
+ "sweep_clustered_full_0.8": {
+  "mask": {
+   "cells": 4194304,
+   "value_cells": 838861,
+   "value_frac": 0.20000004768371582,
+   "h0_bytes": 378498.28701230005,
+   "ctx_space_bytes": 126714.08328538173,
+   "kt_space_bytes": 126770.39438817166,
+   "ctx_spacetime_bytes": 109745.80855904489,
+   "kt_spacetime_bytes": 110786.6255506393
+  },
+  "values": {
+   "values": 838861,
+   "distinct": 832556,
+   "h0_bytes": 2061815.707457331,
+   "h0_bytewise_bytes": 2733019.296011284,
+   "raw_bytes": 3355444
+  },
+  "raw_bytes": 16777216
+ },
+ "sweep_clustered_full_0.9": {
+  "mask": {
+   "cells": 4194304,
+   "value_cells": 419431,
+   "value_frac": 0.10000014305114746,
+   "h0_bytes": 245888.99951602618,
+   "ctx_space_bytes": 88997.12170561303,
+   "kt_space_bytes": 89051.14807626732,
+   "ctx_spacetime_bytes": 76485.32812926755,
+   "kt_spacetime_bytes": 77454.23571154254
+  },
+  "values": {
+   "values": 419431,
+   "distinct": 417841,
+   "h0_bytes": 978872.6222735541,
+   "h0_bytewise_bytes": 1367202.5143234394,
+   "raw_bytes": 1677724
+  },
+  "raw_bytes": 16777216
+ },
+ "sweep_clustered_full_0.95": {
+  "mask": {
+   "cells": 4194304,
+   "value_cells": 209716,
+   "value_frac": 0.05000019073486328,
+   "h0_bytes": 150154.9126448721,
+   "ctx_space_bytes": 58655.51792249712,
+   "kt_space_bytes": 58706.64890707885,
+   "ctx_spacetime_bytes": 49944.858116424715,
+   "kt_spacetime_bytes": 50818.453277605586
+  },
+  "values": {
+   "values": 209716,
+   "distinct": 209327,
+   "h0_bytes": 463324.6158654169,
+   "h0_bytewise_bytes": 683753.7465518678,
+   "raw_bytes": 838864
+  },
+  "raw_bytes": 16777216
+ },
+ "sweep_clustered_full_0.98": {
+  "mask": {
+   "cells": 4194304,
+   "value_cells": 83887,
+   "value_frac": 0.020000219345092773,
+   "h0_bytes": 74156.22485886978,
+   "ctx_space_bytes": 31374.83054475458,
+   "kt_space_bytes": 31421.349031842998,
+   "ctx_spacetime_bytes": 26228.897505317895,
+   "kt_spacetime_bytes": 26949.51889050688
+  },
+  "values": {
+   "values": 83887,
+   "distinct": 83810,
+   "h0_bytes": 171489.39538688544,
+   "h0_bytewise_bytes": 273619.529868976,
+   "raw_bytes": 335548
+  },
+  "raw_bytes": 16777216
+ },
+ "sweep_clustered_full_0.99": {
+  "mask": {
+   "cells": 4194304,
+   "value_cells": 41944,
+   "value_frac": 0.010000228881835938,
+   "h0_bytes": 42359.667153388655,
+   "ctx_space_bytes": 18540.055845543837,
+   "kt_space_bytes": 18582.573401864316,
+   "ctx_spacetime_bytes": 15390.077449439592,
+   "kt_spacetime_bytes": 15981.616255029083
+  },
+  "values": {
+   "values": 41944,
+   "distinct": 41926,
+   "h0_bytes": 80507.93512239725,
+   "h0_bytewise_bytes": 136800.46988481184,
+   "raw_bytes": 167776
+  },
+  "raw_bytes": 16777216
+ },
+ "sweep_clustered_full_0.995": {
+  "mask": {
+   "cells": 4194304,
+   "value_cells": 20972,
+   "value_frac": 0.005000114440917969,
+   "h0_bytes": 23810.836410781885,
+   "ctx_space_bytes": 10508.916695028067,
+   "kt_space_bytes": 10547.44676459482,
+   "ctx_spacetime_bytes": 8630.678542622172,
+   "kt_spacetime_bytes": 9105.324930561022
+  },
+  "values": {
+   "values": 20972,
+   "distinct": 20970,
+   "h0_bytes": 37634.217561198624,
+   "h0_bytewise_bytes": 68375.17481413709,
+   "raw_bytes": 83888
+  },
+  "raw_bytes": 16777216
+ },
+ "sweep_clustered_full_0.999": {
+  "mask": {
+   "cells": 4194304,
+   "value_cells": 4195,
+   "value_frac": 0.0010001659393310547,
+   "h0_bytes": 5981.81737588978,
+   "ctx_space_bytes": 2680.981275237441,
+   "kt_space_bytes": 2710.244652093769,
+   "ctx_spacetime_bytes": 2079.6131548547974,
+   "kt_spacetime_bytes": 2320.8912941287276
+  },
+  "values": {
+   "values": 4195,
+   "distinct": 4195,
+   "h0_bytes": 6310.567390612194,
+   "h0_bytewise_bytes": 13648.476151694827,
+   "raw_bytes": 16780
+  },
+  "raw_bytes": 16777216
+ },
+ "sweep_clustered_q01_0.5": {
+  "mask": {
+   "cells": 4194304,
+   "value_cells": 2097152,
+   "value_frac": 0.5,
+   "h0_bytes": 524288.0,
+   "ctx_space_bytes": 151924.06725543318,
+   "kt_space_bytes": 151981.47627775138,
+   "ctx_spacetime_bytes": 131525.11947505304,
+   "kt_spacetime_bytes": 132598.4054132473
+  },
+  "values": {
+   "values": 2097152,
+   "distinct": 852,
+   "h0_bytes": 1715931.7950473146,
+   "h0_bytewise_bytes": 3213275.2396237487,
+   "raw_bytes": 8388608
+  },
+  "raw_bytes": 16777216
+ },
+ "sweep_clustered_q01_0.8": {
+  "mask": {
+   "cells": 4194304,
+   "value_cells": 838861,
+   "value_frac": 0.20000004768371582,
+   "h0_bytes": 378498.28701230005,
+   "ctx_space_bytes": 126714.08328538173,
+   "kt_space_bytes": 126770.39438817166,
+   "ctx_spacetime_bytes": 109745.80855904489,
+   "kt_spacetime_bytes": 110786.6255506393
+  },
+  "values": {
+   "values": 838861,
+   "distinct": 494,
+   "h0_bytes": 603113.9386241387,
+   "h0_bytewise_bytes": 1196622.0866605453,
+   "raw_bytes": 3355444
+  },
+  "raw_bytes": 16777216
+ },
+ "sweep_clustered_q01_0.9": {
+  "mask": {
+   "cells": 4194304,
+   "value_cells": 419431,
+   "value_frac": 0.10000014305114746,
+   "h0_bytes": 245888.99951602618,
+   "ctx_space_bytes": 88997.12170561303,
+   "kt_space_bytes": 89051.14807626732,
+   "ctx_spacetime_bytes": 76485.32812926755,
+   "kt_spacetime_bytes": 77454.23571154254
+  },
+  "values": {
+   "values": 419431,
+   "distinct": 372,
+   "h0_bytes": 282827.26481404284,
+   "h0_bytewise_bytes": 575221.0136742168,
+   "raw_bytes": 1677724
+  },
+  "raw_bytes": 16777216
+ },
+ "sweep_clustered_q01_0.95": {
+  "mask": {
+   "cells": 4194304,
+   "value_cells": 209716,
+   "value_frac": 0.05000019073486328,
+   "h0_bytes": 150154.9126448721,
+   "ctx_space_bytes": 58655.51792249712,
+   "kt_space_bytes": 58706.64890707885,
+   "ctx_spacetime_bytes": 49944.858116424715,
+   "kt_spacetime_bytes": 50818.453277605586
+  },
+  "values": {
+   "values": 209716,
+   "distinct": 303,
+   "h0_bytes": 134327.68127198113,
+   "h0_bytewise_bytes": 278388.58201483684,
+   "raw_bytes": 838864
+  },
+  "raw_bytes": 16777216
+ },
+ "sweep_clustered_q01_0.98": {
+  "mask": {
+   "cells": 4194304,
+   "value_cells": 83887,
+   "value_frac": 0.020000219345092773,
+   "h0_bytes": 74156.22485886978,
+   "ctx_space_bytes": 31374.83054475458,
+   "kt_space_bytes": 31421.349031842998,
+   "ctx_spacetime_bytes": 26228.897505317895,
+   "kt_spacetime_bytes": 26949.51889050688
+  },
+  "values": {
+   "values": 83887,
+   "distinct": 236,
+   "h0_bytes": 51198.736677827845,
+   "h0_bytewise_bytes": 107929.46219639259,
+   "raw_bytes": 335548
+  },
+  "raw_bytes": 16777216
+ },
+ "sweep_clustered_q01_0.99": {
+  "mask": {
+   "cells": 4194304,
+   "value_cells": 41944,
+   "value_frac": 0.010000228881835938,
+   "h0_bytes": 42359.667153388655,
+   "ctx_space_bytes": 18540.055845543837,
+   "kt_space_bytes": 18582.573401864316,
+   "ctx_spacetime_bytes": 15390.077449439592,
+   "kt_spacetime_bytes": 15981.616255029083
+  },
+  "values": {
+   "values": 41944,
+   "distinct": 206,
+   "h0_bytes": 25014.623473873846,
+   "h0_bytewise_bytes": 53023.43047776631,
+   "raw_bytes": 167776
+  },
+  "raw_bytes": 16777216
+ },
+ "sweep_clustered_q01_0.995": {
+  "mask": {
+   "cells": 4194304,
+   "value_cells": 20972,
+   "value_frac": 0.005000114440917969,
+   "h0_bytes": 23810.836410781885,
+   "ctx_space_bytes": 10508.916695028067,
+   "kt_space_bytes": 10547.44676459482,
+   "ctx_spacetime_bytes": 8630.678542622172,
+   "kt_spacetime_bytes": 9105.324930561022
+  },
+  "values": {
+   "values": 20972,
+   "distinct": 171,
+   "h0_bytes": 12362.670423494461,
+   "h0_bytewise_bytes": 26283.545132370396,
+   "raw_bytes": 83888
+  },
+  "raw_bytes": 16777216
+ },
+ "sweep_clustered_q01_0.999": {
+  "mask": {
+   "cells": 4194304,
+   "value_cells": 4195,
+   "value_frac": 0.0010001659393310547,
+   "h0_bytes": 5981.81737588978,
+   "ctx_space_bytes": 2680.981275237441,
+   "kt_space_bytes": 2710.244652093769,
+   "ctx_spacetime_bytes": 2079.6131548547974,
+   "kt_spacetime_bytes": 2320.8912941287276
+  },
+  "values": {
+   "values": 4195,
+   "distinct": 113,
+   "h0_bytes": 2510.685750753248,
+   "h0_bytewise_bytes": 5352.945368079623,
+   "raw_bytes": 16780
+  },
+  "raw_bytes": 16777216
+ },
+ "sweep_scatter_full_0.5": {
+  "mask": {
+   "cells": 4194304,
+   "value_cells": 2097152,
+   "value_frac": 0.5,
+   "h0_bytes": 524288.0,
+   "ctx_space_bytes": 524282.45349563373,
+   "kt_space_bytes": 524349.0591563801,
+   "ctx_spacetime_bytes": 524094.9835308433,
+   "kt_spacetime_bytes": 525581.0043295058
+  },
+  "values": {
+   "values": 2097152,
+   "distinct": 2054693,
+   "h0_bytes": 5494340.602982623,
+   "h0_bytewise_bytes": 6809765.4611468,
+   "raw_bytes": 8388608
+  },
+  "raw_bytes": 16777216
+ },
+ "sweep_scatter_full_0.8": {
+  "mask": {
+   "cells": 4194304,
+   "value_cells": 838861,
+   "value_frac": 0.20000004768371582,
+   "h0_bytes": 378498.28701230005,
+   "ctx_space_bytes": 378492.9246786133,
+   "kt_space_bytes": 378551.77864178404,
+   "ctx_spacetime_bytes": 378309.884242094,
+   "kt_spacetime_bytes": 379344.4375837286
+  },
+  "values": {
+   "values": 838861,
+   "distinct": 832556,
+   "h0_bytes": 2061815.707457331,
+   "h0_bytewise_bytes": 2733019.296011284,
+   "raw_bytes": 3355444
+  },
+  "raw_bytes": 16777216
+ },
+ "sweep_scatter_full_0.9": {
+  "mask": {
+   "cells": 4194304,
+   "value_cells": 419431,
+   "value_frac": 0.10000014305114746,
+   "h0_bytes": 245888.99951602618,
+   "ctx_space_bytes": 245883.4018845079,
+   "kt_space_bytes": 245932.2452619066,
+   "ctx_spacetime_bytes": 245756.99061837414,
+   "kt_spacetime_bytes": 246338.60311588278
+  },
+  "values": {
+   "values": 419431,
+   "distinct": 417841,
+   "h0_bytes": 978872.6222735541,
+   "h0_bytewise_bytes": 1367202.5143234394,
+   "raw_bytes": 1677724
+  },
+  "raw_bytes": 16777216
+ },
+ "sweep_scatter_full_0.95": {
+  "mask": {
+   "cells": 4194304,
+   "value_cells": 209716,
+   "value_frac": 0.05000019073486328,
+   "h0_bytes": 150154.9126448721,
+   "ctx_space_bytes": 150150.38368008484,
+   "kt_space_bytes": 150188.94851329044,
+   "ctx_spacetime_bytes": 150088.20242373485,
+   "kt_spacetime_bytes": 150391.06754510818
+  },
+  "values": {
+   "values": 209716,
+   "distinct": 209327,
+   "h0_bytes": 463324.6158654169,
+   "h0_bytewise_bytes": 683753.7465518678,
+   "raw_bytes": 838864
+  },
+  "raw_bytes": 16777216
+ },
+ "sweep_scatter_full_0.98": {
+  "mask": {
+   "cells": 4194304,
+   "value_cells": 83887,
+   "value_frac": 0.020000219345092773,
+   "h0_bytes": 74156.22485886978,
+   "ctx_space_bytes": 74153.69125608883,
+   "kt_space_bytes": 74180.54646470833,
+   "ctx_spacetime_bytes": 74131.78128600295,
+   "kt_spacetime_bytes": 74264.6995755894
+  },
+  "values": {
+   "values": 83887,
+   "distinct": 83810,
+   "h0_bytes": 171489.39538688544,
+   "h0_bytewise_bytes": 273619.529868976,
+   "raw_bytes": 335548
+  },
+  "raw_bytes": 16777216
+ },
+ "sweep_scatter_full_0.99": {
+  "mask": {
+   "cells": 4194304,
+   "value_cells": 41944,
+   "value_frac": 0.010000228881835938,
+   "h0_bytes": 42359.667153388655,
+   "ctx_space_bytes": 42356.931886642844,
+   "kt_space_bytes": 42377.53459822143,
+   "ctx_spacetime_bytes": 42346.55238247719,
+   "kt_spacetime_bytes": 42428.75358827546
+  },
+  "values": {
+   "values": 41944,
+   "distinct": 41926,
+   "h0_bytes": 80507.93512239725,
+   "h0_bytewise_bytes": 136800.46988481184,
+   "raw_bytes": 167776
+  },
+  "raw_bytes": 16777216
+ },
+ "sweep_scatter_full_0.995": {
+  "mask": {
+   "cells": 4194304,
+   "value_cells": 20972,
+   "value_frac": 0.005000114440917969,
+   "h0_bytes": 23810.836410781885,
+   "ctx_space_bytes": 23808.52026320412,
+   "kt_space_bytes": 23824.322296993465,
+   "ctx_spacetime_bytes": 23804.486511980525,
+   "kt_spacetime_bytes": 23852.49716829102
+  },
+  "values": {
+   "values": 20972,
+   "distinct": 20970,
+   "h0_bytes": 37634.217561198624,
+   "h0_bytewise_bytes": 68375.17481413709,
+   "raw_bytes": 83888
+  },
+  "raw_bytes": 16777216
+ },
+ "sweep_scatter_full_0.999": {
+  "mask": {
+   "cells": 4194304,
+   "value_cells": 4195,
+   "value_frac": 0.0010001659393310547,
+   "h0_bytes": 5981.81737588978,
+   "ctx_space_bytes": 5981.3627151280225,
+   "kt_space_bytes": 5991.1811859977615,
+   "ctx_spacetime_bytes": 5980.736925302515,
+   "kt_spacetime_bytes": 6004.058623256189
+  },
+  "values": {
+   "values": 4195,
+   "distinct": 4195,
+   "h0_bytes": 6310.567390612194,
+   "h0_bytewise_bytes": 13648.476151694827,
+   "raw_bytes": 16780
+  },
+  "raw_bytes": 16777216
+ },
+ "sweep_scatter_q01_0.5": {
+  "mask": {
+   "cells": 4194304,
+   "value_cells": 2097152,
+   "value_frac": 0.5,
+   "h0_bytes": 524288.0,
+   "ctx_space_bytes": 524282.45349563373,
+   "kt_space_bytes": 524349.0591563801,
+   "ctx_spacetime_bytes": 524094.9835308433,
+   "kt_spacetime_bytes": 525581.0043295058
+  },
+  "values": {
+   "values": 2097152,
+   "distinct": 852,
+   "h0_bytes": 1715931.7950473146,
+   "h0_bytewise_bytes": 3213275.2396237487,
+   "raw_bytes": 8388608
+  },
+  "raw_bytes": 16777216
+ },
+ "sweep_scatter_q01_0.8": {
+  "mask": {
+   "cells": 4194304,
+   "value_cells": 838861,
+   "value_frac": 0.20000004768371582,
+   "h0_bytes": 378498.28701230005,
+   "ctx_space_bytes": 378492.9246786133,
+   "kt_space_bytes": 378551.77864178404,
+   "ctx_spacetime_bytes": 378309.884242094,
+   "kt_spacetime_bytes": 379344.4375837286
+  },
+  "values": {
+   "values": 838861,
+   "distinct": 494,
+   "h0_bytes": 603113.9386241387,
+   "h0_bytewise_bytes": 1196622.0866605453,
+   "raw_bytes": 3355444
+  },
+  "raw_bytes": 16777216
+ },
+ "sweep_scatter_q01_0.9": {
+  "mask": {
+   "cells": 4194304,
+   "value_cells": 419431,
+   "value_frac": 0.10000014305114746,
+   "h0_bytes": 245888.99951602618,
+   "ctx_space_bytes": 245883.4018845079,
+   "kt_space_bytes": 245932.2452619066,
+   "ctx_spacetime_bytes": 245756.99061837414,
+   "kt_spacetime_bytes": 246338.60311588278
+  },
+  "values": {
+   "values": 419431,
+   "distinct": 372,
+   "h0_bytes": 282827.26481404284,
+   "h0_bytewise_bytes": 575221.0136742168,
+   "raw_bytes": 1677724
+  },
+  "raw_bytes": 16777216
+ },
+ "sweep_scatter_q01_0.95": {
+  "mask": {
+   "cells": 4194304,
+   "value_cells": 209716,
+   "value_frac": 0.05000019073486328,
+   "h0_bytes": 150154.9126448721,
+   "ctx_space_bytes": 150150.38368008484,
+   "kt_space_bytes": 150188.94851329044,
+   "ctx_spacetime_bytes": 150088.20242373485,
+   "kt_spacetime_bytes": 150391.06754510818
+  },
+  "values": {
+   "values": 209716,
+   "distinct": 303,
+   "h0_bytes": 134327.68127198113,
+   "h0_bytewise_bytes": 278388.58201483684,
+   "raw_bytes": 838864
+  },
+  "raw_bytes": 16777216
+ },
+ "sweep_scatter_q01_0.98": {
+  "mask": {
+   "cells": 4194304,
+   "value_cells": 83887,
+   "value_frac": 0.020000219345092773,
+   "h0_bytes": 74156.22485886978,
+   "ctx_space_bytes": 74153.69125608883,
+   "kt_space_bytes": 74180.54646470833,
+   "ctx_spacetime_bytes": 74131.78128600295,
+   "kt_spacetime_bytes": 74264.6995755894
+  },
+  "values": {
+   "values": 83887,
+   "distinct": 236,
+   "h0_bytes": 51198.736677827845,
+   "h0_bytewise_bytes": 107929.46219639259,
+   "raw_bytes": 335548
+  },
+  "raw_bytes": 16777216
+ },
+ "sweep_scatter_q01_0.99": {
+  "mask": {
+   "cells": 4194304,
+   "value_cells": 41944,
+   "value_frac": 0.010000228881835938,
+   "h0_bytes": 42359.667153388655,
+   "ctx_space_bytes": 42356.931886642844,
+   "kt_space_bytes": 42377.53459822143,
+   "ctx_spacetime_bytes": 42346.55238247719,
+   "kt_spacetime_bytes": 42428.75358827546
+  },
+  "values": {
+   "values": 41944,
+   "distinct": 206,
+   "h0_bytes": 25014.623473873846,
+   "h0_bytewise_bytes": 53023.43047776631,
+   "raw_bytes": 167776
+  },
+  "raw_bytes": 16777216
+ },
+ "sweep_scatter_q01_0.995": {
+  "mask": {
+   "cells": 4194304,
+   "value_cells": 20972,
+   "value_frac": 0.005000114440917969,
+   "h0_bytes": 23810.836410781885,
+   "ctx_space_bytes": 23808.52026320412,
+   "kt_space_bytes": 23824.322296993465,
+   "ctx_spacetime_bytes": 23804.486511980525,
+   "kt_spacetime_bytes": 23852.49716829102
+  },
+  "values": {
+   "values": 20972,
+   "distinct": 171,
+   "h0_bytes": 12362.670423494461,
+   "h0_bytewise_bytes": 26283.545132370396,
+   "raw_bytes": 83888
+  },
+  "raw_bytes": 16777216
+ },
+ "sweep_scatter_q01_0.999": {
+  "mask": {
+   "cells": 4194304,
+   "value_cells": 4195,
+   "value_frac": 0.0010001659393310547,
+   "h0_bytes": 5981.81737588978,
+   "ctx_space_bytes": 5981.3627151280225,
+   "kt_space_bytes": 5991.1811859977615,
+   "ctx_spacetime_bytes": 5980.736925302515,
+   "kt_spacetime_bytes": 6004.058623256189
+  },
+  "values": {
+   "values": 4195,
+   "distinct": 113,
+   "h0_bytes": 2510.685750753248,
+   "h0_bytewise_bytes": 5352.945368079623,
+   "raw_bytes": 16780
+  },
+  "raw_bytes": 16777216
+ }
+}
