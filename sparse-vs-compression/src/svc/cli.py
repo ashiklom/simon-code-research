@@ -90,6 +90,22 @@ def cmd_bench(args):
         run_dataset(n, only=set(args.only) if args.only else None, components=not args.no_components)
 
 
+def cmd_lossy(args):
+    from .bench import pin
+    from .lossy import main
+
+    pin(args.cpu)
+    main(args.datasets)
+
+
+def cmd_access(args):
+    from .access import main
+    from .bench import pin
+
+    pin(args.cpu)
+    main(args.datasets)
+
+
 def cmd_summarize(args):
     from .summarize import main
 
@@ -114,6 +130,14 @@ def main(argv=None):
     s.add_argument("--cpu", type=int)
     s.add_argument("--no-components", action="store_true")
     s.set_defaults(fn=cmd_bench)
+    s = sp.add_parser("lossy", help="phase 5: lossy compression that keeps zeros exact -> results/raw/lossy.jsonl")
+    s.add_argument("--datasets", nargs="*")
+    s.add_argument("--cpu", type=int)
+    s.set_defaults(fn=cmd_lossy)
+    s = sp.add_parser("access", help="phase 6: read costs (full, stats, one step, one box) -> results/raw/access.jsonl")
+    s.add_argument("--datasets", nargs="*")
+    s.add_argument("--cpu", type=int)
+    s.set_defaults(fn=cmd_access)
     s = sp.add_parser("summarize", help="results/*.csv and site/public/data/*.json")
     s.set_defaults(fn=cmd_summarize)
     args = p.parse_args(argv)

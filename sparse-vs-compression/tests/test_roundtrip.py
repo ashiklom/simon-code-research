@@ -31,6 +31,7 @@ def _cases():
     c["nan_value"] = (nanval, 0.0)
     u16 = np.where(base > 0, (base * 100).astype(np.uint16), 65535).astype(np.uint16)
     c["u16_fill"] = (u16, 65535)
+    c["quantised"] = (np.where(base > 0, np.maximum(np.round(base * 10) / 10, 0.1), 0).astype(np.float32), 0.0)
     return c
 
 
@@ -78,3 +79,47 @@ def test_components(case):
         v = c.dec(b, vals.dtype, vals.size)
         assert np.array_equal(uview(np.asarray(v, vals.dtype)), uview(vals)), c.key
     assert bits_equal(a, scatter(a.shape, a.dtype, bg, idx, vals))
+
+
+from svc.novel import build_novel, build_novel_positions  # noqa: E402
+
+NOVEL = build_novel()
+
+
+@pytest.mark.parametrize("case", list(CASES))
+@pytest.mark.parametrize("key", list(NOVEL))
+def test_novel_roundtrip(key, case):
+    a, bg = CASES[case]
+    r = NOVEL[key]
+    e = r.enc(a, bg)
+    b = r.dec(e, a.dtype, a.shape, bg)
+    assert bits_equal(a, b), key
+
+
+@pytest.mark.parametrize("case", list(CASES))
+def test_novel_positions(case):
+    a, bg = CASES[case]
+    m = value_mask(a, bg)
+    for c in build_novel_positions():
+        assert np.array_equal(c.dec(c.enc(m), m.shape), m), c.key
+
+
+def test_ctx_mask_2d_and_large():
+    rng = np.random.default_rng(1)
+    for shape in [(50, 70), (2, 3, 300, 200)]:
+        m = rng.random(shape) < 0.03
+        for c in build_novel_positions():
+            assert np.array_equal(c.dec(c.enc(m), m.shape), m)
+
+
+@pytest.mark.parametrize("case", list(CASES))
+def test_rank_path(case):
+    from svc.novel import pred_values_decode, pred_values_encode
+
+    a, bg = CASES[case]
+    m = value_mask(a, bg)
+    for pid in range(5):
+        b, mode = pred_values_encode(a, m, predictors=(pid,), allow_pcodec=False)
+        assert mode == f"rank+p{pid}" or m.sum() == 0
+        v = pred_values_decode(b, m, a.dtype)
+        assert np.array_equal(uview(np.asarray(v, a.dtype)), uview(a[m]))

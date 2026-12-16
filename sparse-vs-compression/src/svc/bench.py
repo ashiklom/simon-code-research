@@ -110,6 +110,7 @@ def run_reps(name, a, bg, w: Writer, reps, raw):
 
 def run_components(name, a, bg, w: Writer, raw):
     from .components import build_positions, build_values
+    from .novel import build_novel_positions
 
     (mask_idx, t_extract) = timed(lambda: (value_mask(a, bg), *gather(a, bg)))
     mask, idx, vals = mask_idx
@@ -118,7 +119,7 @@ def run_components(name, a, bg, w: Writer, raw):
     _, t_scatter = timed(lambda: scatter(a.shape, a.dtype, bg, idx, vals))
     if not w.has("cmp:scatter"):
         w.write(dict(id="cmp:scatter", kind="component", part="scatter", dataset=name, key="scatter", dec_s=t_scatter))
-    for c in build_positions():
+    for c in build_positions() + build_novel_positions():
         rid = f"pos:{c.key}"
         if w.has(rid):
             continue
@@ -153,6 +154,7 @@ def run_components(name, a, bg, w: Writer, raw):
 
 
 def run_dataset(name: str, only: set[str] | None = None, components: bool = True, extra_reps: dict | None = None):
+    from .novel import build_novel
     from .reps import build_all
 
     a, meta = load(name)
@@ -160,7 +162,7 @@ def run_dataset(name: str, only: set[str] | None = None, components: bool = True
     bg = float("nan") if bg is None else bg
     raw = a.nbytes
     w = Writer(name)
-    reps = {**build_all(), **(extra_reps or {})}
+    reps = {**build_all(), **build_novel(), **(extra_reps or {})}
     if only:
         reps = {k: v for k, v in reps.items() if k in only}
     run_reps(name, a, bg, w, reps, raw)

@@ -368,8 +368,13 @@ def _netcdf_gather_rep(comp):
             vals = np.asarray(nc["value"][:n])
         return scatter(shape, dtype, bg, idx, vals)
 
-    return Rep(f"cf-gather-{comp}", f"netCDF-4, CF compression by gathering ({comp} + shuffle)", "table", "netCDF4-python / HDF5", enc, dec,
-               sparse=True, note="CF-conventions list of linear indices into (time, lat, lon) plus one value per listed cell")
+    name = ("netCDF-4, CF compression by gathering (zlib 4 + shuffle)" if comp == "zlib" else
+            "netCDF-4, CF compression by gathering (zstd 3; the requested shuffle is silently not applied)")
+    note = "CF-conventions list of linear indices into (time, lat, lon) plus one value per listed cell"
+    if comp == "zstd":
+        note += ("; netCDF4-python 1.7.5 / netcdf-c 4.10.1 write only the zstd filter (HDF5 filter 32015) when asked for "
+                 "compression='zstd', shuffle=True, so this is zstd without shuffle")
+    return Rep(f"cf-gather-{comp}", name, "table", "netCDF4-python / HDF5", enc, dec, sparse=True, note=note)
 
 
 def _binsparse_rep(fmt, container):
