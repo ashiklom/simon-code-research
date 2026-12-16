@@ -1,0 +1,24 @@
+[tools]
+node = "22"
+
+[tasks.site]
+description = "Build the static site into _site (no analysis is re-run)"
+dir = "site"
+run = [
+  "npm ci --no-audit --no-fund",
+  "npx vite build",
+]
+
+# The analysis runs in the pixi environment (pixi.toml); these are shortcuts. CI only runs `site`.
+[tasks.all]
+description = "Generate + download data, entropy floors, the full benchmark, the new formats, the lossy and access phases, and the summaries"
+run = [
+  "pixi run svc data",
+  "pixi run svc entropy",
+  "pixi run svc bench",
+  "pixi run svc summarize",
+]
+
+[tasks.test]
+description = "Bit-exact round trips for every representation and component"
+run = "pixi run test"

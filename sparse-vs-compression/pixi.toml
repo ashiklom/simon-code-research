@@ -1,0 +1,47 @@
+[workspace]
+name = "sparse-vs-compression"
+channels = ["conda-forge"]
+platforms = ["linux-64"]
+
+[dependencies]
+python = "3.13.*"
+numpy = ">=2.1"
+scipy = ">=1.15"
+pandas = "*"
+pyarrow = "*"
+xarray = "*"
+zarr = ">=3.1"
+numcodecs = ">=0.16"
+imagecodecs = "*"
+h5py = "*"
+hdf5plugin = "*"
+netcdf4 = "*"
+numba = "*"
+sparse = "*"
+tiledb-py = "*"
+openvdb = "*"
+lerc = "*"
+python-blosc2 = "*"
+zstandard = "*"
+eccodes = "*"
+python-eccodes = "*"
+gcsfs = "*"
+s3fs = "*"
+fsspec = "*"
+boto3 = "*"
+requests = "*"
+pytest = "*"
+psutil = "*"
+pip = "*"
+
+[pypi-dependencies]
+svc = { path = ".", editable = true }
+pcodec = "*"
+pysz = "*"
+constriction = "*"
+pylerc = "*"
+binsparse = "*"
+pyroaring = "*"
+
+[tasks]
+test = "pytest -q -W ignore::DeprecationWarning tests"

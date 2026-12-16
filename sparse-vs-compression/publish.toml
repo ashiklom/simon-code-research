@@ -1,0 +1,8 @@
+# Site build + release-asset manifest (see /CLAUDE.md "Publishing").
+# The build only renders committed outputs; it never re-runs the benchmark.
+build = "mise install && mise run site"
+output = "_site"
+
+models = ["claude-opus-5-5"]
+tools = ["python", "pixi", "mise", "numpy", "numba", "scipy", "pydata/sparse", "pyarrow (Parquet)", "TileDB", "netCDF4", "Binsparse",
+         "zarr", "LERC", "OpenVDB", "imagecodecs", "c-blosc2", "pcodec", "constriction (rANS)", "pyroaring", "vite", "d3", "javascript"]
