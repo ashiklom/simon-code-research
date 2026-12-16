@@ -630,3 +630,58 @@ Every control works. Next: the transcript.
 
 - **Bash**: Check PROMPT.md tail and transcript helper: `tail -15 sparse-vs-compression/PROMPT.md; uv run _helpers/transcript.py --help 2>&1 | head -20`
 - **Bash**: Generate transcript and scan for sensitive strings: `ls -la ~/.claude/projects/-home-user-simon-code-research/*.jsonl | tail -3; echo "SID=$CLAUDE_CODE_SESSION_ID"; uv run _helpers/transcript.py -o sparse-vs-…`
+- **Bash**: Skim transcript structure: `head -30 sparse-vs-compression/TRANSCRIPT.md | cut -c1-200; grep -n "^## \|^### " sparse-vs-compression/TRANSCRIPT.md | head -20; grep -n -i "summary\|continue…`
+- **Bash**: Inspect transcript around continuation: `sed -n 530,545p sparse-vs-compression/TRANSCRIPT.md | cut -c1-250`
+
+The transcript is clean: the only "token" hits are grep commands. Committing it, then rebasing onto `origin/main` and pushing the branch.
+
+- **Bash**: Commit transcript; compare with origin/main: `git add sparse-vs-compression/TRANSCRIPT.md && git commit -q -m $'sparse-vs-compression: TRANSCRIPT.md\n\nCo-Authored-By: Claude Opus 5.5 <[email]…`
+- **Bash**: Push branch and list commits ahead of main: `git push -q -u origin claude/peaceful-cerf-toifih 2>&1 | tail -2; git status -sb | head -2; git log --oneline origin/main..HEAD | cat`
+- **TaskUpdate**: `{"taskId": "6", "status": "completed"}`
+- **Bash**: Stop the preview servers I started: `pkill -f "http.server 8765"; pkill -f "http.server 8766"; echo done`
+
+The experiment is finished and pushed to `claude/peaceful-cerf-toifih`, 9 commits ahead of `main`. Once it's on `main`, the site will be at https://ashiklom.github.io/simon-code-research/sparse-vs-compression/.
+
+**Answer: a plain sparse table loses, but storing the mask and the values separately wins.**
+
+| | MRMS radar (97% zeros) | ERA5, drizzle removed (83%) | ERA5 raw (33%) |
+|---|---:|---:|---:|
+| dense zstd | 64× | 8.5× | 3.7× |
+| best dense codec (bzip2) | 121× | 14.1× | 6.1× |
+| Huffman on whole values | 26× | 11.3× | 4.9× |
+| best existing sparse format (COO/CSR/Parquet/TileDB/CF/Binsparse…) | 76× | 9.4× | 3.6× |
+| mask + values, existing codecs (JPEG XL mask + bzip2) | 135× | 15.8× | 6.2× |
+| new: context-coded mask + rank-coded values | **143×** | **18.0×** | **6.8×** |
+
+- **Coordinate tables** beat zstd but lose to bzip2 or pcodec on the dense grid. Their coordinates cost more than the zeros they replace.
+- **Storing the wet/dry mask and the nonzero values as separate streams** beats the best dense codec by 12% with existing codecs. With my new coders the gain is 19–28%.
+- **The values are most of the cost.** On MRMS the mask is only 10–15% of the bytes.
+- **My new mask coder** (adaptive arithmetic coding using neighbouring cells in space and the previous time step) comes within 1% of the best size possible for the mask. JPEG XL, the best existing mask coder, is 26–86% above that.
+- **"Just Huffman" has a hard ceiling:** at most 8× on bytes and 32× on float32 values, because every symbol costs at least one bit. rANS, or Huffman followed by zstd, has no such ceiling.
+- **Zarr's empty-chunk skipping** is never smaller than one compressed blob. When wet cells are scattered at random, sparsity buys nothing: dense pcodec or rANS is within 4% of the best layout.
+- **Lossy with zeros kept exact:** 190× on MRMS, against 116× for SZ3. SZ3 also invents 4.8 M false-wet cells.
+
+**Where it differs from the plan:**
+- IMERG was dropped because NASA Earthdata isn't reachable from here.
+- I added a second ERA5 array with values under 0.1 mm set to zero, since raw ERA5 has only 33% exact zeros. That step is lossy.
+- The Binsparse fallback (phase 8) wasn't needed: the reference Python package works and is in the benchmark.
+- netCDF4 silently drops the shuffle filter when compression is zstd. The benchmark labels that layout accordingly.
+- The adaptive-tiles layout I wrote (N3) didn't beat the best dense codec on any real array; it's reported as a negative result.
+
+**Checks:**
+- All 1,702 benchmark records and 3,663 mask + values combinations round-trip bit for bit.
+- Tests: 433 passed, plus the known LERC/OpenVDB failures on −0.0 and NaN. No benchmark array contains either value.
+- I built the site from a clean clone of the commit and opened every page in Playwright: no console errors, no 404s, and every dropdown redraws.
+- No release or S3 upload was needed: the site data is 856 KB and committed.
+
+The `TRANSCRIPT.md` link will appear in the page footer once the build runs on `main`.
+
+`origin/main` has no new commits, so this is a plain fast-forward. Want me to fast-forward `main` to this branch, push `main` to GitHub so Pages publishes it, and then delete the `claude/peaceful-cerf-toifih` branch locally and on GitHub?
+
+## User
+
+yes, fast-forward main and push
+
+## Claude
+
+- **Bash**: Record answer in PROMPT.md, refresh transcript, check ff: ``cat >> sparse-vs-compression/PROMPT.md <<'E' ## Claude: question Want me to fast-forward `main` to this branch, push `main` to GitHub so Pages publishes it, an…``
