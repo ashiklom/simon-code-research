@@ -16,6 +16,8 @@ run = [
   "pixi run svc data",
   "pixi run svc entropy",
   "pixi run svc bench",
+  "pixi run svc lossy",
+  "pixi run svc access",
   "pixi run svc summarize",
 ]
 

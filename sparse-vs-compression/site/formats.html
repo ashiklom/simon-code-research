@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the formats store zeros: sparse tables vs compression</title>
+</head>
+<body>
+<main>
+<nav class="pages"><a href="./">Results</a><a href="formats.html" aria-current="page">How the formats store zeros</a><a href="datasets.html">Datasets</a></nav>
+<h1>How each layout stores the zeros</h1>
+<p class="lede">Every layout here stores the same two things: <b>which cells are wet</b> (the positions) and <b>what their values are</b>. They differ in whether the two are kept apart, and in how well each is coded.</p>
+<p>The diagrams show the byte layout of one encoded array, roughly in order:
+<span class="layout" style="display:inline-flex;vertical-align:middle"><span class="k-header">header</span><span class="k-meta">positions</span><span class="k-coarse">values</span><span class="k-data">mixed</span></span>.
+"Background" means the value that is not stored: 0 for precipitation, the fill value 65535 for GOES. The comparison is bit for bit. A NaN value or a −0.0 counts as a value, not as background.</p>
+
+<h2>1. Dense array + compressor</h2>
+<div class="layout"><span class="k-header" style="flex:0 0 40px">hdr</span><span class="k-data" style="flex:1">every cell, zeros included, through one compressor</span></div>
+<p>The usual Zarr/netCDF/GRIB approach. The compressor never knows which cells are zero. It finds them as repeated bytes (LZ: zstd, DEFLATE, Brotli, LZMA), as a frequent symbol (Huffman, ANS), as a long run after a
+Burrows–Wheeler transform (bzip2), or as a cluster of small integers (pcodec). Byte shuffle, bit shuffle and bytedelta (Blosc2) reorder the bytes first. JPEG XL and LERC treat the array as an image.
+These are strong baselines, because a run of a million zero bytes costs an LZ coder a few bytes.</p>
+
+<h2 id="huffman">2. "Just Huffman" and its one-bit floor</h2>
+<p>Huffman gives each symbol a code of a whole number of bits, so the most frequent symbol (zero) still costs at least 1 bit.</p>
+<ul>
+<li><b>On bytes:</b> each byte costs ≥ 1 bit, so the ratio is ≤ 8×, however sparse the data.</li>
+<li><b>On whole float32 values</b> (one symbol per distinct value): each cell costs ≥ 1 bit, so the ratio is ≤ 32×. At 99.9% zeros the order-0 entropy is about 0.01 bits per cell plus the values, so Huffman wastes almost all of
+its output on zeros.</li>
+<li><b>Arithmetic coding / rANS</b> (here <code>constriction</code>) can spend −log₂(0.999) ≈ 0.0014 bits on a zero, so it has no floor.</li>
+<li><b>Huffman followed by zstd</b> (SZ3's back end) reaches the same effect from the other side: the 1-bit zero codes form runs of 0xFF or 0x00 bytes, which zstd collapses.</li>
+</ul>
+<p>Each coder also stores its table (code lengths or frequencies plus the distinct values), and that table is counted in its size.</p>
+
+<h2>3. Zarr chunks with empty-chunk skipping</h2>
+<div class="layout"><span class="k-header" style="flex:0 0 60px">zarr.json</span><span class="k-data" style="flex:1">chunk</span><span class="k-data" style="flex:1">chunk</span><span style="flex:2;color:var(--ink2)">(empty chunks: no object)</span><span class="k-data" style="flex:1">chunk</span></div>
+<p>With <code>write_empty_chunks=False</code>, a chunk that is entirely the fill value is not written: the positions are implicit at chunk granularity. Each written chunk is compressed on its own (zstd, the zarr-python default),
+so the compressor's context restarts at every chunk. With sharding the chunks go into one object with an index, and empty chunks are absent from the index. Sizes include the metadata and indexes.</p>
+
+<h2>4. Sparse tables (existing formats)</h2>
+<div class="layout"><span class="k-header" style="flex:0 0 40px">hdr</span><span class="k-meta" style="flex:1">t</span><span class="k-meta" style="flex:1">y</span><span class="k-meta" style="flex:1">x</span><span class="k-coarse" style="flex:1.3">value</span></div>
+<p>This is the table proposed in the question: one row per wet cell. The formats differ in how they code the coordinate columns.</p>
+<ul>
+<li><b>scipy.sparse COO / CSR</b>, 2-D view (rows = time × latitude), <code>save_npz(compressed=True)</code> (DEFLATE). CSR replaces the row column with one offset per row.</li>
+<li><b>pydata/sparse COO and GCXS</b>: n-D, with int64 coordinates as the library stores them.</li>
+<li><b>Parquet</b> (pyarrow): rows sorted row-major, each coordinate in the smallest unsigned type. Variants: defaults (dictionary + Snappy); dictionary + zstd; DELTA_BINARY_PACKED coordinates with BYTE_STREAM_SPLIT values + zstd;
+and the same with a single linear-index column instead of (t, y, x).</li>
+<li><b>TileDB sparse array</b>: coordinates DoubleDelta + zstd, values ByteShuffle + zstd. Space tiles 1 × 256 × 256 and 100,000 cells per data tile, in row-major or Hilbert cell order.
+Size is the whole array directory.</li>
+<li><b>netCDF-4 CF "compression by gathering"</b>: the CF-conventions standard for this. A list variable holds the linear index of each stored cell in (time, lat, lon), and the data variable holds one value per listed cell.
+Written with zlib 4 + shuffle and with zstd 3.</li>
+<li><b>Binsparse</b>: the proposed binary sparse format for Zarr/HDF5, via the reference <code>binsparse</code> Python package (0.1.4). A JSON descriptor plus one array per index/pointer/value buffer.
+COO and CSR on the 2-D view and n-D COO, in Zarr v3 (zstd) and HDF5 (gzip + shuffle). A usable implementation existed, so the plan's fallback (writing a minimal one) was not needed.</li>
+</ul>
+<p class="note"><b>A netCDF foot-gun.</b> With netCDF4-python 1.7.5 / netcdf-c 4.10.1, <code>compression='zstd', shuffle=True</code> writes only the zstd filter: the shuffle is silently dropped. For float values that roughly halves
+the ratio compared with zlib + shuffle on the same variable. The benchmark labels that layout accordingly.</p>
+
+<h2>5. Mask + values</h2>
+<div class="layout"><span class="k-header" style="flex:0 0 40px">16 B</span><span class="k-meta" style="flex:1">mask (1 bit per cell before coding)</span><span class="k-coarse" style="flex:3">nonzero values in raster order</span></div>
+<p>Keep the wet/dry mask and the nonzero values as two independent streams, and pick the best coder for each. The values need no coordinates: the mask says where each one goes, in raster order. Size = mask + values + a 16-byte header.</p>
+<div class="grid2">
+<div><h3>Mask coders</h3><ul>
+<li>bit-packed (raw, + zstd, + LZMA)</li>
+<li>run lengths, LEB128 varints, + zstd</li>
+<li>gaps between wet cells (zstd or pcodec)</li>
+<li>1-bit images: PNG, WebP lossless, JPEG XL lossless (CCITT G4 is not writable with imagecodecs)</li>
+<li>Roaring bitmap</li>
+<li>context-coded mask (N1) <span class="mine">new</span></li>
+</ul></div>
+<div><h3>Value coders</h3><ul>
+<li>raw, zstd 3 / 19, bzip2, shuffle + zstd, shuffle + bytedelta + zstd</li>
+<li>pcodec</li>
+<li>Huffman on whole values, rANS on whole values</li>
+<li>rank coding (N2) <span class="mine">new</span>, only in the combined layouts below</li>
+</ul></div>
+</div>
+<p>Two existing formats work this way internally. <b>LERC</b> keeps a run-length-coded valid-pixel mask per band. <b>OpenVDB</b> keeps a sparse voxel tree with 8³ leaves and an active-voxel bit mask per leaf.
+Both store −0.0 as +0.0 and both fail on NaN values. These are marked as known failures in the tests; none of the benchmark arrays contains −0.0 or NaN.</p>
+
+<h2 id="floor">6. How small can the mask get?</h2>
+<p>Each dataset gets three reference sizes for its mask:</p>
+<ul>
+<li><b>i.i.d.:</b> n · h(p), with p the wet fraction. This is the floor for a mask with no spatial structure.</li>
+<li><b>Empirical context entropy:</b> the conditional entropy of each bit given its 11 causal neighbours. Spatial: W, WW, N, NN, NW, NE. Temporal: the same cell and its N, S, W, E neighbours in the previous step.
+It ignores the cost of learning the statistics.</li>
+<li><b>Adaptive (KT) code length</b> with the same context: what an ideal adaptive coder would pay, including learning. This is the "positions floor" on the results page.</li>
+</ul>
+<p>Existing coders landed at 1.3–2× the adaptive floor on clustered masks. A gap that large is what phase 4 of the plan asked for before writing a new format.</p>
+
+<h2 id="new">7. Layouts written for this experiment</h2>
+<h3>N1: context-coded mask <span class="mine">new</span></h3>
+<div class="layout"><span class="k-header" style="flex:0 0 60px">shape</span><span class="k-meta" style="flex:1">arithmetic-coded bit stream</span></div>
+<p>A JBIG-style adaptive binary arithmetic coder (32-bit, carry-less). The probability of "wet" is learned per context from counts, p = (n₁ + 0.4) / (n + 0.8), with counts halved at 65,536. The context is the 11 causal neighbours above
+(2¹¹ contexts). It needs no side information. Written in numba. It lands within 1% of the adaptive floor on every dataset. On clustered masks JPEG XL, the best existing mask coder, is 26–86% above it.</p>
+<h3>N2: rank-coded, predicted values <span class="mine">new</span></h3>
+<div class="layout"><span class="k-header" style="flex:0 0 40px">mode</span><span class="k-meta" style="flex:1">table of distinct values (delta + varint)</span><span class="k-coarse" style="flex:3">rank residuals, zigzag, pcodec</span></div>
+<p>Real precipitation has few distinct values (MRMS: 0.1 mm/h steps; ERA5: GRIB quantisation). N2 maps each wet value to an order-preserving integer key and replaces it with its <b>rank</b> in the sorted table of distinct keys.
+It then predicts each rank from already-decoded wet neighbours. Five predictors are tried: none; west; the first wet of W/N/previous step/NW; planar W + N − NW; and 3-D Lorenzo. A predictor falls back to a simpler one when a
+neighbour is dry. The residuals are zigzag-coded and compressed with pcodec, and the smallest result is kept, with plain pcodec on the values as a further candidate.
+The first version predicted the float keys directly and lost to pcodec. Ranks make neighbouring values differ by small integers, even when the values are spaced unevenly.</p>
+<p>The chosen modes were: MRMS: rank + west; ERA5: rank + planar; GOES: rank + Lorenzo; simulated precipitation (full mantissa, about one distinct value per cell): plain pcodec.</p>
+<p><b>Dense-rank control.</b> The same rank coding on every cell of the dense grid, zeros included, to tell whether the gain comes from rank coding or from the mask/values split. It reaches 80× on MRMS against 143× for
+N1 + N2, and it never beats the best dense codec on the real arrays. So the gain needs the split: prediction across dry cells is poor.</p>
+<h3>N3: adaptive 64 × 64 tiles <span class="mine">new, negative result</span></h3>
+<p>Per tile and time step, store nothing (all background), mask + values, or dense, whichever is smaller raw. The sparse and dense tiles then go into two zstd 19 streams. It was smaller than zstd alone but 2–22% larger
+than the best dense codec (bzip2 or pcodec) on every real array: tile boundaries break the context that the whole-array coders exploit. Its only advantage is decode speed (2.5 GB/s on MRMS).</p>
+<h3>Lossy: exact mask + mid-rise quantiser <span class="mine">new</span></h3>
+<p>The N1 mask is stored exactly. Each wet value v is quantised to q = ⌊v / 2e⌋ and reconstructed at (q + ½) · 2e, so the error is at most e and a wet cell never becomes zero. The bin numbers q are coded with N2.
+The bound is reduced by two float32 spacings of max |v| so that float32 rounding of the reconstruction cannot exceed it. The dense comparisons are SZ3 (interpolation + Lorenzo), SZ3 at half the bound with
+|x| ≤ e/2 set to zero, and scale–offset to integers + pcodec.</p>
+
+<h2>8. Method notes</h2>
+<ul>
+<li><b>Timing:</b> single-threaded on a pinned core, in-memory (formats that need files write to <code>/dev/shm</code>). Encode/decode throughput is in MB/s of raw data: one timing for steps slower than 0.1 s, otherwise the median of up to three repeats after a warm-up.</li>
+<li><b>Bit-exact:</b> every record is decoded and compared bit for bit with the input. Of 1,702 whole-array records and 3,663 mask + values pairings, none failed.</li>
+<li><b>Access model:</b> modelled time = requests × latency + bytes ÷ bandwidth + measured CPU. Remote is 80 ms and 12.5 MB/s; in-region is 20 ms and 100 MB/s. Parquet byte ranges come from its footer.
+TileDB bytes come from its read statistics. Zarr requests are one per stored chunk touched.</li>
+<li><b>Not covered:</b> multi-threaded codecs, GPU decoders, and GRIB2's own packing (the ERA5 values already carry its quantisation). IMERG was planned but its server was not reachable from the build machine.</li>
+</ul>
+</main>
+<script type="module" src="./src/page.js"></script>
+</body>
+</html>

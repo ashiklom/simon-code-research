@@ -1,0 +1,439 @@
+{
+"reps": {
+"zstd-3": {
+"name": "zstd (level 3)",
+"family": "dense",
+"impl": "libzstd (imagecodecs)",
+"note": "",
+"sparse": false
+},
+"zstd-19": {
+"name": "zstd (level 19)",
+"family": "dense",
+"impl": "libzstd (imagecodecs)",
+"note": "",
+"sparse": false
+},
+"deflate-6": {
+"name": "DEFLATE (level 6)",
+"family": "dense",
+"impl": "libdeflate (imagecodecs)",
+"note": "",
+"sparse": false
+},
+"brotli-6": {
+"name": "Brotli (level 6)",
+"family": "dense",
+"impl": "libbrotli (imagecodecs)",
+"note": "",
+"sparse": false
+},
+"bzip2-9": {
+"name": "bzip2 (BWT)",
+"family": "dense",
+"impl": "libbz2 (imagecodecs)",
+"note": "",
+"sparse": false
+},
+"lzma-6": {
+"name": "LZMA / xz (level 6)",
+"family": "dense",
+"impl": "liblzma (imagecodecs)",
+"note": "",
+"sparse": false
+},
+"shuffle+zstd": {
+"name": "byte shuffle + zstd",
+"family": "dense",
+"impl": "c-blosc2 (1 thread, clevel 5)",
+"note": "",
+"sparse": false
+},
+"bitshuffle+zstd": {
+"name": "bit shuffle + zstd",
+"family": "dense",
+"impl": "c-blosc2 (1 thread, clevel 5)",
+"note": "",
+"sparse": false
+},
+"bytedelta+zstd": {
+"name": "shuffle + bytedelta + zstd",
+"family": "dense",
+"impl": "c-blosc2 (1 thread, clevel 5)",
+"note": "",
+"sparse": false
+},
+"pcodec": {
+"name": "pcodec (level 8)",
+"family": "dense",
+"impl": "pcodec (PyPI)",
+"note": "",
+"sparse": false
+},
+"jxl": {
+"name": "JPEG XL lossless",
+"family": "dense",
+"impl": "libjxl (imagecodecs)",
+"note": "rows = all leading dimensions \u00d7 lat; one 2-D image",
+"sparse": false
+},
+"lerc0": {
+"name": "LERC lossless (no mask)",
+"family": "dense",
+"impl": "LERC 4 (imagecodecs)",
+"note": "maxZError = 0 is value-exact but stores \u22120.0 as +0.0",
+"sparse": false
+},
+"huff-bytes": {
+"name": "Huffman on bytes",
+"family": "entropy",
+"impl": "this experiment (numba) / constriction",
+"note": "one model over all bytes; \u2265 1 bit per byte, so \u2264 8\u00d7 for any input",
+"sparse": false
+},
+"shuffle+huff": {
+"name": "byte shuffle + Huffman",
+"family": "entropy",
+"impl": "this experiment (numba) / constriction",
+"note": "one model per byte position; still \u2265 1 bit per byte",
+"sparse": false
+},
+"huff-values": {
+"name": "Huffman on whole values",
+"family": "entropy",
+"impl": "this experiment (numba) / constriction",
+"note": "one symbol per distinct value; \u2265 1 bit per cell, so \u2264 32\u00d7 for float32; the table of distinct values is counted",
+"sparse": false
+},
+"huff-values+zstd": {
+"name": "Huffman on values + zstd (SZ3 back end)",
+"family": "entropy",
+"impl": "this experiment (numba) / constriction",
+"note": "zstd after Huffman removes the 1-bit floor by matching runs of zero codes",
+"sparse": false
+},
+"ans-values": {
+"name": "rANS on whole values",
+"family": "entropy",
+"impl": "this experiment (numba) / constriction",
+"note": "order-0 arithmetic-style coding: no 1-bit floor; reaches the order-0 entropy plus the table",
+"sparse": false
+},
+"shuffle+ans": {
+"name": "byte shuffle + rANS",
+"family": "entropy",
+"impl": "this experiment (numba) / constriction",
+"note": "",
+"sparse": false
+},
+"zarr-32x32": {
+"name": "Zarr v3, 32x32 chunks, empty chunks skipped",
+"family": "chunked",
+"impl": "zarr-python 3 (zstd 3)",
+"note": "chunks equal to the fill value are not stored",
+"sparse": false
+},
+"zarr-128x128": {
+"name": "Zarr v3, 128x128 chunks, empty chunks skipped",
+"family": "chunked",
+"impl": "zarr-python 3 (zstd 3)",
+"note": "chunks equal to the fill value are not stored",
+"sparse": false
+},
+"zarr-512x512": {
+"name": "Zarr v3, 512x512 chunks, empty chunks skipped",
+"family": "chunked",
+"impl": "zarr-python 3 (zstd 3)",
+"note": "chunks equal to the fill value are not stored",
+"sparse": false
+},
+"zarr-32x32-shard": {
+"name": "Zarr v3, 32x32 chunks, one shard, empty chunks skipped",
+"family": "chunked",
+"impl": "zarr-python 3 (zstd 3)",
+"note": "chunks equal to the fill value are not stored; inner chunks in one shard, empty ones absent from the index",
+"sparse": false
+},
+"zarr-128x128-shard": {
+"name": "Zarr v3, 128x128 chunks, one shard, empty chunks skipped",
+"family": "chunked",
+"impl": "zarr-python 3 (zstd 3)",
+"note": "chunks equal to the fill value are not stored; inner chunks in one shard, empty ones absent from the index",
+"sparse": false
+},
+"scipy-coo": {
+"name": "scipy.sparse COO (2-D view, save_npz)",
+"family": "table",
+"impl": "scipy.sparse (zip DEFLATE)",
+"note": "2-D view: rows = all leading dimensions \u00d7 lat; scipy assumes a zero background, the background is re-applied on read",
+"sparse": true
+},
+"scipy-csr": {
+"name": "scipy.sparse CSR (2-D view, save_npz)",
+"family": "table",
+"impl": "scipy.sparse (zip DEFLATE)",
+"note": "2-D view: rows = all leading dimensions \u00d7 lat; scipy assumes a zero background, the background is re-applied on read",
+"sparse": true
+},
+"pydata-coo": {
+"name": "pydata/sparse COO (n-D, save_npz)",
+"family": "table",
+"impl": "sparse (zip DEFLATE)",
+"note": "int64 coordinates as the library stores them",
+"sparse": true
+},
+"pydata-gcxs": {
+"name": "pydata/sparse GCXS (n-D, save_npz)",
+"family": "table",
+"impl": "sparse (zip DEFLATE)",
+"note": "generalized CSR: compressed along the first axis",
+"sparse": true
+},
+"parquet-default": {
+"name": "Parquet (t, y, x, value), pyarrow defaults (dictionary + Snappy)",
+"family": "table",
+"impl": "pyarrow",
+"note": "rows sorted in row-major order; smallest unsigned type per coordinate column",
+"sparse": true
+},
+"parquet-zstd": {
+"name": "Parquet (t, y, x, value), dictionary + zstd",
+"family": "table",
+"impl": "pyarrow",
+"note": "rows sorted in row-major order; smallest unsigned type per coordinate column",
+"sparse": true
+},
+"parquet-tuned": {
+"name": "Parquet (t, y, x, value), delta-coded coordinates, byte-stream-split values, zstd",
+"family": "table",
+"impl": "pyarrow",
+"note": "rows sorted in row-major order; smallest unsigned type per coordinate column",
+"sparse": true
+},
+"parquet-linear": {
+"name": "Parquet (linear index, value), delta + byte-stream-split, zstd",
+"family": "table",
+"impl": "pyarrow",
+"note": "rows sorted in row-major order; smallest unsigned type per coordinate column",
+"sparse": true
+},
+"tiledb-row-major": {
+"name": "TileDB sparse array, row-major cell order",
+"family": "table",
+"impl": "TileDB-Py (1 thread)",
+"note": "coordinates: double-delta + zstd; values: byte shuffle + zstd; space tiles 1\u00d7256\u00d7256, 100k cells per data tile",
+"sparse": true
+},
+"tiledb-hilbert": {
+"name": "TileDB sparse array, hilbert cell order",
+"family": "table",
+"impl": "TileDB-Py (1 thread)",
+"note": "coordinates: double-delta + zstd; values: byte shuffle + zstd; space tiles 1\u00d7256\u00d7256, 100k cells per data tile",
+"sparse": true
+},
+"cf-gather-zlib": {
+"name": "netCDF-4, CF compression by gathering (zlib 4 + shuffle)",
+"family": "table",
+"impl": "netCDF4-python / HDF5",
+"note": "CF-conventions list of linear indices into (time, lat, lon) plus one value per listed cell",
+"sparse": true
+},
+"cf-gather-zstd": {
+"name": "netCDF-4, CF compression by gathering (zstd 3; the requested shuffle is silently not applied)",
+"family": "table",
+"impl": "netCDF4-python / HDF5",
+"note": "CF-conventions list of linear indices into (time, lat, lon) plus one value per listed cell; netCDF4-python 1.7.5 / netcdf-c 4.10.1 write only the zstd filter (HDF5 filter 32015) when asked for compression='zstd', shuffle=True, so this is zstd without shuffle",
+"sparse": true
+},
+"binsparse-coo-zarr": {
+"name": "Binsparse COO matrix (2-D view), Zarr v3 (zarr-python default zstd)",
+"family": "table",
+"impl": "binsparse (reference Python implementation)",
+"note": "Binsparse spec: JSON descriptor + one binary array per index/pointer/value buffer",
+"sparse": true
+},
+"binsparse-csr-zarr": {
+"name": "Binsparse CSR matrix (2-D view), Zarr v3 (zarr-python default zstd)",
+"family": "table",
+"impl": "binsparse (reference Python implementation)",
+"note": "Binsparse spec: JSON descriptor + one binary array per index/pointer/value buffer",
+"sparse": true
+},
+"binsparse-coo-nd-zarr": {
+"name": "Binsparse n-D COO tensor, Zarr v3 (zarr-python default zstd)",
+"family": "table",
+"impl": "binsparse (reference Python implementation)",
+"note": "Binsparse spec: JSON descriptor + one binary array per index/pointer/value buffer",
+"sparse": true
+},
+"binsparse-coo-nd-h5": {
+"name": "Binsparse n-D COO tensor, HDF5 (gzip 4 + shuffle)",
+"family": "table",
+"impl": "binsparse (reference Python implementation)",
+"note": "Binsparse spec: JSON descriptor + one binary array per index/pointer/value buffer",
+"sparse": true
+},
+"lerc-mask": {
+"name": "LERC lossless with valid-pixel mask",
+"family": "maskval",
+"impl": "LERC 4 (pylerc)",
+"note": "one mask per band (time step), run-length coded by LERC; \u22120.0 becomes +0.0",
+"sparse": true
+},
+"openvdb": {
+"name": "OpenVDB FloatGrid (sparse voxel tree)",
+"family": "tree",
+"impl": "OpenVDB (Python bindings)",
+"note": "voxels equal to the background (tolerance 0) are inactive; 8\u00b3 leaf nodes with active masks; file written with its default (Blosc) compression",
+"sparse": true
+},
+"ctx+pcodec": {
+"name": "Context-coded mask (N1) + pcodec values",
+"family": "novel",
+"impl": "this experiment (numba) + pcodec",
+"note": "N1 mask; values as one pcodec stream in raster order",
+"sparse": true
+},
+"ctx+pred": {
+"name": "Context-coded mask (N1) + rank-coded, predicted values (N2)",
+"family": "novel",
+"impl": "this experiment (numba) + pcodec",
+"note": "N1 mask; N2 values: the smaller of pcodec and rank ids (index in the table of distinct values) + best of 5 predictors + pcodec",
+"sparse": true
+},
+"runs+pred": {
+"name": "Run-length mask + rank-coded, predicted values (N2)",
+"family": "novel",
+"impl": "this experiment (numba) + pcodec",
+"note": "existing mask coder (runs + zstd) with N2 values, to separate the two contributions",
+"sparse": true
+},
+"tiles64": {
+"name": "Adaptive 64\u00d764 tiles: empty / mask + values / dense, zstd (19)",
+"family": "novel",
+"impl": "this experiment",
+"note": "per tile and time step, the smaller of a sparse and a dense encoding (raw size); kinds and the two tile streams zstd-compressed",
+"sparse": true
+},
+"dense-rank": {
+"name": "Dense rank coding + prediction (control for N2)",
+"family": "novel",
+"impl": "this experiment (numba) + pcodec",
+"note": "every cell, background included, coded as in N2: the smaller of pcodec and rank ids + best predictor + pcodec",
+"sparse": false
+}
+},
+"positions": {
+"bitmap": {
+"name": "bitmap (1 bit per cell, uncompressed)",
+"impl": "numpy",
+"note": ""
+},
+"bitmap+zstd": {
+"name": "bitmap + zstd (19)",
+"impl": "numpy + libzstd",
+"note": ""
+},
+"bitmap+lzma": {
+"name": "bitmap + LZMA (9)",
+"impl": "numpy + liblzma",
+"note": ""
+},
+"runs+zstd": {
+"name": "run lengths (LEB128) + zstd (19)",
+"impl": "this experiment + libzstd",
+"note": ""
+},
+"png": {
+"name": "PNG per time step (0/1 grayscale, level 9)",
+"impl": "libpng (imagecodecs)",
+"note": ""
+},
+"webp": {
+"name": "WebP lossless per time step",
+"impl": "libwebp (imagecodecs)",
+"note": "mask stored as an RGB image; \u2264 16383 pixels per side"
+},
+"jxl": {
+"name": "JPEG XL lossless per time step",
+"impl": "libjxl (imagecodecs)",
+"note": ""
+},
+"gaps+zstd": {
+"name": "gaps between indices (LEB128) + zstd (19)",
+"impl": "this experiment + libzstd",
+"note": ""
+},
+"gaps+pcodec": {
+"name": "gaps between indices + pcodec",
+"impl": "pcodec",
+"note": ""
+},
+"roaring": {
+"name": "Roaring bitmap (run-optimized, portable serialization)",
+"impl": "CRoaring (pyroaring)",
+"note": ""
+},
+"ctx-ac": {
+"name": "context-coded mask (N1: 11 causal neighbours in space and time, adaptive arithmetic coding)",
+"impl": "this experiment (numba)",
+"note": ""
+}
+},
+"values": {
+"raw": {
+"name": "raw values (uncompressed)",
+"impl": "numpy",
+"note": ""
+},
+"zstd-3": {
+"name": "zstd (3)",
+"impl": "libzstd",
+"note": ""
+},
+"zstd-19": {
+"name": "zstd (19)",
+"impl": "libzstd",
+"note": ""
+},
+"bzip2": {
+"name": "bzip2 (9)",
+"impl": "libbzip2",
+"note": ""
+},
+"shuffle+zstd": {
+"name": "byte shuffle + zstd",
+"impl": "c-blosc2",
+"note": ""
+},
+"bytedelta+zstd": {
+"name": "shuffle + bytedelta + zstd",
+"impl": "c-blosc2",
+"note": ""
+},
+"pcodec": {
+"name": "pcodec (8)",
+"impl": "pcodec",
+"note": ""
+},
+"huff-values": {
+"name": "Huffman on values",
+"impl": "this experiment",
+"note": ""
+},
+"ans-values": {
+"name": "rANS on values",
+"impl": "constriction",
+"note": ""
+}
+},
+"families": {
+"dense": "Dense + compressor",
+"entropy": "Dense + order-0 entropy coder (Huffman, rANS)",
+"chunked": "Zarr, empty chunks skipped",
+"sparsefmt": "Sparse formats (existing libraries)",
+"maskval": "Mask + values (existing coders)",
+"novel": "New sparse layouts (this experiment)",
+"novel-dense": "Dense rank coding (new, control)"
+}
+}

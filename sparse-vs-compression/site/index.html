@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sparse tables vs compression for precipitation</title>
+</head>
+<body>
+<main>
+<nav class="pages"><a href="./" aria-current="page">Results</a><a href="formats.html">How the formats store zeros</a><a href="datasets.html">Datasets</a></nav>
+<h1>Should a mostly-zero field be stored as a sparse table?</h1>
+<p class="lede">Not as a plain coordinate table. Stock sparse formats (COO, CSR, Parquet, TileDB, netCDF gathering, Binsparse) are smaller than zstd but larger than the best dense compressor on every precipitation array here.
+What does win is the same idea done properly: <b>store the wet/dry mask and the nonzero values as two separate streams, each with a coder suited to it.</b></p>
+<p>Precipitation is mostly exact zeros. Zarr, netCDF and GRIB store it as a dense grid and rely on the compressor to squeeze the zeros out. The alternative is an explicit sparse representation: a table of (t, y, x, value) for the
+nonzero cells, with every other cell assumed zero. This experiment compares 46 whole-array layouts and 99 mask + values pairings on five real arrays and a synthetic sweep from 50% to 99.9% zeros (clustered or scattered, with full-precision or
+rounded values). Every result is checked bit for bit, including −0.0 and NaN. They are dense arrays with 12 compressors, 6 order-0 Huffman and ANS variants, Zarr chunks that skip empty tiles, 18 existing sparse formats,
+every pairing of 11 mask coders with 9 value coders, and six layouts written for this experiment <span class="mine">new</span>.</p>
+<div class="card"><ul>
+<li><b>A plain sparse table loses to a good dense compressor.</b> On MRMS radar rain rate (97% zeros) the best existing sparse format (scipy CSR) reaches 76×. bzip2 on the dense grid reaches 121× and zstd 64×.
+On ERA5 (83% zeros after removing drizzle) the order is the same: 9.4× sparse against 14.1× dense. Coordinates cost more than the zeros they replace, unless they are coded as well as a compressor codes the zeros.</li>
+<li><b>Mask + values wins with existing codecs.</b> Coding the wet/dry mask as a JPEG XL lossless image and the nonzero values with bzip2 gives 135× on MRMS (+12% over the best dense codec) and 15.8× on ERA5 (+12%).
+On the sweep the gain grows with clustering: +21% at 99% zeros with rounded values.</li>
+<li><b>The positions are cheap; the values are the cost.</b> On MRMS the mask takes 52–73 KB and the values 426 KB. The mask is 10–15% of the file, so even a perfect position coder can gain at most that much.</li>
+<li><b>The new layouts reach the entropy floor for the mask and beat bzip2 on the values.</b> An adaptive arithmetic coder with a space-time context lands within 1% of the measured floor (JPEG XL is 26–86% above it).
+Coding values as ranks in a table of distinct values with neighbour prediction gives 143× on MRMS (+19% over bzip2) and 18× on ERA5 (+28%).</li>
+<li><b>"Just Huffman" hits a wall.</b> Huffman spends at least one bit per symbol: at most 8× on bytes and 32× on float32 values, however sparse the data. On MRMS it gives 7× and 26×.
+rANS, or Huffman followed by zstd, removes that floor.</li>
+<li><b>Zarr's empty-chunk skipping never beats one compressed blob.</b> At 97% zeros the 128 × 128 chunks are 64×, about the same as zstd. Their value is partial reads, not size.</li>
+<li><b>When the wet cells are scattered at random, sparsity buys nothing.</b> The mask then costs its i.i.d. entropy whichever way it is stored. A dense ANS or pcodec coder is within 4% of the best mask + values layout.</li>
+</ul></div>
+<nav class="toc"><a href="#s-sweep">1. Crossover</a><a href="#s-huff">2. Just Huffman?</a><a href="#s-real">3. Real arrays</a><a href="#s-split">4. Where the bytes go</a><a href="#s-lossy">5. Lossy, zeros exact</a><a href="#s-access">6. Reading it back</a></nav>
+
+<h2 id="s-sweep">1. Which approach wins at which zero fraction?</h2>
+<p>The best layout of each family on the synthetic sweep: 16 × 512 × 512 float32 (16 MB). Wet areas are thresholded Gaussian random fields, either clustered like rain or scattered cell by cell.
+The x axis is in "nines" (90%, 99%, 99.9%). Hover a point for the winning layout.</p>
+<div class="filters" id="sweep-ctl"></div>
+<div class="card"><div id="sweep"></div><div class="legend" id="sweep-legend"></div></div>
+<ul>
+<li><b>Clustered, rounded values</b> (the precipitation-like case): mask + values beats the best dense codec by 17% at 90% zeros, 21% at 99% and 26% at 99.9%. The new context-coded mask adds 5–13% on top.</li>
+<li><b>Sparse formats</b> (the table-of-coordinates family) beat zstd but fall behind dense bzip2/pcodec. With rounded values they are the worst family after Zarr chunks, because Parquet's dictionary
+and TileDB's filters code the values worse than bzip2 or ANS.</li>
+<li><b>Scattered</b>: all good layouts converge. A random mask has no structure to exploit, and dense coders already pay about the i.i.d. entropy for it.</li>
+</ul>
+<details><summary>Table view</summary><div class="card" id="sweep-table"></div></details>
+
+<h2 id="s-huff">2. Is "just Huffman" enough?</h2>
+<p>Order-0 Huffman gives each symbol a whole number of bits, at least one. On bytes that caps the ratio at 8×. On whole float32 values (one symbol per cell, where a zero costs one bit) it caps it at 32×.
+Arithmetic/ANS coders can spend a fraction of a bit on a zero, and a following LZ stage (as in SZ3's Huffman + zstd back end) collapses runs of the 1-bit zero code.</p>
+<div class="filters" id="huff-ctl"></div>
+<div class="card"><div id="huff"></div><div class="legend" id="huff-legend"></div></div>
+<p class="note">With rounded values, Huffman on whole values tracks rANS up to about 95% zeros and then flattens below 32×. Huffman on bytes is stuck below 8× from the start. rANS on whole values matches the best dense codec when the zeros are scattered and loses to it when they are clustered, because an order-0 coder cannot see runs.</p>
+
+<h2 id="s-real">3. Real arrays</h2>
+<p>The best layout of each family for each dataset (compression ratio, raw ÷ stored):</p>
+<div class="card" id="real-best"></div>
+<p>Every layout for one dataset. Hover a bar for size and single-thread encode/decode speed (MB/s of raw data).</p>
+<div class="filters" id="real-ctl"></div>
+<div class="card"><div id="real-bars"></div><div class="legend" id="real-legend"></div></div>
+<ul>
+<li><b>MRMS</b> (97% zeros, 0.1 mm/h steps): the new rank-coded values with a context-coded mask take 469 KB. JPEG XL mask + bzip2 values take 498 KB, dense bzip2 556 KB, scipy CSR 888 KB and dense zstd 1.05 MB.</li>
+<li><b>ERA5</b>, raw (33% exact zeros, values quantised by GRIB): mask + values gains only 2% with existing codecs. Many values are tiny positive "drizzle", so the mask has little to remove.
+Setting values under 0.1 mm to zero (a lossy step; 83% zeros) lifts every layout and widens the gap.</li>
+<li><b>GOES cloud-top height</b> (30% fill value 65535, integers): the sparse idea also works when the background is not zero. The mask + values layouts are 12–14% smaller than dense bzip2.</li>
+<li>The new layouts are slower: 13–100 MB/s to encode and 50–140 MB/s to decode, single-threaded, against 600–2000 MB/s for zstd. bzip2, the dense winner, is about as slow.</li>
+</ul>
+
+<h2 id="s-split">4. Where the bytes go</h2>
+<p>Positions (orange) and values (blue) for formats that store them separately, and for each mask coder paired with the dataset's best value coder. The dashed line is the positions floor: the adaptive (KT) code length
+of the mask given 11 causal neighbours in space and time.</p>
+<div class="card"><div class="legend" id="split-legend"></div><div id="split"></div><p class="note" id="split-note"></p></div>
+<ul>
+<li>On clustered masks, run lengths + zstd, bit-packed + zstd and gap lists + pcodec all land at 1.5–2× the floor (on scattered masks gap lists reach it). JPEG XL lossless (a mask is a 1-bit image) at 1.3–1.9×. Roaring bitmaps 3–5×.</li>
+<li>Coordinate tables are far above the floor. Parquet's DELTA_BINARY_PACKED coordinates and TileDB's DoubleDelta are better than raw int32/int64 indices, but they still code each wet cell's position separately.</li>
+<li>Values: on rounded data an order-0 coder (Huffman/ANS) or bzip2 is best; on full mantissas pcodec. Rank coding beats all of them on real data with a few hundred to a few thousand distinct values.</li>
+</ul>
+
+<h2 id="s-lossy">5. Lossy, with zeros kept exact</h2>
+<p>Error-bounded lossy compressors treat zero like any other value. SZ3 reconstructs a dry cell as anything within ±bound, so rain appears where there was none, and negative rain too. The table compares SZ3 with two dense
+fixes and with an exact mask plus mid-rise quantised values <span class="mine">new</span>, all at the same absolute bound. "Total error" is the relative error of the grand sum.</p>
+<div class="filters" id="lossy-ctl"></div>
+<div class="card" id="lossy-table"></div>
+<ul>
+<li>On MRMS at 10⁻³ × range, the exact mask + mid-rise values are 190×, SZ3 116× (with 4.8 million false-wet and 2.7 million negative cells), and scale–offset + pcodec 93×.</li>
+<li>The one case where SZ3 is smaller is raw ERA5 at 10⁻³ (34.5× vs 27.8×). Its drizzle values are below the bound, so SZ3 effectively zeros them, at the cost of 2.8 million false-wet cells.</li>
+<li>Mid-rise quantisation reconstructs each wet cell at the centre of its bin, so it never turns a wet cell dry. On data with many values just above zero it biases the sum upward (+7% on raw ERA5 at 10⁻³).</li>
+</ul>
+
+<h2 id="s-access">6. Reading it back</h2>
+<p>Modelled time for a client to answer four questions: requests × latency + bytes ÷ bandwidth, plus measured CPU. "Count, sum, count &gt; p90" is computed without building the dense array where the format allows it.</p>
+<div class="filters" id="access-ctl"></div>
+<div class="card" id="access-table"></div>
+<ul>
+<li>Every single-blob format reads the whole array in one request (0.12–0.16 s remote on MRMS). Zarr with 128 × 128 chunks needs 491 requests (39 s remote) for the same data, but answers a 256 × 256 box from 32 requests and 2 KB.</li>
+<li>Parquet answers the statistics from the value column alone (77% of the bytes). The mask + pcodec layout answers them in 3 ms of CPU because the values are a separate stream. With rank coding the values depend on the mask, so it needs the full decode.</li>
+<li>TileDB's box query fetches almost the whole array here. A sparse data tile holds a fixed number of cells (100,000), not a fixed area, so on MRMS each of its few tiles spans a large region.</li>
+</ul>
+<p class="note">Method, datasets and caveats: <a href="formats.html">how each format stores the zeros</a>, <a href="datasets.html">datasets</a>. Code and raw records are in the <a href="https://github.com/ashiklom/simon-code-research/tree/main/sparse-vs-compression">repository</a>.</p>
+</main>
+<div id="tip"></div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
