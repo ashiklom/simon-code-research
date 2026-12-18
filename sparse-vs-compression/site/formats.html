@@ -17,7 +17,7 @@
 <h2>1. Dense array + compressor</h2>
 <div class="layout"><span class="k-header" style="flex:0 0 40px">hdr</span><span class="k-data" style="flex:1">every cell, zeros included, through one compressor</span></div>
 <p>The usual Zarr/netCDF/GRIB approach. The compressor never knows which cells are zero. It finds them as repeated bytes (LZ: zstd, DEFLATE, Brotli, LZMA), as a frequent symbol (Huffman, ANS), as a long run after a
-Burrows–Wheeler transform (bzip2), or as a cluster of small integers (pcodec). Byte shuffle, bit shuffle and bytedelta (Blosc2) reorder the bytes first. JPEG XL and LERC treat the array as an image.
+<a href="https://en.wikipedia.org/wiki/Burrows%E2%80%93Wheeler_transform">Burrows–Wheeler transform</a> (bzip2), or as a cluster of small integers (pcodec). Byte shuffle, bit shuffle and bytedelta (Blosc2) reorder the bytes first. JPEG XL and LERC treat the array as an image.
 These are strong baselines, because a run of a million zero bytes costs an LZ coder a few bytes.</p>
 
 <h2 id="huffman">2. "Just Huffman" and its one-bit floor</h2>

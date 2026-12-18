@@ -160,7 +160,7 @@ that the numbers are close. Shuffling helps (<a href="#shuffle">below</a>), but 
 <tr><td>Snappy, LZF, BloscLZ</td><td>LZ77, small windows</td><td>none</td><td>speed over ratio</td></tr>
 <tr><td>Brotli</td><td>LZ77 (window up to 16 MiB) + a built-in dictionary of ~120 KiB of common web text</td><td>Huffman, with the table chosen by the preceding bytes ("context modelling")</td><td>designed for web pages; slow at level 11</td></tr>
 <tr><td>LZMA / xz</td><td>LZ77 with a huge window and repeat offsets</td><td>range coder whose probabilities adapt to the recent bits</td><td>high ratio, slow compression</td></tr>
-<tr><td>bzip2</td><td><em>not LZ</em>: the Burrows–Wheeler transform sorts the data so that bytes followed by similar text end up next to each other, then move-to-front and run-length coding turn repeats into small numbers</td><td>Huffman</td><td>works on 100–900 KB blocks; slow</td></tr>
+<tr><td>bzip2</td><td><em>not LZ</em>: the <a href="https://en.wikipedia.org/wiki/Burrows%E2%80%93Wheeler_transform">Burrows–Wheeler transform</a> sorts the data so that bytes followed by similar text end up next to each other, then move-to-front and run-length coding turn repeats into small numbers</td><td>Huffman</td><td>works on 100–900 KB blocks; slow</td></tr>
 </table></div>
 
 <h2 id="shuffle">Shuffle, bitshuffle and Blosc</h2>
