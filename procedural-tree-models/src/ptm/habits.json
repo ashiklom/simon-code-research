@@ -1,0 +1,15 @@
+{
+ "_note": "Tool-neutral crown habit. angle = primary-branch angle from vertical at crown base and top (deg). profile = crown radius (0-1) against relative height within the crown. excurrent = 1 for a single leader to the top. sweep = up-turn (+) or droop (-) of primary branch ends (deg). lai = one-sided leaf area per crown-projection area, for shared foliage. spray = shared leaf-spray length (m).",
+ "ACPL": {"excurrent": 0.35, "primaries": {"juvenile": 16, "mid": 28, "mature": 38}, "angle": [62, 28], "sweep": 14, "whorl": 1, "opposite": true, "lai": 6.5, "spray": 0.50,
+  "profile": [[0, 0.40], [0.12, 0.82], [0.35, 1.0], [0.6, 0.93], [0.8, 0.70], [0.93, 0.40], [1, 0.10]], "bark": "#6b6258", "leaf": "#3d5f28"},
+ "QUPA": {"excurrent": 1.0, "primaries": {"juvenile": 26, "mid": 50, "mature": 72}, "angle": [108, 42], "sweep": -6, "whorl": 1, "opposite": false, "lai": 5.5, "spray": 0.46,
+  "profile": [[0, 0.88], [0.1, 1.0], [0.3, 0.88], [0.6, 0.58], [0.85, 0.27], [1, 0.05]], "bark": "#5f5a53", "leaf": "#44682d"},
+ "GLTR": {"excurrent": 0.1, "primaries": {"juvenile": 11, "mid": 15, "mature": 19}, "angle": [58, 24], "sweep": -12, "whorl": 1, "opposite": false, "lai": 3.4, "spray": 0.55,
+  "profile": [[0, 0.25], [0.2, 0.66], [0.45, 0.95], [0.65, 1.0], [0.82, 0.86], [0.94, 0.55], [1, 0.20]], "bark": "#66605a", "leaf": "#6d8c3a"},
+ "ACRU": {"excurrent": 0.5, "primaries": {"juvenile": 16, "mid": 28, "mature": 40}, "angle": [54, 20], "sweep": 16, "whorl": 1, "opposite": true, "lai": 5.5, "spray": 0.42,
+  "profile": [[0, 0.45], [0.2, 0.85], [0.4, 1.0], [0.65, 0.88], [0.85, 0.55], [1, 0.10]], "bark": "#77716a", "leaf": "#4d7336"},
+ "QURU": {"excurrent": 0.45, "primaries": {"juvenile": 15, "mid": 25, "mature": 34}, "angle": [70, 32], "sweep": 10, "whorl": 1, "opposite": false, "lai": 5.5, "spray": 0.55,
+  "profile": [[0, 0.50], [0.15, 0.85], [0.4, 1.0], [0.65, 0.93], [0.85, 0.65], [0.95, 0.40], [1, 0.12]], "bark": "#5a554f", "leaf": "#3f6529"},
+ "PIST": {"excurrent": 1.0, "primaries": {"juvenile": 30, "mid": 55, "mature": 75}, "angle": [90, 48], "sweep": 14, "whorl": 5, "opposite": false, "lai": 5.5, "spray": 0.75,
+  "profile": [[0, 0.75], [0.15, 1.0], [0.35, 0.92], [0.6, 0.70], [0.8, 0.45], [1, 0.06]], "bark": "#4e4842", "leaf": "#41664d"}
+}

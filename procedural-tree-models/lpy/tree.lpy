@@ -1,0 +1,95 @@
+# Parametric open-grown tree. All dimensions in metres, heading up.
+# One grammar serves the six species; PAR (set by worker.py) holds the habit: excurrent leader or forked scaffolds,
+# alternate / opposite / whorled laterals, insertion angles, crown profile and shoot spacing.
+from math import *
+from random import seed as rseed, uniform, gauss
+from openalea.plantgl.all import *
+
+extern(PAR = {})
+rseed(PAR.get('seed', 1))
+HW = PAR.get('leaf_width', 1) / 2.
+CARD = QuadSet([(-HW,0,0),(HW,0,0),(HW,0,1),(-HW,0,1)], [(0,1,2,3)])
+
+def prof(t):
+  p = PAR['profile']
+  if t <= p[0][0]: return p[0][1]
+  for (a, ra), (b, rb) in zip(p, p[1:]):
+    if t <= b: return ra + (rb - ra) * (t - a) / (b - a)
+  return p[-1][1]
+
+def limb_length(z, ang):
+  """Length that carries a primary limb, leaving at height z with angle ang, to the crown outline."""
+  H, R, cb = PAR['H'], PAR['R'], PAR['cb']
+  t = min(1, max(0, (z - cb) / (H - cb)))
+  L = R * 0.4
+  for _ in range(6):  # the tip is higher than the insertion point, so solve for the outline there
+    tip = min(1, max(0, (z + L * cos(radians(ang)) * .9 - cb) / (H - cb)))
+    L = .5 * L + .5 * R * prof(max(t, tip)) / max(.35, sin(radians(ang)))
+  return min(L, max(.25, (H - z) / max(.2, cos(radians(ang)))) if ang < 80 else L)
+
+module Trunk(z, r, n, az), Limb(s, L, r, az, side), Twig(s, L, r, az), Leaves(k)
+
+Axiom: _(PAR['r0']*1.35) @Gc F(.12, PAR['r0']*1.12) F(.25, PAR['r0']*1.02) Trunk(.37, PAR['r0'], 0, uniform(0,360)) @Ge
+
+derivation length: 400
+production:
+
+Trunk(z, r, n, az):
+  H, cb, ztop = PAR['H'], PAR['cb'], PAR['ztop']
+  if z >= ztop:
+    if PAR['scaffolds']:  # decurrent: the leader breaks up into scaffold limbs
+      k = PAR['scaffolds']
+      nproduce @Ge
+      for i in range(k):
+        a = PAR['a1'] + uniform(-6, 10)
+        L = (H - z) / max(.4, cos(radians(a * .55))) * uniform(.88, 1.0)
+        nproduce [/(az + 360. * i / k + uniform(-15, 15)) &(a) @Gc _(r*.62) Limb(0, L, r * .62, uniform(0, 360), 1)]
+      produce @Gc
+    produce F(.04, .004)
+  below = z < cb
+  step = min(PAR['step0'], cb - z + .02) if below else PAR['node']
+  step = min(step, ztop - z + .001)
+  frac = min(1, (z + step) / (PAR['H'] if not PAR['scaffolds'] else PAR['H'] * 1.35))
+  r2 = max(.004, PAR['r0'] * (1 - frac) ** PAR['taper'])
+  w = PAR['wander']
+  if not below:
+    k = PAR['whorl']
+    for i in range(k):
+      t = (z - cb) / (H - cb)
+      a = PAR['a0'] + (PAR['a1'] - PAR['a0']) * t + gauss(0, 5)
+      L = limb_length(z, a) * uniform(.86, 1.08)
+      rb = min(r * .55, max(.004, PAR['limb_r'] * L ** 1.15))
+      nproduce [/(az + 360. * i / k + gauss(0, 8)) &(a) @Gc _(rb) Limb(0, L, rb, uniform(0, 360), 0)]
+  produce &(gauss(0, w)) +(gauss(0, w)) F(step, r2) Trunk(z + step, r2, n + 1, az + PAR['phyllo'] + gauss(0, 10))
+
+Limb(s, L, r, az, side):
+  if s >= L * .97: produce @Ge [@Gc _(.004) Twig(0, PAR['twig'] * .7, .004, 0)]
+  step = max(PAR['shoot'], L / 14.)
+  t = s / L
+  r2 = max(.003, r * (1 - min(1, (s + step) / (L * 1.04))) ** .8 / max(.02, (1 - t / 1.04)) ** .8)
+  bend = PAR['sweep'] * step / L          # + turns up, - droops
+  w = PAR['limb_wander'] * sqrt(step)
+  if t > PAR['bare']:
+    k = 2 if PAR['opposite'] else 1
+    for i in range(k):
+      Lt = max(.18, PAR['twig'] * (1.25 - .75 * t) * uniform(.7, 1.2))
+      if side == 1 and t < .75: Lt *= 1.7
+      nproduce [/(az + 180 * i) &(PAR['twig_angle'] + gauss(0, 9)) @Gc _(max(.003, r * .35)) Twig(0, Lt, max(.003, min(.02, r * .35)), uniform(0, 360))]
+  produce ^(gauss(0, w)) +(gauss(0, w)) @Tp(0, 0, 1 if bend >= 0 else -1) @Ts(abs(bend) / 57.) F(step, r2) Limb(s + step, L, r2, az + (90 if PAR['opposite'] else 137.5) + gauss(0, 10), side)
+
+Twig(s, L, r, az):
+  step = PAR['leaf_step']
+  if s >= L: produce Leaves(1) @Ge
+  r2 = max(.002, r * .93)
+  if s > L * PAR['leaf_from']: nproduce /(az) Leaves(2 if PAR['opposite'] else 1)
+  if L > PAR['twig'] * .55 and s > 0 and int(s / step) % 3 == 1 and PAR['branchlets']:
+    nproduce [/(az + 90) &(48) @Gc _(r2 * .7) Twig(0, (L - s) * .55, r2 * .7, uniform(0, 360))]
+  produce &(gauss(0, 7)) +(gauss(0, 7)) F(step, r2) Twig(s + step, L, r2, az + (90 if PAR['opposite'] else 137.5))
+
+Leaves(k):
+  k *= PAR['tuft']  # needles come in fives
+  for i in range(k):
+    nproduce [/(360. / max(2, k) * i) &(PAR['leaf_angle'] + gauss(0, 10)) /(gauss(0, 25)) ;(2) @g(CARD, PAR['leaf'] * uniform(.75, 1.2))]
+  produce
+
+endlsystem

@@ -1,0 +1,41 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+<script type="module">
+import * as T from 'three';
+const W = +new URLSearchParams(location.search).get('w') || 512;
+const R = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true }); R.setSize(W, W); document.body.append(R.domElement);
+R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.05; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
+const texs = new Map();
+const tex = (n, srgb) => { const k = n + srgb; if (!texs.has(k)) texs.set(k, new T.TextureLoader().loadAsync('/data/tex/' + n + '.webp').then((t) => { t.flipY = false; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; if (srgb) t.colorSpace = T.SRGBColorSpace; return t; }, () => null)); return texs.get(k); };
+async function read(url) {
+  const b = await (await fetch(url)).arrayBuffer(), n = new DataView(b).getUint32(0, true), m = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n)));
+  for (const a of m.arrays) m[a.name] = new ({ f4: Float32Array, u4: Uint32Array, u1: Uint8Array })[a.dtype](b.slice(4 + n + a.offset, 4 + n + a.offset + a.shape[0] * a.shape[1] * (a.dtype === 'u1' ? 1 : 4)));
+  return m;
+}
+const geo = (m, p) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(m[p + '_pos'], 3)); g.setAttribute('normal', new T.BufferAttribute(m[p + '_nrm'], 3)); g.setAttribute('uv', new T.BufferAttribute(m[p + '_uv'], 2));
+  const s = m[p + '_shade'], c = new Float32Array(s.length * 3); for (let i = 0; i < s.length; i++) c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = s[i]; g.setAttribute('color', new T.BufferAttribute(c, 3)); g.setIndex(new T.BufferAttribute(m[p + '_idx'], 1)); return g; };
+window.draw = async (url, o = {}) => {
+  const m = await read(url), S = new T.Scene(); S.background = o.bg === null ? null : new T.Color(o.bg ?? '#dfe7ee');
+  const H = o.frameH ?? m.H, wide = Math.max(m.cd, H) * 1.0;
+  const wm = new T.MeshStandardMaterial({ color: m.wood.tint, vertexColors: true, roughness: 0.95, map: m.wood.tex && await tex(m.wood.tex, true), normalMap: m.wood.tex && await tex(m.wood.tex + '_n', false) });
+  const wood = new T.Mesh(geo(m, 'wood'), wm); wood.castShadow = wood.receiveShadow = true; S.add(wood);
+  if (!o.winter || m.evergreen) {
+    const lt = m.leaf.tex && await tex(m.leaf.tex, true);
+    const lm = new T.MeshStandardMaterial({ color: m.leaf.tint, vertexColors: true, roughness: 0.85, side: T.DoubleSide, map: lt, alphaTest: lt ? m.leaf.cutoff ?? 0.4 : 0 });
+    lm.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal;'); };
+    const leaf = new T.Mesh(geo(m, 'leaf'), lm); leaf.castShadow = leaf.receiveShadow = true;
+    leaf.customDepthMaterial = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: lt, alphaTest: lt ? m.leaf.cutoff ?? 0.4 : 0, side: T.DoubleSide }); S.add(leaf);
+  }
+  const gr = new T.Mesh(new T.CircleGeometry(wide * 0.75, 48), new T.MeshStandardMaterial({ color: '#8d9a78', roughness: 1 })); gr.rotation.x = -Math.PI / 2; gr.position.y = -0.01; gr.receiveShadow = true; S.add(gr);
+  if (o.person !== false) { const p = new T.Mesh(new T.CapsuleGeometry(0.22, 1.36, 4, 10), new T.MeshStandardMaterial({ color: '#c2553a' })); p.position.set(Math.min(m.cd * 0.32, wide * 0.42) + 0.5, 0.9, wide * 0.22); p.castShadow = true; S.add(p); }
+  S.add(new T.HemisphereLight('#d6e6ff', '#9a9a78', 2.5));
+  const L = new T.DirectionalLight('#fff1d8', 3.0), D = wide * 1.5; L.position.set(-0.55 * D, 0.95 * D, 0.7 * D); L.target.position.set(0, H / 2, 0); L.castShadow = true; L.shadow.mapSize.set(2048, 2048);
+  Object.assign(L.shadow.camera, { left: -wide * 0.85, right: wide * 0.85, top: wide * 0.85, bottom: -wide * 0.85, near: 0.1, far: D * 3 }); L.shadow.bias = -0.0008; L.shadow.normalBias = 0.03; S.add(L, L.target);
+  const cam = new T.PerspectiveCamera(o.fov ?? 24, 1, 0.1, 500), half = (wide * 1.12) / 2, dist = half / Math.tan((cam.fov * Math.PI) / 360) + m.cd / 2 * 0.6;
+  const az = o.az ?? 0.35, cy = wide * 0.5; cam.position.set(Math.sin(az) * dist, cy * 0.75, Math.cos(az) * dist); cam.lookAt(0, cy * 0.98, 0);
+  if (o.zoom) { cam.zoom = o.zoom; cam.updateProjectionMatrix(); if (o.lookY != null) cam.lookAt(0, o.lookY, 0); }
+  R.render(S, cam); S.traverse((x) => x.geometry?.dispose()); R.renderLists.dispose();
+  return { url: R.domElement.toDataURL(o.type ?? 'image/webp', 0.86) };
+};
+window.ready = true;
+</script>

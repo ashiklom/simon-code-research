@@ -1,0 +1,121 @@
+tree_id,species_code,common_name,scientific_name,size_class,dbh_cm,height_m,crown_diameter_m,crown_base_height_m,condition,crown_transparency_pct,setting,place,lon,lat
+NHV-001,ACRU,Red maple,Acer rubrum,mid,24.6,14.1,8.4,3.2,Poor,50,park,East Shore Park,-72.8918,41.27052
+NHV-002,ACPL,Norway maple,Acer platanoides,mature,54.7,19.3,14.7,3.1,Good,15,street,East Rock,-72.91238,41.32242
+NHV-003,ACRU,Red maple,Acer rubrum,mid,26.9,20.6,6.1,9.9,Fair,25,forest,West Rock Ridge,-72.96473,41.34041
+NHV-004,ACPL,Norway maple,Acer platanoides,mature,65.8,19.2,14.8,3.7,Good,20,street,East Rock,-72.9082,41.32343
+NHV-005,ACPL,Norway maple,Acer platanoides,mature,71.8,22.3,13.2,12.7,Excellent,15,forest,East Rock Park,-72.90839,41.32671
+NHV-006,QURU,Northern red oak,Quercus rubra,mid,23.0,20.0,5.2,9.7,Fair,30,forest,West Rock Ridge,-72.96438,41.34482
+NHV-007,GLTR,Honeylocust,Gleditsia triacanthos var. inermis,juvenile,6.9,5.0,3.5,1.9,Good,10,street,Downtown,-72.9239,41.30972
+NHV-008,QUPA,Pin oak,Quercus palustris,mid,25.6,16.5,6.5,2.4,Fair,30,park,Wooster Square,-72.92344,41.30136
+NHV-009,QUPA,Pin oak,Quercus palustris,mature,51.7,16.9,11.7,2.7,Excellent,15,street,East Rock,-72.91566,41.32242
+NHV-010,GLTR,Honeylocust,Gleditsia triacanthos var. inermis,juvenile,7.2,5.9,3.8,2.2,Excellent,15,street,East Rock,-72.90821,41.32377
+NHV-011,QUPA,Pin oak,Quercus palustris,mid,26.3,18.4,6.6,3.4,Excellent,5,park,Wooster Square,-72.91232,41.29962
+NHV-012,ACRU,Red maple,Acer rubrum,juvenile,5.8,5.3,2.7,2.0,Excellent,10,street,Fair Haven,-72.89192,41.30064
+NHV-013,QUPA,Pin oak,Quercus palustris,mid,23.2,10.9,5.1,2.4,Excellent,5,street,Westville,-72.95952,41.32853
+NHV-014,ACPL,Norway maple,Acer platanoides,juvenile,5.8,4.2,2.4,1.6,Fair,35,street,Fair Haven,-72.89525,41.30447
+NHV-015,QUPA,Pin oak,Quercus palustris,mid,37.4,17.2,8.4,2.1,Good,10,park,Edgewood Park,-72.95168,41.31337
+NHV-016,QURU,Northern red oak,Quercus rubra,mature,53.5,20.0,15.5,3.5,Fair,30,park,East Shore Park,-72.8978,41.26822
+NHV-017,ACPL,Norway maple,Acer platanoides,mature,81.5,21.1,14.0,3.4,Excellent,5,street,Fair Haven,-72.893,41.30565
+NHV-018,ACRU,Red maple,Acer rubrum,mature,59.6,25.2,10.9,11.8,Fair,35,forest,East Rock Park,-72.90269,41.33274
+NHV-019,GLTR,Honeylocust,Gleditsia triacanthos var. inermis,mature,71.5,16.6,12.2,4.2,Excellent,5,street,Downtown,-72.93084,41.308
+NHV-020,PIST,Eastern white pine,Pinus strobus,juvenile,11.1,6.1,3.2,0.6,Fair,25,park,Edgewood Park,-72.94861,41.3155
+NHV-021,QUPA,Pin oak,Quercus palustris,mid,27.6,18.6,5.1,9.6,Fair,30,forest,West Rock Ridge,-72.96609,41.34317
+NHV-022,PIST,Eastern white pine,Pinus strobus,mature,64.6,26.8,9.1,13.1,Good,10,forest,East Rock Park,-72.89539,41.3268
+NHV-023,GLTR,Honeylocust,Gleditsia triacanthos var. inermis,juvenile,7.3,5.5,3.4,2.1,Fair,35,street,East Rock,-72.90224,41.32268
+NHV-024,QURU,Northern red oak,Quercus rubra,juvenile,7.7,6.5,3.7,1.6,Good,15,park,Edgewood Park,-72.95113,41.31118
+NHV-025,QURU,Northern red oak,Quercus rubra,juvenile,6.8,4.6,2.6,1.7,Excellent,15,street,East Rock,-72.90778,41.31722
+NHV-026,GLTR,Honeylocust,Gleditsia triacanthos var. inermis,juvenile,4.6,3.4,2.9,1.3,Good,20,street,East Rock,-72.91674,41.3221
+NHV-027,PIST,Eastern white pine,Pinus strobus,mature,72.1,29.4,12.7,6.3,Excellent,10,park,Wooster Square,-72.91949,41.30357
+NHV-028,GLTR,Honeylocust,Gleditsia triacanthos var. inermis,mid,24.5,12.0,8.7,3.1,Fair,30,street,Westville,-72.96365,41.32675
+NHV-029,ACRU,Red maple,Acer rubrum,mature,78.0,20.3,18.9,4.6,Fair,30,street,Westville,-72.95716,41.32509
+NHV-030,QURU,Northern red oak,Quercus rubra,mid,26.8,15.6,9.0,3.7,Good,20,park,Edgewood Park,-72.95214,41.32223
+NHV-031,GLTR,Honeylocust,Gleditsia triacanthos var. inermis,juvenile,8.8,7.0,4.6,2.4,Fair,30,street,Westville,-72.95673,41.33029
+NHV-032,ACPL,Norway maple,Acer platanoides,mature,49.2,22.1,10.6,4.0,Good,10,park,Edgewood Park,-72.94183,41.31724
+NHV-033,GLTR,Honeylocust,Gleditsia triacanthos var. inermis,juvenile,6.5,4.4,3.4,1.7,Good,15,street,Westville,-72.95088,41.32607
+NHV-034,PIST,Eastern white pine,Pinus strobus,juvenile,6.3,4.5,2.8,0.4,Good,15,park,Edgewood Park,-72.94824,41.32043
+NHV-035,PIST,Eastern white pine,Pinus strobus,mid,28.6,13.9,6.4,2.2,Fair,30,park,Wooster Square,-72.91198,41.30096
+NHV-036,QURU,Northern red oak,Quercus rubra,mid,29.5,15.5,9.1,3.8,Good,20,street,East Rock,-72.91354,41.32758
+NHV-037,QUPA,Pin oak,Quercus palustris,mid,28.6,14.9,7.0,2.7,Good,15,street,Fair Haven,-72.88958,41.31394
+NHV-038,PIST,Eastern white pine,Pinus strobus,juvenile,7.9,5.7,2.5,0.6,Fair,30,park,Edgewood Park,-72.95009,41.31602
+NHV-039,ACPL,Norway maple,Acer platanoides,mid,33.4,16.5,10.1,3.3,Good,20,street,East Rock,-72.90548,41.32389
+NHV-040,QURU,Northern red oak,Quercus rubra,mid,24.7,16.3,3.8,8.2,Good,20,forest,West Rock Ridge,-72.9536,41.345
+NHV-041,ACPL,Norway maple,Acer platanoides,mature,72.8,24.8,14.4,4.8,Poor,45,street,Fair Haven,-72.89407,41.31123
+NHV-042,GLTR,Honeylocust,Gleditsia triacanthos var. inermis,mid,29.4,11.1,8.0,2.7,Good,15,street,Downtown,-72.92681,41.30515
+NHV-043,QUPA,Pin oak,Quercus palustris,mid,37.8,18.5,9.7,3.0,Excellent,15,park,East Shore Park,-72.90446,41.27467
+NHV-044,ACPL,Norway maple,Acer platanoides,juvenile,6.9,5.5,2.9,2.1,Poor,45,street,Downtown,-72.93049,41.30847
+NHV-045,ACRU,Red maple,Acer rubrum,juvenile,9.1,6.8,4.1,2.4,Good,20,street,Fair Haven,-72.89583,41.31036
+NHV-046,ACPL,Norway maple,Acer platanoides,mid,37.2,17.2,8.1,3.4,Fair,25,street,East Rock,-72.9127,41.32186
+NHV-047,PIST,Eastern white pine,Pinus strobus,mid,20.9,10.6,5.3,1.6,Excellent,15,park,Wooster Square,-72.91678,41.29965
+NHV-048,QURU,Northern red oak,Quercus rubra,mid,25.7,13.7,6.8,2.9,Fair,30,street,Fair Haven,-72.89219,41.30713
+NHV-049,QUPA,Pin oak,Quercus palustris,mature,59.3,18.1,10.1,2.7,Good,15,street,Downtown,-72.92372,41.30799
+NHV-050,PIST,Eastern white pine,Pinus strobus,juvenile,5.9,4.2,2.7,0.5,Fair,25,park,East Shore Park,-72.89326,41.27273
+NHV-051,PIST,Eastern white pine,Pinus strobus,juvenile,7.2,4.7,3.0,0.5,Fair,35,park,Edgewood Park,-72.94619,41.31416
+NHV-052,ACPL,Norway maple,Acer platanoides,juvenile,8.1,6.2,2.7,2.4,Good,10,street,Westville,-72.95601,41.32477
+NHV-053,ACPL,Norway maple,Acer platanoides,mature,80.6,19.2,15.8,3.4,Good,10,street,Fair Haven,-72.89603,41.30888
+NHV-054,QUPA,Pin oak,Quercus palustris,juvenile,5.4,4.3,1.9,1.6,Good,15,street,Fair Haven,-72.8988,41.3091
+NHV-055,QUPA,Pin oak,Quercus palustris,juvenile,6.9,5.9,2.9,1.0,Excellent,15,park,East Shore Park,-72.89297,41.27599
+NHV-056,QUPA,Pin oak,Quercus palustris,juvenile,6.3,4.9,2.1,1.9,Good,20,street,Westville,-72.9626,41.32667
+NHV-057,QUPA,Pin oak,Quercus palustris,mature,63.3,20.8,12.7,2.8,Poor,50,street,Fair Haven,-72.9022,41.30344
+NHV-058,PIST,Eastern white pine,Pinus strobus,mid,30.6,20.0,4.9,8.9,Good,15,forest,West Rock Ridge,-72.97017,41.34249
+NHV-059,QUPA,Pin oak,Quercus palustris,juvenile,9.5,7.1,3.2,2.7,Good,20,street,Downtown,-72.92942,41.30741
+NHV-060,ACPL,Norway maple,Acer platanoides,mid,24.5,15.2,6.7,3.6,Good,20,street,Fair Haven,-72.899,41.31244
+NHV-061,QURU,Northern red oak,Quercus rubra,mid,20.9,18.5,4.2,9.6,Good,15,forest,East Rock Park,-72.89965,41.33334
+NHV-062,ACRU,Red maple,Acer rubrum,juvenile,6.6,5.0,3.6,1.9,Good,20,street,Downtown,-72.92602,41.3067
+NHV-063,QURU,Northern red oak,Quercus rubra,juvenile,7.2,5.1,3.0,1.9,Good,20,street,Downtown,-72.92583,41.30894
+NHV-064,ACRU,Red maple,Acer rubrum,mid,30.5,17.0,7.0,9.9,Fair,25,forest,West Rock Ridge,-72.96306,41.34746
+NHV-065,QUPA,Pin oak,Quercus palustris,mature,64.3,20.1,16.6,3.1,Fair,30,street,Fair Haven,-72.89244,41.30805
+NHV-066,QUPA,Pin oak,Quercus palustris,juvenile,7.0,6.0,2.2,1.1,Fair,30,park,Wooster Square,-72.92329,41.30367
+NHV-067,ACRU,Red maple,Acer rubrum,mid,31.3,19.9,6.1,10.7,Fair,25,forest,West Rock Ridge,-72.96226,41.34298
+NHV-068,QUPA,Pin oak,Quercus palustris,mature,58.5,21.0,14.4,2.5,Good,10,park,Edgewood Park,-72.94937,41.31523
+NHV-069,GLTR,Honeylocust,Gleditsia triacanthos var. inermis,mature,55.6,14.8,12.9,3.9,Good,15,street,Fair Haven,-72.89269,41.30669
+NHV-070,ACPL,Norway maple,Acer platanoides,mid,23.7,18.4,7.8,4.4,Fair,30,park,East Shore Park,-72.89342,41.27502
+NHV-071,QURU,Northern red oak,Quercus rubra,juvenile,7.6,5.8,3.2,2.2,Fair,30,street,Fair Haven,-72.9012,41.31349
+NHV-072,ACRU,Red maple,Acer rubrum,mid,31.3,20.0,7.2,11.4,Fair,35,forest,West Rock Ridge,-72.95864,41.34011
+NHV-073,QURU,Northern red oak,Quercus rubra,mature,62.8,25.0,15.1,5.4,Good,20,park,Wooster Square,-72.91546,41.30214
+NHV-074,ACRU,Red maple,Acer rubrum,mid,35.0,19.1,9.2,3.6,Excellent,10,street,East Rock,-72.91371,41.32476
+NHV-075,ACRU,Red maple,Acer rubrum,mid,24.6,18.8,5.0,10.0,Good,20,forest,East Rock Park,-72.90385,41.33272
+NHV-076,ACPL,Norway maple,Acer platanoides,juvenile,7.1,6.8,2.6,2.6,Poor,55,street,East Rock,-72.90749,41.32562
+NHV-077,QUPA,Pin oak,Quercus palustris,mature,51.5,24.6,7.9,13.7,Good,15,forest,East Rock Park,-72.90196,41.32301
+NHV-078,QURU,Northern red oak,Quercus rubra,mid,28.4,20.1,5.7,8.6,Good,15,forest,East Rock Park,-72.89764,41.32967
+NHV-079,PIST,Eastern white pine,Pinus strobus,mid,30.9,13.9,7.6,3.3,Excellent,15,park,Edgewood Park,-72.95439,41.32071
+NHV-080,ACPL,Norway maple,Acer platanoides,mature,51.7,18.6,11.1,4.2,Fair,30,street,Downtown,-72.92693,41.30803
+NHV-081,GLTR,Honeylocust,Gleditsia triacanthos var. inermis,juvenile,7.8,6.3,4.4,2.4,Good,20,street,East Rock,-72.91503,41.31951
+NHV-082,ACRU,Red maple,Acer rubrum,juvenile,7.2,6.1,3.1,2.3,Fair,30,street,East Rock,-72.90213,41.31984
+NHV-083,ACPL,Norway maple,Acer platanoides,mature,72.2,22.0,15.8,3.7,Good,15,street,East Rock,-72.9139,41.32465
+NHV-084,ACRU,Red maple,Acer rubrum,mid,29.8,14.5,9.3,3.3,Excellent,15,street,Downtown,-72.92595,41.3073
+NHV-085,ACPL,Norway maple,Acer platanoides,juvenile,7.5,7.1,3.2,2.7,Good,10,street,Westville,-72.95397,41.32973
+NHV-086,PIST,Eastern white pine,Pinus strobus,juvenile,6.6,4.4,2.4,0.5,Good,10,park,Edgewood Park,-72.9528,41.31617
+NHV-087,ACPL,Norway maple,Acer platanoides,juvenile,10.0,7.5,3.5,2.6,Fair,25,street,Downtown,-72.92911,41.30829
+NHV-088,ACRU,Red maple,Acer rubrum,mature,62.4,18.0,15.7,3.8,Good,20,street,East Rock,-72.90889,41.31978
+NHV-089,PIST,Eastern white pine,Pinus strobus,mid,27.9,17.4,7.3,2.9,Excellent,10,park,East Shore Park,-72.89654,41.27154
+NHV-090,PIST,Eastern white pine,Pinus strobus,mid,23.3,17.6,4.6,8.9,Good,10,forest,East Rock Park,-72.90705,41.32904
+NHV-091,QURU,Northern red oak,Quercus rubra,mature,61.5,19.2,11.9,3.6,Good,15,street,Fair Haven,-72.89062,41.30108
+NHV-092,QUPA,Pin oak,Quercus palustris,mid,23.1,12.8,6.0,2.8,Fair,30,street,Westville,-72.95869,41.32841
+NHV-093,ACPL,Norway maple,Acer platanoides,mature,55.3,19.4,12.7,4.4,Fair,25,street,Westville,-72.95299,41.32714
+NHV-094,GLTR,Honeylocust,Gleditsia triacanthos var. inermis,mid,22.0,8.6,8.4,2.9,Good,15,street,Westville,-72.9602,41.32819
+NHV-095,ACPL,Norway maple,Acer platanoides,juvenile,6.5,5.2,2.8,2.0,Excellent,10,street,Westville,-72.95758,41.32902
+NHV-096,GLTR,Honeylocust,Gleditsia triacanthos var. inermis,juvenile,6.3,5.6,3.3,1.4,Good,15,park,East Shore Park,-72.88986,41.26766
+NHV-097,GLTR,Honeylocust,Gleditsia triacanthos var. inermis,mature,66.1,15.0,12.7,3.9,Fair,35,street,East Rock,-72.9045,41.32173
+NHV-098,GLTR,Honeylocust,Gleditsia triacanthos var. inermis,juvenile,7.2,4.8,3.3,1.8,Good,10,street,Fair Haven,-72.89553,41.30464
+NHV-099,ACRU,Red maple,Acer rubrum,mature,55.4,19.8,15.1,5.5,Poor,55,park,Wooster Square,-72.91563,41.3063
+NHV-100,QUPA,Pin oak,Quercus palustris,mature,64.7,18.8,13.2,2.7,Good,10,street,Fair Haven,-72.89499,41.30718
+NHV-101,ACPL,Norway maple,Acer platanoides,mid,34.5,16.5,7.6,3.2,Fair,35,street,East Rock,-72.90449,41.32363
+NHV-102,ACRU,Red maple,Acer rubrum,mid,23.7,11.8,7.5,2.7,Good,10,street,East Rock,-72.91321,41.32135
+NHV-103,GLTR,Honeylocust,Gleditsia triacanthos var. inermis,mid,36.3,13.4,8.9,4.3,Good,15,street,Fair Haven,-72.89394,41.30698
+NHV-104,QURU,Northern red oak,Quercus rubra,mature,62.9,29.7,11.9,16.3,Excellent,5,forest,West Rock Ridge,-72.96191,41.34392
+NHV-105,ACRU,Red maple,Acer rubrum,mid,23.9,13.3,8.1,3.1,Good,20,park,Edgewood Park,-72.95562,41.31243
+NHV-106,ACPL,Norway maple,Acer platanoides,mature,50.5,19.1,10.6,3.5,Excellent,15,street,East Rock,-72.91165,41.3203
+NHV-107,ACPL,Norway maple,Acer platanoides,mature,69.0,21.9,16.0,4.2,Good,10,street,East Rock,-72.9188,41.32077
+NHV-108,GLTR,Honeylocust,Gleditsia triacanthos var. inermis,mature,51.0,14.1,11.4,4.0,Poor,55,street,Westville,-72.95445,41.32746
+NHV-109,GLTR,Honeylocust,Gleditsia triacanthos var. inermis,mid,33.7,15.5,10.6,4.2,Good,10,street,Downtown,-72.92527,41.31069
+NHV-110,GLTR,Honeylocust,Gleditsia triacanthos var. inermis,mid,27.4,14.1,6.7,3.8,Poor,50,street,Downtown,-72.92789,41.30582
+NHV-111,ACRU,Red maple,Acer rubrum,juvenile,4.9,7.6,1.8,3.4,Excellent,10,forest,West Rock Ridge,-72.96721,41.33882
+NHV-112,QURU,Northern red oak,Quercus rubra,juvenile,6.2,3.8,2.6,1.4,Good,10,street,Fair Haven,-72.88856,41.31074
+NHV-113,ACPL,Norway maple,Acer platanoides,juvenile,4.5,4.3,2.2,1.6,Fair,25,street,Downtown,-72.92226,41.30591
+NHV-114,GLTR,Honeylocust,Gleditsia triacanthos var. inermis,juvenile,6.3,4.8,3.8,1.8,Poor,55,street,Downtown,-72.93197,41.30807
+NHV-115,QUPA,Pin oak,Quercus palustris,mid,17.1,11.9,4.5,2.6,Excellent,5,street,Downtown,-72.92128,41.30583
+NHV-116,QUPA,Pin oak,Quercus palustris,mature,75.4,17.6,15.1,2.5,Fair,30,street,Westville,-72.95578,41.33025
+NHV-117,PIST,Eastern white pine,Pinus strobus,mid,29.3,17.5,5.1,10.0,Fair,35,forest,East Rock Park,-72.90384,41.32873
+NHV-118,ACPL,Norway maple,Acer platanoides,mature,61.0,19.1,12.3,2.9,Fair,35,street,East Rock,-72.91423,41.32438
+NHV-119,PIST,Eastern white pine,Pinus strobus,juvenile,9.7,5.8,3.2,0.6,Good,20,park,East Shore Park,-72.89234,41.27484
+NHV-120,ACRU,Red maple,Acer rubrum,mid,27.4,15.3,8.3,3.8,Good,20,street,Westville,-72.95337,41.32725
