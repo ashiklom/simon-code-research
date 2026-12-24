@@ -1,0 +1,6 @@
+/.pixi/
+node_modules/
+/_site/
+/data/
+/tools/
+__pycache__/

@@ -1,0 +1,37 @@
+[workspace]
+name = "procedural-tree-models"
+channels = ["conda-forge"]
+platforms = ["linux-64"]
+
+[dependencies]
+python = "3.13.*"
+
+[feature.main.dependencies]
+numpy = "*"
+scipy = "*"
+pandas = "*"
+pillow = "*"
+openpyxl = "*"
+matplotlib-base = "*"
+pytest = "*"
+libegl = "*"
+libgl = "*"
+libopengl = "*"
+libglu = "*"
+
+[feature.main.pypi-dependencies]
+bpy = "==5.3.1"
+pyhelios3d = "==0.1.45"
+pygltflib = "*"
+
+[feature.lpy]
+channels = ["openalea3", "conda-forge"]
+
+[feature.lpy.dependencies]
+"openalea.lpy" = "==3.15.4"
+"openalea.plantgl" = "==3.23.2"
+numpy = "*"
+
+[environments]
+default = { features = ["main"], solve-group = "main" }
+lpy = { features = ["lpy"], solve-group = "lpy" }
