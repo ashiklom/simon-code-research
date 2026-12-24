@@ -1,0 +1,7 @@
+# Builds the static site from committed results. Tiles, textures and thumbnails are read from S3/CloudFront
+# (pinned in site/.env.production), so there are no release assets. No tree is regenerated.
+build = "mise install && mise run site"
+output = "_site"
+
+models = ["claude-opus-5-6"]
+tools = ["ez-tree", "SeedThree", "tree.js", "Sapling Tree Gen", "tree-gen", "Modular Tree", "L-Py", "Helios", "Blender (bpy)", "CesiumJS", "three.js", "meshoptimizer", "vite", "pixi", "python"]

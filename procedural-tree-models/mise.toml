@@ -1,0 +1,68 @@
+[tools]
+pixi = "0.84.2"
+node = "22"
+
+[tasks.tools]
+description = "Download the Blender add-ons and SeedThree's textures (pinned by hash or commit) and install the Node packages"
+run = ["npm ci", "bash scripts/fetch_tools.sh"]
+
+[tasks.survey]
+description = "Simulate the tree survey and pick the 18 trees to model -> results/survey.*, results/specimens.json"
+run = "pixi run python -m ptm.survey"
+
+[tasks.textures]
+description = "Collect and draw every bark and leaf texture -> data/tex/"
+run = "pixi run python -m ptm.textures"
+
+[tasks.fit]
+description = "Grow all 336 trees with the eight tools, fitted to the survey -> data/fit/"
+run = "pixi run python -m ptm.fit"
+
+[tasks.pack]
+description = "Write the trees as 3D Tiles with native and shared materials -> data/tiles/"
+run = "pixi run python -m ptm.pack"
+
+[tasks.catalog]
+description = "Summary tables and thumbnails -> results/catalog.json, results/params/, data/thumbs/"
+run = "pixi run python -m ptm.catalog --sheets"
+
+[tasks.validate]
+description = "Khronos glTF and 3D Tiles validators over every tileset -> results/validation.json"
+run = "node js/validate.mjs"
+
+[tasks.test]
+description = "Unit tests, and checks of the fitted trees against the survey"
+run = "pixi run python -m pytest -q tests"
+
+[tasks.site]
+description = "Build the static site into _site/ from committed results (no analysis is re-run)"
+run = ["npm ci", "npx vite build site"]
+
+[tasks.dev]
+description = "Development server, reading data/ from disk"
+run = "npx vite site"
+
+[tasks.test-site]
+description = "Open and use every page of the built site in headless Chromium (needs Playwright installed globally)"
+run = """
+npx vite preview site --port 4173 --strictPort &
+P=$!; trap 'kill $P' EXIT
+until curl -sf -o /dev/null http://localhost:4173/index.html; do sleep 1; done
+node tests/browser.mjs http://localhost:4173
+"""
+
+[tasks.publish-site-data]
+description = "Upload tiles, textures and thumbnails to S3 as a new version and pin it in site/.env.production (ask before running)"
+run = """
+set -e
+rm -rf data/publish && mkdir -p data/publish
+cp -al data/tiles data/tex data/thumbs data/publish/
+uv run ../_helpers/publish_s3.py site procedural-tree-models data/publish --gzip '*.glb' '*.json'
+"""
+
+[tasks.all]
+description = "Everything from downloads to the built site"
+run = ["mise run tools", "mise run survey", "mise run textures", "mise run fit", "mise run pack", "mise run catalog", "mise run validate", "mise run test", "mise run site"]
+
+[env]
+PYTHONPATH = "src"
