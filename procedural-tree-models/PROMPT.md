@@ -40,3 +40,14 @@ New experiment: 3D tree models. Given some data on tree species, DBH, height, cr
 ## Claude: plan
 
 Claude presented the plan recorded in [PLAN.md](PLAN.md). Plan mode was then switched off and work started on it.
+
+## Claude: question
+
+Claude reported that the experiment was built and tested on its branch, and asked:
+
+1. **Can I upload the site data to S3?** It would go in `ycgs-use1-public` under `simon-code-research/procedural-tree-models/`, 2,822 files and 0.87 GB in total, for about $0.02 a month (3D tiles about 840 MB, textures about 20 MB, thumbnails about 10 MB). Some textures come from the tools themselves, including GPL ones from Sapling Tree Gen. They are credited on the overview page.
+2. **Can I then push to `main`?** That publishes the site. I'd upload first and re-test against the uploaded data.
+
+## Answer
+
+yes, upload to S3, re-test, then push to main
