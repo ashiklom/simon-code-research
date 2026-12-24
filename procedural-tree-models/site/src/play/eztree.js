@@ -6,7 +6,7 @@ import { play } from './app.js';
 
 const LV = ['trunk', 'branches', 'twigs', 'end twigs'], per = (key, label, a, b, step, from = 0, to = 3) => LV.slice(from, to + 1).map((l, i) => [`branch.${key}.${from + i}`, `${label}, ${l}`, a, b, step]);
 play({
-  tool: 'eztree', THREE, OrbitControls, GLTFExporter, lib: async () => ({ Tree }),
+  tool: 'eztree', sky: 6, /* its leaf material is dark under ordinary skylight */ THREE, OrbitControls, GLTFExporter, lib: async () => ({ Tree }),
   about: 'ez-tree 1.1 running in your browser with its own materials. Trees are grown 100 units tall, as its defaults expect, and then scaled to meters.',
   renderer: async () => new THREE.WebGLRenderer({ antialias: true }),
   controls: [

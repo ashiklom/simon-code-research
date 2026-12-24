@@ -12,7 +12,7 @@ const put = (o, p, v) => { const k = p.split('.'), l = k.pop(), t = k.reduce((a,
  * controls: [folder, [[path, label, min, max, step] | [path, label, {options}] | [path, label, 'color']]]; live: sliders that need no regeneration;
  * winter(object, on); frame(object, seconds, live); prepare(object); about: html
  */
-export async function play({ tool, THREE, OrbitControls, GLTFExporter, renderer, lib, controls, live = [], winter, frame = () => {}, prepare = (o) => o, about }) {
+export async function play({ tool, THREE, OrbitControls, GLTFExporter, renderer, lib, controls, live = [], winter, frame = () => {}, prepare = (o) => o, sky = 2.3, about }) {
   header(`play-${tool}`); document.body.classList.add('app');
   const gen = GEN[tool], name = TOOLS[tool].name;
   document.body.append(el(`<div class="stage"><aside class="side"><h1>${name} playground</h1><p class="note">${about}</p>
@@ -50,8 +50,8 @@ export async function play({ tool, THREE, OrbitControls, GLTFExporter, renderer,
   const R = await renderer(), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 1, 0.1, 600); scene.background = new THREE.Color('#d9e4ec');
   R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05; $('scene').append(R.domElement); R.setPixelRatio(Math.min(2, devicePixelRatio));
   const orbit = new OrbitControls(cam, R.domElement); orbit.enableDamping = true; orbit.maxPolarAngle = 1.62; orbit.minDistance = 0.8; orbit.maxDistance = 220;
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(400, 64), new THREE.MeshStandardMaterial({ color: '#8d9a78', roughness: 1 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground); scene.fog = new THREE.Fog('#d9e4ec', 120, 390);
-  scene.add(new THREE.HemisphereLight('#d6e6ff', '#9a9a78', 2.3)); const sun = new THREE.DirectionalLight('#fff1d8', 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04; scene.add(sun, sun.target);
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(400, 64), new THREE.MeshStandardMaterial({ color: sky > 3 ? '#66705a' : '#8d9a78', roughness: 1 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground); scene.fog = new THREE.Fog('#d9e4ec', 120, 390);
+  scene.add(new THREE.HemisphereLight('#d6e6ff', '#9a9a78', sky)); const sun = new THREE.DirectionalLight('#fff1d8', 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04; scene.add(sun, sun.target);
   const person = new THREE.Group(), skin = new THREE.MeshStandardMaterial({ color: '#c2553a', roughness: 0.9 }), limb = (g, x, y) => { const q = new THREE.Mesh(g, skin); q.position.set(x, y, 0); q.castShadow = true; person.add(q); }; // 1.8 m tall
   limb(new THREE.SphereGeometry(0.115, 16, 12), 0, 1.685); limb(new THREE.CapsuleGeometry(0.17, 0.36, 4, 12), 0, 1.17); for (const s of [-1, 1]) { limb(new THREE.CapsuleGeometry(0.085, 0.68, 4, 8), s * 0.1, 0.44); limb(new THREE.CapsuleGeometry(0.055, 0.5, 4, 8), s * 0.25, 1.1); } scene.add(person);
   const wire = new THREE.Group(); scene.add(wire);
