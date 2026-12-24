@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Procedural tree models from survey data</title></head>
+<body>
+<main class="doc">
+<h1>Procedural tree models from survey data</h1>
+<p class="lead">Can open-source tools turn a tree survey record (species, trunk diameter, height, crown size) into a realistic 3D tree? I ran eight of them on the same simulated New Haven trees to find out.</p>
+<figure><a href="./compare.html"><img src="./figures/lineup.webp" alt="Eight models of the same mature red maple side by side, one per tool, inside wireframes of the surveyed height and crown" style="width:100%;height:auto;border-radius:10px" width="2340" height="760"></a>
+<figcaption>One simulated survey record, a mature red maple 18 m tall, built by eight tools with their own bark and leaves. The wireframes show the surveyed height, crown diameter, crown base and trunk diameter.</figcaption></figure>
+
+<div class="cards">
+<a class="card" href="./tools.html"><b>Tools</b>Open-source tree generators, with short descriptions, licenses and links.</a>
+<a class="card" href="./catalog.html"><b>Catalog</b>336 pre-built trees: six species, three sizes, eight tools, five settings.</a>
+<a class="card" href="./compare.html"><b>Compare in 3D</b>Line up to eight trees side by side in CesiumJS, in summer or winter.</a>
+<a class="card" href="./play-eztree.html"><b>Play: ez-tree</b>Enter measurements and grow a tree in your browser. The lightest of the three.</a>
+<a class="card" href="./play-seedthree.html"><b>Play: SeedThree</b>The same, with the best-looking leaves and bark.</a>
+<a class="card" href="./play-treejs.html"><b>Play: tree.js</b>The same, with live seasons and growth.</a>
+</div>
+
+<h2>What I found</h2>
+<ul>
+<li><b>No tool takes survey measurements directly, but all eight can be made to match them.</b> A small loop that builds a tree, measures it and adjusts the request got <span id="near">most</span> trees within 2% of the recorded height, trunk diameter and crown diameter. <a href="./results.html">Details</a></li>
+<li><b>For a web map, start with SeedThree or ez-tree.</b> Both are MIT-licensed JavaScript that grow a tree in well under 0.1 s. SeedThree has the better leaves, bark and maple presets, but it is alpha software. ez-tree is simpler and more mature, with fewer species.</li>
+<li><b>For species character, tree-gen did best.</b> It gave the clearest pin oak and the only white pine with real whorls. Its leaves are plain shapes, so it needs textures added.</li>
+<li><b>Leaves and bark matter as much as branching.</b> With the same leaves and bark on every tool, most of the differences between them shrink in summer. They reappear in winter.</li>
+<li><b>Record height.</b> Estimating it from trunk diameter made these simulated street and park trees 9 to 44% too tall. That size of error comes from how I simulated the survey, so treat it as an illustration.</li>
+</ul>
+
+<h2>The trees</h2>
+<p>The survey is <b>simulated</b>. It has 120 trees of six species common around New Haven, with invented locations. Sizes come from published forest-growth equations plus random scatter, and I made street and park trees shorter and wider. For each species, one juvenile, one mid-size and one mature tree were built in 3D.</p>
+<div class="scroll"><table id="specs"></table></div>
+<p>Download the simulated survey: <a href="./results/survey.csv">CSV</a> or <a href="./results/survey.geojson">GeoJSON</a>.</p>
+
+<h2>How the models are made</h2>
+<ol>
+<li>Each species gets one description of its habit, such as branch angles and crown profile. That is translated into each tool’s own parameters.</li>
+<li>The fitting loop adjusts height, trunk diameter, crown diameter and crown base until the measured mesh matches the record.</li>
+<li>Every tree is saved twice: with the tool’s own leaves and bark, and with a shared set, so that you can judge the branching alone.</li>
+<li>Trees become 3D Tiles with three levels of detail. Clicking one shows its record. Leaves are tagged separately, so winter simply hides them.</li>
+<li>Mature trees also come in four variants: a different random seed, sparse branching, dense branching, and one built from DBH and species only.</li>
+</ol>
+<p>Everything is rendered here with the same light and camera. The scene has no map or terrain, and needs no account or key.</p>
+
+<h2>Credits</h2>
+<div class="scroll"><table id="credits"></table></div>
+</main>
+<script type="module" src="./src/index.js"></script>
+</body>
+</html>

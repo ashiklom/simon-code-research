@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Results: procedural tree models</title></head>
+<body>
+<main class="doc">
+<h1>Results</h1>
+<p class="lead">All eight tools can be steered to a survey record. They differ in how directly they get there, how fast they run, and how much the result looks like the species.</p>
+
+<h2>Matching the survey</h2>
+<p>No tool takes survey measurements as input. For each tree, a loop asked the tool for a height, stem diameter (DBH), crown width and crown base, measured the mesh the way a crew would, and adjusted the request, for 13 rounds at most. Any small leftover was removed by stretching the mesh.</p>
+<figure><div id="c-fit"></div><figcaption>Largest error in height, DBH or crown diameter before stretching. Each dot is one tree, 42 per tool. <span id="fit-note"></span></figcaption></figure>
+<div class="scroll" id="t-fit"></div>
+<p class="note">Stretching makes height and crown diameter exact. Crown base, the height below which 2% of the foliage lies, is only approached by the loop, and its error is given as a share of tree height.</p>
+
+<h2>Speed</h2>
+<figure><div id="c-ms"></div><figcaption>Time to generate one tree once, for the 144 baseline trees, on a log scale. Measured on a four-core cloud machine with other trees being built at the same time, so read these as orders of magnitude. Not counted: loading Blender or Python, and placing Modular Tree’s leaves, which my code does instead of its Blender node group.</figcaption></figure>
+<p>The three JavaScript tools are fast enough to refit a tree while you drag a slider, which is what the playgrounds do. L-Py is slowest because it rewrites the whole tree at every growth step.</p>
+
+<h2>Size</h2>
+<div class="scroll" id="t-size"></div>
+<p class="note">Medians over the six mature baseline trees. Tiles hold three levels of detail, and leaves were simplified where a tool models each leaf as a detailed polygon (Modular Tree, tree-gen). Files are gzipped when served, which roughly halves them.</p>
+
+<h2>How they look</h2>
+<p>These are my judgments from the rendered images, not measurements. Species habits, such as a pin oak’s drooping lower limbs, were set once and translated to every tool, so differences come from what each tool can express and from how I mapped the habits to its parameters.</p>
+<div class="scroll" id="t-look"></div>
+
+<h2>What the extra survey fields buy</h2>
+<p>The “DBH and species only” variant ignores the recorded height, crown diameter and crown base and estimates them from equations. For these simulated trees the equations give:</p>
+<div class="scroll" id="t-dbh"></div>
+<p>The height differences follow from how the survey was simulated: street and park trees were made shorter than the forest-grown trees behind the height equations. They show the size of the effect to expect, not a measurement of New Haven’s trees. If a survey records only one extra field, height changes the model most here.</p>
+
+<h2>Reference photos</h2>
+<p>Photos to compare the models with, on Wikimedia Commons and Go Botany (Native Plant Trust):</p>
+<ul id="refs"></ul>
+
+<h2>Checks</h2>
+<ul>
+<li id="val"></li>
+<li>The measuring code is tested on shapes with known dimensions, and the browser version agrees with the Python version to 0.1 mm on three trees.</li>
+<li>The WebGPU playgrounds were tested only with their WebGL 2 fallback, because the build machine has no graphics card.</li>
+</ul>
+
+<h2>Limits</h2>
+<ul>
+<li>The survey is simulated. Heights and crowns come from published equations for forest trees, some for a related species, with my own adjustments for street and park trees.</li>
+<li>Matching four numbers does not make a tree look right. Nothing here checks branching against real, measured trees.</li>
+<li>L-Py has no species library, so its trees come from a grammar I wrote. They show what L-Py can do more than what it gives you.</li>
+<li>Helios ships mainly orchard trees. I rewrote the parameters of its tree generator for our species, and used the closest leaf pictures it has.</li>
+</ul>
+</main>
+<script type="module" src="./src/results.js"></script>
+</body>
+</html>
