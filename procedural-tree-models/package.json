@@ -6,15 +6,21 @@
     "@casmo/tree.js": "2.0.0-beta.2",
     "@dgreenheck/ez-tree": "1.1.0",
     "cesium": "1.148.1",
-    "lil-gui": "0.21.0",
     "meshoptimizer": "1.3.0",
     "three": "0.188.0"
   },
   "devDependencies": {
+    "3d-tiles-validator": "^0.6.1",
+    "gltf-validator": "^2.0.0-dev.3.10",
     "vite": "^8.4.1",
     "vite-plugin-static-copy": "^4.1.1"
   },
   "workspaces": [
     "vendor/seedthree"
-  ]
+  ],
+  "scripts": {
+    "dev": "vite site",
+    "build": "vite build site",
+    "preview": "vite preview site"
+  }
 }

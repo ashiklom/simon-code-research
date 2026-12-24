@@ -78,19 +78,25 @@ def fit(worker, tool, spec, variant, iters=10):
     q = dict(tool=tool, species=spec["species_code"], stage=spec["size_class"], seed=seed, mods=mods)
     ask, best, hist = dict(t), None, []
     t0 = time.time()
-    for i in range(iters):
+    done = lambda e, d: max(abs(e["H"]), abs(e["cd"]), abs(d)) < 0.01 and abs(e["cb"]) < 0.015
+
+    def attempt(ask):
+        nonlocal best
         a, meta = worker(**q, ask=ask)
         m = measure(a)
         e = errors(m, t)
-        # girth after the final horizontal stretch is what has to match
-        e_dbh = m["dbh"] * t["cd"] / m["cd"] / t["dbh"] - 1
+        e_dbh = m["dbh"] * t["cd"] / m["cd"] / t["dbh"] - 1  # girth after the final horizontal stretch has to match
         score = abs(e["H"]) + abs(e["cd"]) + 1.5 * abs(e_dbh) + 0.7 * abs(e["cb"])
         hist.append(round(score, 4))
         if best is None or score < best[0]:
-            best = (score, a, meta, m, e, dict(ask))
-        if max(abs(e["H"]), abs(e["cd"]), abs(e_dbh)) < 0.01 and abs(e["cb"]) < 0.015:
+            best = (score, a, meta, m, e, dict(ask), e_dbh)
+        return m, e, e_dbh
+
+    lim = lambda x: min(1.35, max(0.74, x))
+    for i in range(iters):
+        m, e, e_dbh = attempt(ask)
+        if done(e, e_dbh):
             break
-        lim = lambda x: min(1.35, max(0.74, x))
         g = 0.95 if i < 5 else 0.6
         ask = dict(
             H=min(1.6 * t["H"], max(0.6 * t["H"], ask["H"] * lim(t["H"] / m["H"]) ** g)),
@@ -98,7 +104,11 @@ def fit(worker, tool, spec, variant, iters=10):
             dbh=min(2.5 * t["dbh"], max(0.4 * t["dbh"], ask["dbh"] * lim(t["dbh"] / max(m["dbh"], 0.001) * m["cd"] / t["cd"]) ** g)),
             cb=min(0.75 * t["H"], max(0.02 * t["H"], ask["cb"] + 0.8 * g * (t["cb"] - m["cb"]))),
         )
-    _, a, meta, m, e, ask = best
+    for _ in range(3):  # last: correct the stem alone, leaving the crown request as it is
+        if abs(best[6]) < 0.01:
+            break
+        attempt(dict(best[5], dbh=best[5]["dbh"] / (1 + best[6])))
+    _, a, meta, m, e, ask, _ = best
     sxz, sy = t["cd"] / m["cd"], t["H"] / m["H"]
     b = scale(a, sxz, sy)
     m2 = measure(b)
@@ -138,7 +148,7 @@ def main():
             return True
         except Exception as ex:
             ws.pop(job[0], None)
-            print("FAILED", job[0], job[1]["specimen"], job[2], str(ex)[:300], flush=True)
+            print("FAILED", job[0], job[1]["specimen"], job[2], str(ex)[-400:], flush=True)
             return False
 
     with ThreadPoolExecutor(o.jobs) as ex:

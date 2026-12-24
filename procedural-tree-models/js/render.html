@@ -27,7 +27,10 @@ window.draw = async (url, o = {}) => {
     leaf.customDepthMaterial = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: lt, alphaTest: lt ? m.leaf.cutoff ?? 0.4 : 0, side: T.DoubleSide }); S.add(leaf);
   }
   const gr = new T.Mesh(new T.CircleGeometry(wide * 0.75, 48), new T.MeshStandardMaterial({ color: '#8d9a78', roughness: 1 })); gr.rotation.x = -Math.PI / 2; gr.position.y = -0.01; gr.receiveShadow = true; S.add(gr);
-  if (o.person !== false) { const p = new T.Mesh(new T.CapsuleGeometry(0.22, 1.36, 4, 10), new T.MeshStandardMaterial({ color: '#c2553a' })); p.position.set(Math.min(m.cd * 0.32, wide * 0.42) + 0.5, 0.9, wide * 0.22); p.castShadow = true; S.add(p); }
+  if (o.person !== false) { // 1.8 m tall
+    const mt = new T.MeshStandardMaterial({ color: '#c2553a', roughness: 0.9 }), P = new T.Group(), add = (g, x, y) => { const q = new T.Mesh(g, mt); q.position.set(x, y, 0); q.castShadow = true; P.add(q); };
+    add(new T.SphereGeometry(0.115, 16, 12), 0, 1.685); add(new T.CapsuleGeometry(0.17, 0.36, 4, 12), 0, 1.17); add(new T.CapsuleGeometry(0.085, 0.68, 4, 8), -0.1, 0.44); add(new T.CapsuleGeometry(0.085, 0.68, 4, 8), 0.1, 0.44); add(new T.CapsuleGeometry(0.055, 0.5, 4, 8), -0.25, 1.1); add(new T.CapsuleGeometry(0.055, 0.5, 4, 8), 0.25, 1.1);
+    P.position.set(Math.min(m.cd * 0.32, wide * 0.42) + 0.5, 0, wide * 0.22); S.add(P); }
   S.add(new T.HemisphereLight('#d6e6ff', '#9a9a78', 2.5));
   const L = new T.DirectionalLight('#fff1d8', 3.0), D = wide * 1.5; L.position.set(-0.55 * D, 0.95 * D, 0.7 * D); L.target.position.set(0, H / 2, 0); L.castShadow = true; L.shadow.mapSize.set(2048, 2048);
   Object.assign(L.shadow.camera, { left: -wide * 0.85, right: wide * 0.85, top: wide * 0.85, bottom: -wide * 0.85, near: 0.1, far: D * 3 }); L.shadow.bias = -0.0008; L.shadow.normalBias = 0.03; S.add(L, L.target);

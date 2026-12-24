@@ -77,7 +77,7 @@ def main():
         info[sp] = dict(bark=asset, tile=tile, leaf_cover=round(cover, 4))
     (ROOT / "src/ptm/shared_textures.json").write_text(json.dumps(info, indent=1) + "\n")
 
-    for b in ("oak", "birch", "pine"):
+    for b in ("oak", "birch", "pine", "willow"):
         save(Image.open(EZ / f"bark/{b}_color_1k.jpg"), f"eztree/bark_{b}", q=76)
         save(Image.open(EZ / f"bark/{b}_normal_1k.jpg"), f"eztree/bark_{b}_n", q=76)
     for l in ("ash", "aspen", "oak", "pine"):
@@ -87,6 +87,9 @@ def main():
         save(Image.open(ST / f"bark/{b}_normal.png"), f"seedthree/{b}_n", q=76)
         leaf = "pine_needle" if b == "pine" else b + "_single"
         save(Image.open(ST / f"leaves/{leaf}_albedo.png"), f"seedthree/{leaf}")
+        for f in [*(ST / "bark").glob(f"{b}_*.png"), *(ST / "leaves").glob(f"{leaf}_*.png")]:  # the full set, for the playground
+            if f.stem.rsplit("_", 1)[1] in ("albedo", "normal", "roughness", "translucency"):
+                save(Image.open(f), f"play-seedthree/{f.parent.name}/{f.stem}", q=72)
     for b in ("bark", "bark-plated"):
         save(Image.open(TJ / f"{b}.png"), f"treejs/{b}", q=80)
         save(Image.open(TJ / f"{b}-normal.png"), f"treejs/{b}_n", q=80)

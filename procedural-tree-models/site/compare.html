@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Compare trees in 3D</title></head>
+<body class="app">
+<div class="stage">
+  <aside class="side" id="side">
+    <h1>Compare trees in 3D</h1>
+    <p class="note">The same simulated survey record, built by different tools, or by one tool with different settings.</p>
+    <h2>Line up</h2>
+    <div id="by"></div>
+    <div id="pickers" style="display:grid;gap:8px;margin-top:10px"></div>
+    <h2>Show</h2>
+    <div class="row" id="mat"></div>
+    <div class="row" id="season"></div>
+    <div class="row" id="checks" style="display:grid;gap:4px"></div>
+    <h2>Look at</h2>
+    <div class="row"><button id="all">All</button><button id="prev" aria-label="Previous tree">‹</button><button id="next" aria-label="Next tree">›</button><button id="under">From below</button></div>
+    <p class="note">Drag to orbit, scroll to zoom, right-drag or Ctrl-drag to tilt. Click a tree for its record.</p>
+    <div id="info" aria-live="polite"></div>
+  </aside>
+  <section class="view" aria-label="3D scene"><div class="scene" id="scene"></div><div class="status" id="status" role="status"></div></section>
+</div>
+<script type="module" src="./src/compare.js"></script>
+</body>
+</html>

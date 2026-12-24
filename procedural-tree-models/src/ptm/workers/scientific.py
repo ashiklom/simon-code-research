@@ -22,15 +22,16 @@ def mtree_params(q):
     pine, honey, ex = sp == "PIST", sp == "GLTR", h["excurrent"] == 1
     H, R, dens = a["H"], a["cd"] / 2, mods.get("density", 1)
     a0, a1 = h["angle"]
-    trunk_len = H * (0.98 if ex else 0.72 if honey else 0.85)
+    trunk_len = H * ({"juvenile": 0.93, "mid": 0.96, "mature": 0.98}[st] if ex else 0.72 if honey else 0.85)
     start = float(np.clip(a["cb"] / trunk_len, 0.02, 0.85))
-    span = trunk_len * (0.97 - start)
+    end = 0.97 if not ex else {"juvenile": 0.995, "mid": 0.985, "mature": 0.98}[st]
+    span = trunk_len * (end - start)
     n2 = {"juvenile": 3.6, "mid": 2.6, "mature": 1.7}[st] * dens
     reach = R / math.sin(math.radians(min(80, a0 * 0.7 + a1 * 0.3)))
     r1 = max(0.02, a["dbh"] / 2 * 0.3)
     return dict(
         trunk=dict(length=trunk_len, start_radius=a["dbh"] / 2 * 1.12, end_radius=0.012 if ex else a["dbh"] * 0.12, shape=0.75 if ex else 0.6, up_attraction=0.8, resolution=2.0, randomness=0.12 if ex else 0.5),
-        branches=dict(start=start, end=0.97, density=count(q) * (0.8 if ex else 0.75) / span, phillotaxis=137.5 if not pine else 72.0, length=reach * (1.05 if ex else 0.95),
+        branches=dict(start=start, end=end, density=count(q) * (0.8 if ex else 0.75) / span, phillotaxis=137.5 if not pine else 72.0, length=reach * (1.05 if ex else 0.95),
                       start_angle=(a0 + a1) / 2, angle_variation=(a0 - a1) / 2 * (0.9 if ex else 0.7), start_radius=0.42 if not ex else 0.28, end_radius=0.15, randomness=0.35 if ex else (0.9 if honey else 0.6), flatness=0.2,
                       resolution=1.6, up_attraction=0.0 if sp == "QUPA" else 0.12, gravity=(4.0 if sp == "QUPA" else 2.0), stiffness=0.25, split_probability=0.05 if ex else 0.3, split_radius=0.75, split_angle=32.0, break_chance=0.0),
         twigs=dict(start=0.12, end=1.0, density=n2, phillotaxis=137.5 if not h["opposite"] else 180.0, length=max(0.35, reach * (0.32 if ex else 0.42)), start_angle=48.0, start_radius=0.5, end_radius=0.15,
@@ -94,6 +95,8 @@ def mtree(q):
     thin = depth >= 1.5
     if thin.sum() < 50:
         thin = fr < np.quantile(fr, 0.6)
+    else:  # and the tips of thicker branches and of the leader, once as thin as a twig
+        thin |= fr < np.quantile(fr[thin], 0.7)
     ln = np.linalg.norm(c[:, 1] - c[:, 0], axis=1) + np.linalg.norm(c[:, 2] - c[:, 1], axis=1)
     w = np.where(thin, ln, 0)
     R, pine = q["ask"]["cd"] / 2, q["species"] == "PIST"

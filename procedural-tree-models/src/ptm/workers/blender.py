@@ -134,14 +134,16 @@ def treegen_params(q):
     a0, a1 = h["angle"]
     n1, n2 = count(q), max(6, round({"juvenile": 14, "mid": 24, "mature": 34}[st] * dens * (0.6 if ex else 1)))
     k = SIZE[st]
+    whorl = 3 if st == "juvenile" else 5
+    # (whorls appear only if a stem segment receives at least branch_dist + 1 branches, hence curve_res for pine)
     p.update(
         shape=shape, g_scale=H, g_scale_v=0, levels=3, ratio=(a["dbh"] / 2 / H) / max(0.6, 1 - 1.37 / H), ratio_power=1.3, flare=0.5, base_splits=0,
         base_size=[float(np.clip(a["cb"] / H, 0.02, 0.8)), 0.12, 0.05, 0.05], branches=[1, n1, n2, 0],
         length=[1, float(np.clip(R / H / math.sin(math.radians(min(85, a0 * 0.8 + a1 * 0.2))), 0.03, 1.5)), 0.26 if pine else 0.36, 0.3], length_v=[0, 0.05, 0.06, 0],
         # a negative variation makes the angle change along the parent instead of randomly
         down_angle=[0, (a0 + a1) / 2, 50, 45], down_angle_v=[0, -(a0 - a1) / 2, 10, 10], rotate=[0, 72 if pine else 137.5, 137.5, 137.5], rotate_v=[0, 14, 14, 0],
-        branch_dist=[0, 5 if pine else 0, 0, 0], taper=[1, 1, 1, 1], seg_splits=[0, 0 if ex else 0.1, 0, 0], split_angle=[10, 18, 0, 0], split_angle_v=[2, 5, 0, 0],
-        curve_res=[8, 5, 2, 1], curve=[0, -h["sweep"], 0, 0], curve_back=[0, 0, 0, 0], curve_v=[8 if not honey else 40, 30 if not honey else 100, 30, 0], bend_v=[0, 20, 0, 0],
+        branch_dist=[0, whorl if pine else 0, 0, 0], taper=[1, 1, 1, 1], seg_splits=[0, 0 if ex else 0.1, 0, 0], split_angle=[10, 18, 0, 0], split_angle_v=[2, 5, 0, 0],
+        curve_res=[8 if not pine else int(np.clip(n1 * 0.9 / (1 - a["cb"] / H) / (whorl + 1), 2, 8)), 5, 2, 1], curve=[0, -h["sweep"], 0, 0], curve_back=[0, 0, 0, 0], curve_v=[8 if not honey else 40, 30 if not honey else 100, 30, 0], bend_v=[0, 20, 0, 0],
         tropism=[0, 0, 0.3 if sp != "QUPA" else 0], leaf_shape=leaf_shape, leaf_blos_num=max(4, round((50 if pine else 34 if honey else 18) * mods.get("leaves", 1) * (0.7 if st == "juvenile" else 1))),
         leaf_scale=(0.34 if not pine else 0.3) * (1.25 if honey else 1) * (0.6 + 0.4 * k), leaf_scale_x=0.9 if not pine else 0.25, leaf_bend=0.2, blossom_rate=0, prune_ratio=0,
     )
