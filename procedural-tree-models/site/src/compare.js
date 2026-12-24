@@ -25,6 +25,7 @@ function selection() {
 // ---------------------------------------------------------------- scene
 Cesium.Ion.defaultAccessToken = undefined;
 const W = new Cesium.CesiumWidget($('scene'), { baseLayer: false, terrainProvider: new Cesium.EllipsoidTerrainProvider(), shadows: S.shadows, contextOptions: { webgl: { alpha: false, preserveDrawingBuffer: /[?&]shot/.test(location.search) } } });
+W.useBrowserRecommendedResolution = false; W.resolutionScale = Math.min(1, 2 / devicePixelRatio); // sharp on high-density screens, up to 2x
 const scene = W.scene;
 scene.globe.baseColor = Cesium.Color.fromCssColorString('#8f9b7c'); scene.globe.showGroundAtmosphere = false; scene.globe.depthTestAgainstTerrain = true; scene.globe.enableLighting = false;
 scene.fog.enabled = false; scene.skyAtmosphere.show = false; scene.skyBox.show = false; scene.sun.show = false; scene.moon.show = false; scene.backgroundColor = Cesium.Color.fromCssColorString('#d9e4ec');
@@ -45,7 +46,7 @@ async function build() {
   const gap = 0.07, w = items.map(({ r }) => Math.max(r.target.cd, r.target.H * 0.22, 2)), total = w.reduce((a, b) => a + b * (1 + gap), 0) + 1.2;
   let x = -total / 2 + 1.2;
   const old = [trees, extras]; const next = [];
-  const res = await Promise.allSettled(items.map(({ r }) => Cesium.Cesium3DTileset.fromUrl(`${DATA}/tiles/${r.id}/${S.mat}/tileset.json`, { maximumScreenSpaceError: 16, skipLevelOfDetail: false, environmentMapOptions: { enabled: false }, imageBasedLighting: sky(), shadows: Cesium.ShadowMode.ENABLED })));
+  const res = await Promise.allSettled(items.map(({ r }) => Cesium.Cesium3DTileset.fromUrl(`${DATA}/tiles/${r.id}/${S.mat}/tileset.json`, { maximumScreenSpaceError: 5, skipLevelOfDetail: false, environmentMapOptions: { enabled: false }, imageBasedLighting: sky(), shadows: Cesium.ShadowMode.ENABLED })));
   if (me !== run) return res.forEach((t) => t.value?.destroy());
   old.flat().forEach((o) => scene.primitives.remove(o.set ?? o)); trees = []; extras = [];
   const labels = new Cesium.LabelCollection({ scene }), lines = new Cesium.PolylineCollection();
@@ -65,7 +66,7 @@ async function build() {
 }
 
 function survey(lines, t, cx) { // the surveyed dimensions, drawn as a wireframe
-  const ink = Cesium.Material.fromType('Color', { color: Cesium.Color.fromCssColorString('#b3401f').withAlpha(0.6) }), R = t.cd / 2, add = (p, width = 1.5) => lines.add({ positions: p.map((q) => at(cx + q[0], q[1], q[2])), width, material: ink });
+  const ink = () => Cesium.Material.fromType('Color', { color: Cesium.Color.fromCssColorString('#b3401f').withAlpha(0.6) }), R = t.cd / 2, add = (p, width = 1.5) => lines.add({ positions: p.map((q) => at(cx + q[0], q[1], q[2])), width, material: ink() });
   const ring = (r, z) => Array.from({ length: 49 }, (_, i) => [r * Math.cos((i * Math.PI) / 24), r * Math.sin((i * Math.PI) / 24), z]);
   add(ring(R, t.cb)); add(ring(R, t.H)); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) add([[a * R, b * R, t.cb], [a * R, b * R, t.H]], 1);
   add(ring((t.dbh / 2) * 1.04, 1.37), 3); add([[-R, 0, 0], [-R, 0, t.cb]], 1); add([[-R - 0.2, 0, 0], [-R + 0.2, 0, 0]], 1);
@@ -93,7 +94,7 @@ $('under').onclick = () => { const t = trees[Math.max(0, focus)]; if (!t) return
 
 // ---------------------------------------------------------------- record of the clicked tree
 new Cesium.ScreenSpaceEventHandler(scene.canvas).setInputAction((e) => {
-  const p = scene.pick(e.position), id = p?.getProperty?.('id'); if (id && byId.has(id)) { focus = trees.findIndex((t) => t.r.id === id); info(byId.get(id), p); }
+  const p = scene.drillPick(e.position, 6).find((q) => byId.has(q?.getProperty?.('id'))), id = p?.getProperty('id'); if (id) { focus = trees.findIndex((t) => t.r.id === id); info(byId.get(id), p); }
 }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
 function info(r) {
   const f = (v, d) => v.toFixed(d), t = r.target, m = S.mat === 'shared' ? r.shared : r.model;
@@ -109,7 +110,7 @@ function pickers() {
   const f = { species: ['Species', SPECIES], stage: ['Size', STAGES], tool: ['Tool', TOOLS], variant: ['Variant', VARIANTS] };
   const show = { tool: ['species', 'stage', ...(S.stage === 'mature' ? ['variant'] : [])], variant: ['species', 'tool'], size: ['species', 'tool'], picked: [] }[S.by];
   $('pickers').replaceChildren(...show.map((k) => { const e = el(`<label class="field">${f[k][0]}<select id="p-${k}">${options(f[k][1], S[k])}</select></label>`); e.lastElementChild.onchange = (ev) => { S[k] = ev.target.value; if (k === 'stage') pickers(); build(); }; return e; }));
-  if (S.by === 'picked') $('pickers').innerHTML = `<p class="note">${S.ids.length} trees picked in the <a href="./catalog.html">catalog</a>.</p>`;
+  if (S.by === 'picked') $('pickers').innerHTML = `<p class="note">${S.ids.length} ${S.ids.length === 1 ? 'tree' : 'trees'} picked in the <a href="./catalog.html">catalog</a>.</p>`;
 }
 pickers();
 $('mat').append(seg({ native: 'Tool’s own materials', shared: 'Shared' }, S.mat, (v) => { S.mat = v; build(); }, 'Materials').el);

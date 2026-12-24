@@ -1,0 +1,601 @@
+{
+ "checked": "2026-12-24",
+ "tools": [
+  {
+   "name": "ez-tree",
+   "url": "https://github.com/dgreenheck/ez-tree",
+   "kind": "JavaScript",
+   "language": [
+    "JavaScript"
+   ],
+   "license": "MIT",
+   "license_class": "permissive",
+   "runs_in": "Browser; three.js library",
+   "version": "1.1.0 (January 2026)",
+   "last_activity": "2026-07",
+   "stars": "1.9k",
+   "description": "Grows branches level by level, with a directional force that bends them and leaves drawn as cards. The simplest way to put a good-looking tree in a web page.",
+   "presets": "Ash, aspen, oak and pine in three sizes each, plus bushes",
+   "exports": [
+    "GLB",
+    "PNG"
+   ],
+   "built": "eztree",
+   "links": {
+    "Demo": "https://www.eztree.dev/"
+   },
+   "group": "generator"
+  },
+  {
+   "name": "SeedThree",
+   "url": "https://github.com/SkyeShark/SeedThree",
+   "kind": "JavaScript",
+   "language": [
+    "JavaScript"
+   ],
+   "license": "MIT",
+   "license_class": "permissive",
+   "runs_in": "Browser; three.js",
+   "version": "0.1.0-alpha",
+   "last_activity": "2026-12",
+   "stars": "139",
+   "description": "A Weber–Penn tree model with detailed leaves and bark, levels of detail and wind. Some textures come from photographs, most from an image-generating model. Also makes palms, cacti and shrubs. Early alpha, without a documented programming interface.",
+   "presets": "38, including red maple, Norway maple and white oak",
+   "exports": [
+    "GLB"
+   ],
+   "built": "seedthree",
+   "links": {},
+   "group": "generator"
+  },
+  {
+   "name": "tree.js (Casmo)",
+   "url": "https://github.com/Casmo/tree.js",
+   "kind": "JavaScript",
+   "language": [
+    "TypeScript"
+   ],
+   "license": "MIT",
+   "license_class": "permissive",
+   "runs_in": "Browser; three.js library; web editor",
+   "version": "1.1.0; 2.0.0-beta.2 used here (December 2026)",
+   "last_activity": "2026-12",
+   "stars": "98",
+   "description": "A JSON definition sets the trunk, the branch levels and curves for the crown outline. Season, growth and wind can be changed after the tree is made.",
+   "presets": "29 trees, 10 shrubs and 6 climbers in the 2.0 beta",
+   "exports": [
+    "GLB",
+    "glTF"
+   ],
+   "built": "treejs",
+   "links": {},
+   "group": "generator"
+  },
+  {
+   "name": "Sapling Tree Gen",
+   "url": "https://extensions.blender.org/add-ons/sapling-tree-gen/",
+   "kind": "Blender",
+   "language": [
+    "Python"
+   ],
+   "license": "GPL-3.0-or-later",
+   "license_class": "copyleft",
+   "runs_in": "Blender 5.2 or later",
+   "version": "1.3.4 (December 2026)",
+   "last_activity": "2026-12",
+   "stars": null,
+   "description": "The long-standing Weber–Penn add-on that shipped with Blender until 4.1, since rewritten. Adds leaves, blossoms, a rig and wind animation.",
+   "presets": "29, including conifers, palms and bamboo",
+   "exports": [
+    "FBX",
+    "glTF"
+   ],
+   "built": "sapling",
+   "links": {
+    "Source": "https://projects.blender.org/extensions/add_curve_sapling"
+   },
+   "group": "generator"
+  },
+  {
+   "name": "Modular Tree (MTree)",
+   "url": "https://github.com/GoodPie/modular_tree",
+   "kind": "Blender",
+   "language": [
+    "C++",
+    "Python"
+   ],
+   "license": "GPL-3.0-or-later; README says the core library is MIT",
+   "license_class": "copyleft",
+   "runs_in": "Blender 4.5 or later; C++ library",
+   "version": "5.6.0 (October 2026)",
+   "last_activity": "2026-11",
+   "stars": "49",
+   "description": "Chains trunk, branch and growth steps as nodes, then covers the skeleton with one continuous mesh. This is a maintained fork; the original has had no commits since 2021.",
+   "presets": "Oak, pine, willow, random",
+   "exports": null,
+   "built": "mtree",
+   "links": {
+    "Extension": "https://extensions.blender.org/add-ons/modular-tree/",
+    "Original": "https://github.com/MaximeHerpin/modular_tree"
+   },
+   "group": "generator"
+  },
+  {
+   "name": "tree-gen",
+   "url": "https://github.com/friggog/tree-gen",
+   "kind": "Blender",
+   "language": [
+    "Python"
+   ],
+   "license": "GPL-3.0",
+   "license_class": "copyleft",
+   "runs_in": "Blender (written for 2.80; I ran it in 5.3)",
+   "version": "0.0.4 (December 2021)",
+   "last_activity": "2025-07",
+   "stars": "981",
+   "description": "An extended Weber–Penn model from an undergraduate dissertation, with true whorls, crown outlines and many leaf shapes.",
+   "presets": "About 19, including quaking aspen, silver birch and Douglas fir",
+   "exports": null,
+   "built": "treegen",
+   "links": {},
+   "group": "generator"
+  },
+  {
+   "name": "L-Py",
+   "url": "https://github.com/openalea/lpy",
+   "kind": "Scientific",
+   "language": [
+    "C++",
+    "Python"
+   ],
+   "license": "Unclear: the package says CeCILL-C, the README CeCILL, and source files GPL-2.0-or-later",
+   "license_class": "unclear",
+   "runs_in": "Python library and desktop editor",
+   "version": "3.15.4 (February 2026)",
+   "last_activity": "2026-11",
+   "stars": "104",
+   "description": "A language for writing plant growth rules (L-systems) inside Python. It can model any plant, but you write the rules yourself.",
+   "presets": null,
+   "exports": null,
+   "built": "lpy",
+   "links": {
+    "Docs": "https://lpy.readthedocs.io/"
+   },
+   "group": "generator"
+  },
+  {
+   "name": "Helios and PyHelios",
+   "url": "https://github.com/PlantSimulationLab/Helios",
+   "kind": "Scientific",
+   "language": [
+    "C++",
+    "Python"
+   ],
+   "license": "LGPL-2.1-or-later; Python bindings MIT",
+   "license_class": "copyleft",
+   "runs_in": "C++ or Python library",
+   "version": "Helios 1.3.101, PyHelios 0.1.45 (December 2026)",
+   "last_activity": "2026-12",
+   "stars": "123",
+   "description": "A plant and canopy simulator for light, energy and physiology studies. Trees come from a Weber–Penn plug-in or from a growth model that adds shoots over time.",
+   "presets": "Mostly orchard trees and crops, such as almond, apple and walnut",
+   "exports": null,
+   "built": "helios",
+   "links": {
+    "PyHelios": "https://github.com/PlantSimulationLab/PyHelios"
+   },
+   "group": "generator"
+  },
+  {
+   "name": "PlantGL",
+   "url": "https://github.com/openalea/plantgl",
+   "kind": "Scientific",
+   "language": [
+    "C++",
+    "Python"
+   ],
+   "license": "CeCILL-C",
+   "license_class": "copyleft",
+   "runs_in": "Python and C++ library",
+   "version": "3.23.2 (November 2026)",
+   "last_activity": "2026-11",
+   "stars": "79",
+   "description": "Builds, simulates and analyzes 3D plants, from field measurements or from procedural rules. L-Py uses it for geometry, and so did the L-Py trees here.",
+   "presets": null,
+   "exports": null,
+   "built": null,
+   "links": {},
+   "group": "generator"
+  },
+  {
+   "name": "openalea.weberpenn",
+   "url": "https://github.com/openalea/weberpenn",
+   "kind": "Scientific",
+   "language": [
+    "Python"
+   ],
+   "license": "CeCILL-C (package metadata only; no license file)",
+   "license_class": "copyleft",
+   "runs_in": "Python library",
+   "version": "2.5.0 (November 2026)",
+   "last_activity": "2026-11",
+   "stars": "9",
+   "description": "A Weber–Penn tree model that produces PlantGL geometry. A ready-made alternative to writing L-Py rules.",
+   "presets": null,
+   "exports": null,
+   "built": null,
+   "links": {},
+   "group": "generator"
+  },
+  {
+   "name": "Infinigen",
+   "url": "https://github.com/princeton-vl/infinigen",
+   "kind": "Blender",
+   "language": [
+    "Python"
+   ],
+   "license": "BSD-3-Clause",
+   "license_class": "permissive",
+   "runs_in": "Python with Blender",
+   "version": "1.27.0 (December 2026)",
+   "last_activity": "2026-12",
+   "stars": "7.7k",
+   "description": "Generates whole natural scenes for computer-vision training. Trees use random paths and space colonization, with twigs, leaves and fruit by season. A large install for one tree.",
+   "presets": "Random trees with maple, ginkgo, broadleaf or pine leaves",
+   "exports": [
+    "OBJ",
+    "FBX",
+    "STL",
+    "PLY",
+    "USDC"
+   ],
+   "built": null,
+   "links": {},
+   "group": "generator"
+  },
+  {
+   "name": "Improved Sapling Tree Generator",
+   "url": "https://github.com/abpy/improved-sapling-tree-generator",
+   "kind": "Blender",
+   "language": [
+    "Python"
+   ],
+   "license": "GPL-2.0-or-later",
+   "license_class": "copyleft",
+   "runs_in": "Blender 2.7 and 2.80 or later",
+   "version": "0.4.0",
+   "last_activity": "2021-05",
+   "stars": "146",
+   "description": "A modified version of the older Sapling add-on. Its 2.7 version was merged into Blender.",
+   "presets": null,
+   "exports": null,
+   "built": null,
+   "links": {},
+   "group": "generator"
+  },
+  {
+   "name": "Space Colonization Tree Generator",
+   "url": "https://extensions.blender.org/add-ons/space-colonization-tree-generator/",
+   "kind": "Blender",
+   "language": [
+    "Python"
+   ],
+   "license": "GPL-3.0-or-later",
+   "license_class": "copyleft",
+   "runs_in": "Blender 4.2 or later",
+   "version": "1.0.0 (July 2025)",
+   "last_activity": "2025-07",
+   "stars": null,
+   "description": "Grows a branch skeleton into any mesh you draw. A surveyed crown shape could be used directly as that mesh.",
+   "presets": null,
+   "exports": null,
+   "built": null,
+   "links": {},
+   "group": "generator"
+  },
+  {
+   "name": "Evergrove",
+   "url": "https://github.com/Elykdez/Evergrove",
+   "kind": "JavaScript",
+   "language": [
+    "TypeScript"
+   ],
+   "license": "MIT",
+   "license_class": "permissive",
+   "runs_in": "Browser with WebGPU; three.js",
+   "version": "0.1.0",
+   "last_activity": "2026-11",
+   "stars": "3",
+   "description": "Fills a crown shape you choose with branches, by space colonization. Aimed at light models of 1,000 to 10,000 triangles, and can export batches.",
+   "presets": "Oak, maple, conifer, acacia, poplar, willow, apple, shrub",
+   "exports": [
+    "GLB",
+    "OBJ"
+   ],
+   "built": null,
+   "links": {},
+   "group": "generator"
+  },
+  {
+   "name": "Flora 3D Studio",
+   "url": "https://github.com/aryanara20/flora-3d-studio",
+   "kind": "JavaScript",
+   "language": [
+    "JavaScript"
+   ],
+   "license": "MIT",
+   "license_class": "permissive",
+   "runs_in": "Browser; three.js",
+   "version": "2.0.0",
+   "last_activity": "2026-12",
+   "stars": "0",
+   "description": "Sliders for height, girth, branch depth, spread, droop and foliage. Very new and little used.",
+   "presets": "40, Indonesian species first",
+   "exports": [
+    "GLB",
+    "PNG",
+    "JSON"
+   ],
+   "built": null,
+   "links": {},
+   "group": "generator"
+  },
+  {
+   "name": "proctree.js",
+   "url": "https://github.com/supereggbert/proctree.js",
+   "kind": "JavaScript",
+   "language": [
+    "JavaScript"
+   ],
+   "license": "BSD-3-Clause (in the source header)",
+   "license_class": "permissive",
+   "runs_in": "Browser library",
+   "version": null,
+   "last_activity": "2017-12",
+   "stars": "196",
+   "description": "A small, widely ported generator that returns plain lists of vertices and faces. No longer developed.",
+   "presets": null,
+   "exports": null,
+   "built": null,
+   "links": {
+    "C++ port with editor": "https://github.com/jarikomppa/proctree"
+   },
+   "group": "generator"
+  },
+  {
+   "name": "THREE.Tree",
+   "url": "https://github.com/mattatz/THREE.Tree",
+   "kind": "JavaScript",
+   "language": [
+    "JavaScript"
+   ],
+   "license": "MIT",
+   "license_class": "permissive",
+   "runs_in": "Browser; three.js library",
+   "version": null,
+   "last_activity": "2016-03",
+   "stars": "120",
+   "description": "Simple random branching with an animated growth effect. A 2016 demo, not updated for current three.js.",
+   "presets": null,
+   "exports": null,
+   "built": null,
+   "links": {},
+   "group": "generator"
+  },
+  {
+   "name": "Tree (Job Talle)",
+   "url": "https://github.com/jobtalle/Tree",
+   "kind": "JavaScript",
+   "language": [
+    "JavaScript"
+   ],
+   "license": "MIT",
+   "license_class": "permissive",
+   "runs_in": "Browser; WebGL",
+   "version": null,
+   "last_activity": "2023-04",
+   "stars": "21",
+   "description": "Grows a branching network inside a box or ellipsoid, and around obstacles.",
+   "presets": null,
+   "exports": null,
+   "built": null,
+   "links": {
+    "Demo": "https://jobtalle.com/Tree/"
+   },
+   "group": "generator"
+  },
+  {
+   "name": "Arbaro",
+   "url": "https://github.com/wdiestel/arbaro",
+   "kind": "Other",
+   "language": [
+    "Java"
+   ],
+   "license": "GPL-2.0",
+   "license_class": "copyleft",
+   "runs_in": "Desktop and command line",
+   "version": "1.9.9 (December 2015)",
+   "last_activity": "2025-03",
+   "stars": "18",
+   "description": "A classic Weber–Penn implementation that reads species from XML files. Its command line suits batch jobs.",
+   "presets": "About 16, including quaking aspen, weeping willow and European larch",
+   "exports": [
+    "OBJ",
+    "DXF",
+    "POV-Ray",
+    "RenderMan"
+   ],
+   "built": null,
+   "links": {
+    "Downloads": "https://sourceforge.net/projects/arbaro/"
+   },
+   "group": "generator"
+  },
+  {
+   "name": "Grove (Rust)",
+   "url": "https://github.com/opencodepers/grove",
+   "kind": "Other",
+   "language": [
+    "Rust"
+   ],
+   "license": "MIT",
+   "license_class": "permissive",
+   "runs_in": "Desktop app; Windows build documented",
+   "version": "0.5.0 (December 2026)",
+   "last_activity": "2026-12",
+   "stars": "1",
+   "description": "A node-graph tree editor with wind, levels of detail and forest scattering. Very new, and unrelated to The Grove 3D.",
+   "presets": "Oak, pine, birch, palm, bush, dead tree",
+   "exports": [
+    "OBJ",
+    "glTF",
+    "GLB"
+   ],
+   "built": null,
+   "links": {},
+   "group": "generator"
+  },
+  {
+   "name": "Cosmo Tree Gen",
+   "url": "https://github.com/FrogCosmonaut/cosmo_tree_gen",
+   "kind": "Other",
+   "language": [
+    "GDScript"
+   ],
+   "license": "MIT",
+   "license_class": "permissive",
+   "runs_in": "Godot 4.6 or later",
+   "version": "1.1.1 (November 2026)",
+   "last_activity": "2026-11",
+   "stars": "248",
+   "description": "A tree editor inside the Godot game engine. Makes levels of detail, far-away images and collision shapes.",
+   "presets": "Ash, bush and two low-poly plants, plus 7 in the demo",
+   "exports": [
+    "GLB",
+    "glTF"
+   ],
+   "built": null,
+   "links": {},
+   "group": "generator"
+  },
+  {
+   "name": "The Grove 3D",
+   "url": "https://www.thegrove3d.com/",
+   "kind": "Blender",
+   "language": [
+    "Rust",
+    "Python"
+   ],
+   "license": "Proprietary; only the Blender add-on layer is Apache-2.0",
+   "license_class": "closed",
+   "runs_in": "Blender and Houdini",
+   "version": "2.3 (February 2026)",
+   "last_activity": "2026-02",
+   "stars": null,
+   "description": "A commercial simulation of trees growing over many years, with pruning. Listed for comparison: it is not open source, and its license restricts selling or distributing the models.",
+   "presets": null,
+   "exports": null,
+   "built": null,
+   "links": {},
+   "group": "generator"
+  },
+  {
+   "name": "TreeQSM",
+   "url": "https://github.com/InverseTampere/TreeQSM",
+   "kind": "Lidar",
+   "language": [
+    "MATLAB"
+   ],
+   "license": "GPL-3.0-or-later",
+   "license_class": "copyleft",
+   "runs_in": "MATLAB",
+   "version": "2.4.1 (May 2022)",
+   "last_activity": "2022-05",
+   "stars": "236",
+   "description": "Fits a hierarchy of cylinders to the point cloud of one tree.",
+   "presets": null,
+   "exports": null,
+   "built": null,
+   "links": {},
+   "group": "survey"
+  },
+  {
+   "name": "AdTree",
+   "url": "https://github.com/tudelft3d/AdTree",
+   "kind": "Lidar",
+   "language": [
+    "C++"
+   ],
+   "license": "GPL-3.0",
+   "license_class": "copyleft",
+   "runs_in": "Desktop",
+   "version": "1.1.2 (February 2023)",
+   "last_activity": "2026-12",
+   "stars": "262",
+   "description": "Reconstructs detailed branch meshes from laser scans.",
+   "presets": null,
+   "exports": null,
+   "built": null,
+   "links": {},
+   "group": "survey"
+  },
+  {
+   "name": "SimpleForest",
+   "url": "https://gitlab.com/SimpleForest/computree",
+   "kind": "Lidar",
+   "language": [],
+   "license": "Unclear: GPL-3.0 on the GitHub mirror, LGPL on the plug-in page",
+   "license_class": "unclear",
+   "runs_in": "Computree plug-in",
+   "version": "5.3.1 (July 2021)",
+   "last_activity": "2023-07",
+   "stars": null,
+   "description": "Finds trees in ground-based lidar and rebuilds trunks and branches. The successor to SimpleTree.",
+   "presets": null,
+   "exports": null,
+   "built": null,
+   "links": {},
+   "group": "survey"
+  },
+  {
+   "name": "3D Forest",
+   "url": "https://github.com/VUKOZ-OEL/3d-forest",
+   "kind": "Lidar",
+   "language": [
+    "C++"
+   ],
+   "license": "GPL-3.0",
+   "license_class": "copyleft",
+   "runs_in": "Desktop and command line",
+   "version": "March 2026",
+   "last_activity": "2026-03",
+   "stars": "100",
+   "description": "Analyzes forest point clouds. It does not make tree meshes.",
+   "presets": null,
+   "exports": null,
+   "built": null,
+   "links": {},
+   "group": "survey"
+  },
+  {
+   "name": "SYSSIFOSS",
+   "url": "https://doi.org/10.1594/PANGAEA.942856",
+   "kind": "Lidar",
+   "language": [],
+   "license": "CC-BY-SA-4.0",
+   "license_class": "copyleft",
+   "runs_in": "Dataset",
+   "version": "March 2022",
+   "last_activity": null,
+   "stars": null,
+   "description": "Scans of about 1,500 trees of 22 species in Germany, with field measurements. Point clouds rather than models, but useful for checking crown shapes.",
+   "presets": null,
+   "exports": null,
+   "built": null,
+   "links": {
+    "Browse": "https://pytreedb.geog.uni-heidelberg.de"
+   },
+   "group": "survey"
+  }
+ ]
+}

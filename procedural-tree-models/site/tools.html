@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Open-source tree generators</title></head>
+<body>
+<main class="doc wide">
+<h1>Open-source tree generators</h1>
+<p class="lead">Tools that make 3D trees from parameters. I ran eight of them for this project; the rest are described from their documentation and source code.</p>
+<p>None of the eight takes trunk diameter, height and crown diameter as a direct input. You give them shape parameters instead, so matching a survey needs a <a href="./results.html">fitting step</a>. Tools that fill a given crown shape, such as Evergrove and the space colonization add-on, are the closest to survey input among those I did not run.</p>
+<h2>Which to pick</h2>
+<ul>
+<li><b>Trees in a web page:</b> <a href="./play-eztree.html">ez-tree</a> or <a href="./play-seedthree.html">SeedThree</a>. <a href="./play-treejs.html">tree.js</a> if you need live seasons or growth.</li>
+<li><b>Detailed models made offline:</b> tree-gen for species character, or Sapling Tree Gen for an actively maintained add-on. Blender tools are GPL, which covers the program and not the branches it grows. The leaf and bark pictures that come with Sapling Tree Gen are GPL too.</li>
+<li><b>Light, shade or physiology:</b> Helios, which can simulate them on the same trees.</li>
+<li><b>Full control over growth:</b> L-Py, if you are ready to write the rules.</li>
+</ul>
+<div class="filters" id="filters"></div>
+<p class="note" id="count" role="status"></p>
+<div class="scroll"><table id="tools" class="tools"></table></div>
+<h2>If you have lidar instead of a survey</h2>
+<p>These rebuild individual real trees from laser scans. That needs far more data than a survey, but gives the true branches.</p>
+<div class="scroll"><table id="survey" class="tools"></table></div>
+<p class="note">Licenses, versions, dates and star counts were checked at each project’s own page on <span id="checked"></span>. A dash means that I could not confirm the value. Weber–Penn is the 1995 method of <a href="https://doi.org/10.1145/218380.218427">Weber and Penn</a>, which describes a tree by numbers for each level of branching. Space colonization grows branches toward points scattered in the crown.</p>
+</main>
+<script type="module" src="./src/tools.js"></script>
+</body>
+</html>

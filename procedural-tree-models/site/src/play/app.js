@@ -42,7 +42,8 @@ export async function play({ tool, THREE, OrbitControls, GLTFExporter, renderer,
     try { const known = new Map(controls.flatMap(([, c]) => c).map((c) => [c[0], c])); for (const [k, v] of Object.entries(JSON.parse(hash.get('edits') ?? '{}'))) { const c = known.get(k); if (c && (typeof c[2] === 'number' ? Number.isFinite(v) && v >= c[2] && v <= c[3] : c[2] === 'color' ? /^#[0-9a-f]{6}$/i.test(v) : Object.values(c[2]).includes(v))) S.edits[k] = v; } } catch { /* ignore a damaged link */ }
     $('spec').value = specs.find((r) => r.species_code === S.species && r.size_class === S.stage && r.dbh_cm === S.dbh && r.height_m === S.H)?.specimen ?? '';
   }
-  const link = () => { const p = new URLSearchParams({ species: S.species, stage: S.stage, dbh: S.dbh, H: S.H, cd: S.cd, cb: S.cb, seed: S.seed }); if (Object.keys(S.edits).length) p.set('edits', JSON.stringify(S.edits)); history.replaceState(null, '', '#' + p); };
+  let linked = null; if (Object.keys(S.edits).length) try { const a = JSON.parse(hash.get('ask')); if (['H', 'dbh', 'cd', 'cb'].every((k) => Number.isFinite(a?.[k]) && a[k] >= 0 && a[k] < 100)) linked = { H: a.H, dbh: a.dbh, cd: a.cd, cb: a.cb }; } catch { /* refit instead */ }
+  const link = () => { const p = new URLSearchParams({ species: S.species, stage: S.stage, dbh: S.dbh, H: S.H, cd: S.cd, cb: S.cb, seed: S.seed }); if (Object.keys(S.edits).length) { p.set('edits', JSON.stringify(S.edits)); if (ask) p.set('ask', JSON.stringify(ask)); } /* edits sit on top of this fit */ history.replaceState(null, '', '#' + p); };
   const form = () => { for (const k of ['species', 'stage', 'dbh', 'H', 'cd', 'cb', 'seed']) $(k).value = S[k]; };
 
   // ---------------------------------------------------------------- scene
@@ -136,5 +137,5 @@ export async function play({ tool, THREE, OrbitControls, GLTFExporter, renderer,
 
   form(); survey(); view(); const t0 = performance.now();
   R.setAnimationLoop(() => { orbit.update(); if (shown) frame(shown.obj, (performance.now() - t0) / 1000, S.live); R.render(scene, cam); });
-  await refit(true);
+  if (linked) { ask = linked; regrow(); } else await refit(true);
 }

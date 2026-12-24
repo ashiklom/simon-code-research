@@ -5,7 +5,7 @@
 <main class="doc">
 <h1>Procedural tree models from survey data</h1>
 <p class="lead">Can open-source tools turn a tree survey record (species, trunk diameter, height, crown size) into a realistic 3D tree? I ran eight of them on the same simulated New Haven trees to find out.</p>
-<figure><a href="./compare.html"><img src="./figures/lineup.webp" alt="Eight models of the same mature red maple side by side, one per tool, inside wireframes of the surveyed height and crown" style="width:100%;height:auto;border-radius:10px" width="2340" height="760"></a>
+<figure><a href="./compare.html"><img src="./figures/lineup.webp" alt="Eight models of the same mature red maple side by side, one per tool, inside wireframes of the surveyed height and crown" style="width:100%;height:auto;border-radius:10px" width="2340" height="540"></a>
 <figcaption>One simulated survey record, a mature red maple 18 m tall, built by eight tools with their own bark and leaves. The wireframes show the surveyed height, crown diameter, crown base and trunk diameter.</figcaption></figure>
 
 <div class="cards">
@@ -19,7 +19,7 @@
 
 <h2>What I found</h2>
 <ul>
-<li><b>No tool takes survey measurements directly, but all eight can be made to match them.</b> A small loop that builds a tree, measures it and adjusts the request got <span id="near">most</span> trees within 2% of the recorded height, trunk diameter and crown diameter. <a href="./results.html">Details</a></li>
+<li><b>None of the eight takes survey measurements directly, but all can be made to match them.</b> A small loop that builds a tree, measures it and adjusts the request got <span id="near">most</span> trees within 2% of the recorded height, trunk diameter and crown diameter. <a href="./results.html">Details</a></li>
 <li><b>For a web map, start with SeedThree or ez-tree.</b> Both are MIT-licensed JavaScript that grow a tree in well under 0.1 s. SeedThree has the better leaves, bark and maple presets, but it is alpha software. ez-tree is simpler and more mature, with fewer species.</li>
 <li><b>For species character, tree-gen did best.</b> It gave the clearest pin oak and the only white pine with real whorls. Its leaves are plain shapes, so it needs textures added.</li>
 <li><b>Leaves and bark matter as much as branching.</b> With the same leaves and bark on every tool, most of the differences between them shrink in summer. They reappear in winter.</li>

@@ -20,6 +20,6 @@ play({
     ['Crown outline', [['tree.crownOutline.radius', 'Radius, m', 0.5, 20, 0.1], ['tree.crownOutline.strength', 'Strength', 0, 1, 0.01]]],
     ['Leaves', [['leaves.count', 'Leaves per twig', 0, 60, 1], ['leaves.size', 'Size, m', 0.05, 2, 0.01], ['leaves.sizeVariation', 'Size variation', 0, 1, 0.01], ['leaves.angle', 'Angle', 0, 100, 1]]],
   ],
-  live: [['season', 'Season', 0, 1, 0.01, 0.35, (v) => (v < 0.25 ? 'spring' : v < 0.5 ? 'summer' : v < 0.75 ? 'autumn' : 'winter')], ['growth', 'Growth', 0.05, 1, 0.01, 1], ['wind', 'Wind', 0, 2, 0.05, 0.3]],
+  live: [['season', 'Season', 0, 1, 0.01, 0.35, (v) => (v < 0.25 ? 'spring' : v < 0.5 ? 'summer' : v < 0.75 ? 'fall' : 'winter')], ['growth', 'Growth', 0.05, 1, 0.01, 1], ['wind', 'Wind', 0, 2, 0.05, 0.3]],
   frame: (p, s, l) => { if (p.season !== l.season) p.season = l.season; if (p.growth !== l.growth) p.growth = l.growth; if (sceneWind.strength !== l.wind) sceneWind.strength = l.wind; },
 });
