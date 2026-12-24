@@ -18,7 +18,10 @@ export const eztree = {
   t.generate();
   const ms = performance.now() - t0, s = q.ask.H / EZ_UNITS, { branches: b, leaves: l } = t;
   const { x, y } = opts.bark.textureScale, uv = f32(b.uvs);
-  for (let i = 0; i < uv.length; i += 2) { uv[i] *= x; uv[i + 1] /= y; }
+  // The library mirrors the bark at every ring (v = 0, 1, 0, …). Let v count up along each branch instead, so that
+  // simplified meshes that skip rings keep a valid texture mapping.
+  const reach = new Uint32Array(uv.length / 2); for (let i = 0; i < b.indices.length; i += 3) { const t = [0, 1, 2].map((k) => b.indices[i + k]), hi = Math.max(...t), lo = Math.min(...t); if (hi > reach[lo]) reach[lo] = hi; }
+  for (let i = 0, far = 0, ring = 0, was = 0; i < reach.length; i++) { const v = uv[i * 2 + 1]; if (far < i) ring = 0; else if (v !== was) ring++; was = v; far = Math.max(far, reach[i]); uv[i * 2] *= x; uv[i * 2 + 1] = ring / y; }
   const quads = opts.leaves.billboard === 'double' ? 2 : 1, vpl = quads * 4, n = l.verts.length / 3 / vpl;
   const lp = f32(l.verts); for (let i = 0; i < lp.length; i++) lp[i] *= s;
   const o = new Float32Array(n * 3), d = new Float32Array(n * 3), nn = new Float32Array(n * 3), sz = new Float32Array(n);

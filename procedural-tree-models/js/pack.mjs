@@ -133,6 +133,17 @@ function enuToEcef(lonDeg, latDeg) { // WGS84, height 0
   return [-sl, cl, 0, 0, -sp * cl, -sp * sl, cp, 0, cp * cl, cp * sl, sp, 0, N * cp * cl, N * cp * sl, N * (1 - e2) * sp, 1];
 }
 
+/** Share of the wood surface whose texture mapping has collapsed to a line; viewers cannot light normal maps there. */
+function flatUv(w) {
+  let bad = 0, all = 0; const ar = new Float32Array(9), one = [0, 1, 2];
+  for (let i = 0; i < w.idx.length; i += 3) {
+    const [a, b, c] = [w.idx[i], w.idx[i + 1], w.idx[i + 2]]; [a, b, c].forEach((v, k) => { for (let d = 0; d < 3; d++) ar[k * 3 + d] = w.pos[v * 3 + d]; });
+    const s = area(ar, one), u = w.uv, det = (u[b * 2] - u[a * 2]) * (u[c * 2 + 1] - u[a * 2 + 1]) - (u[c * 2] - u[a * 2]) * (u[b * 2 + 1] - u[a * 2 + 1]);
+    all += s; if (Math.abs(det) < 1e-6) bad += s;
+  }
+  return +(bad / all).toFixed(4);
+}
+
 function pack(q) {
   const m = readTmsh(q.mesh), W = { ...m.wood, pos: m.wood_pos, nrm: m.wood_nrm, uv: m.wood_uv, idx: m.wood_idx, shade: m.wood_shade, thick: m.wood_thick }, L = { ...m.leaf, pos: m.leaf_pos, nrm: m.leaf_nrm, uv: m.leaf_uv, idx: m.leaf_idx, shade: m.leaf_shade };
   mkdirSync(q.out, { recursive: true });
@@ -142,7 +153,7 @@ function pack(q) {
     const r = glb([{ ...w, tex: W.tex, normalTex: W.normalTex, tint: W.tint }, { ...l, tex: L.tex, tint: L.tint, cutoff: L.cutoff }], m, q.props);
     writeFileSync(`${q.out}/${i}.glb`, r.buf);
     if (!box) box = { min: r.min, max: r.max }; else for (let a = 0; a < 3; a++) { box.min[a] = Math.min(box.min[a], r.min[a]); box.max[a] = Math.max(box.max[a], r.max[a]); }
-    stats.push({ wood: w.idx.length / 3, leaf: l.idx.length / 6, leaves: l.leaves, bytes: r.buf.length });
+    stats.push({ wood: w.idx.length / 3, leaf: l.idx.length / 6, leaves: l.leaves, bytes: r.buf.length, ...(W.normalTex && { flat_uv: flatUv(w) }) });
   });
   // tiles are z-up: (x, y, z)_tile = (x, -z, y)_gltf
   const lo = [box.min[0], -box.max[2], box.min[1]], hi = [box.max[0], -box.min[2], box.max[1]], half = lo.map((v, a) => (hi[a] - v) / 2 + 0.01), c = lo.map((v, a) => (hi[a] + v) / 2);
