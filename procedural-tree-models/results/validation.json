@@ -1,0 +1,15 @@
+{
+ "tilesets": 672,
+ "glbs": 2016,
+ "errors": 0,
+ "codes": {
+  "info UNSUPPORTED_EXTENSION": 6048,
+  "info URI_GLB": 4914,
+  "warning MESH_PRIMITIVE_GENERATED_TANGENT_SPACE": 1512,
+  "info UNUSED_OBJECT": 64512,
+  "warning CONTENT_VALIDATION_WARNING": 1512,
+  "info CONTENT_VALIDATION_INFO": 504,
+  "info IMAGE_NPOT_DIMENSIONS": 252
+ },
+ "failures": []
+}

@@ -101,7 +101,7 @@ def mtree(q):
     w = np.where(thin, ln, 0)
     R, pine = q["ask"]["cd"] / 2, q["species"] == "PIST"
     size = p["leaf"]["size"]
-    n = int(np.clip(q["habit"]["lai"] * math.pi * R * R / ((0.45 if q["species"] != "GLTR" else 0.2) * size * size), 300, 9000) * q["mods"].get("leaves", 1))
+    n = int(np.clip(q["habit"]["lai"] * math.pi * R * R / ((0.45 if q["species"] != "GLTR" else 0.2) * size * size), 300, 9000) * q["mods"].get("leaves", 1) * q["mods"].get("density", 1))
     p["leaf"].pop("per_m2")
     p["leaf"]["count"] = n
     pick = rng.choice(len(w), n, p=w / w.sum())
